@@ -221,3 +221,31 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .modal-bg { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; z-index: 100; padding: 20px; }
 .modal { background: #fff; border-radius: 16px; padding: 18px; max-width: 380px; width: 100%; }
 .modal p { margin: 0 0 16px; }
+
+/* Adnotări pe partitură */
+.page-wrap { position: relative; flex: none; }
+.ann-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ann-layer.active { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.ann-layer.tool-erase { cursor: pointer; }
+.ann-layer .hit { pointer-events: stroke; cursor: pointer; }
+.ann-text { position: absolute; transform: translateY(-50%); font-weight: 700; white-space: nowrap; pointer-events: none; line-height: 1.1; font-family: system-ui, sans-serif; }
+.ann-text.hit { pointer-events: auto; cursor: pointer; outline: 1px dashed currentColor; }
+.ann-input { position: absolute; transform: translateY(-50%); width: auto; min-width: 140px; padding: 2px 6px; font-weight: 700; border: 1.5px solid currentColor; background: #fffd; border-radius: 6px; z-index: 3; }
+.annotating .score-view { top: calc(52px + env(safe-area-inset-top)); bottom: calc(62px + env(safe-area-inset-bottom)); }
+.ann-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); background: rgba(29, 29, 40, 0.92); color: #fff; }
+.ann-tools { display: flex; gap: 4px; }
+.ann-tools button { border: 0; background: none; color: #ddd; border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; gap: 2px; }
+.ann-tools button.on { background: #fff; color: var(--ink); }
+.ann-tools button:disabled { opacity: 0.35; }
+.ann-colors { display: flex; gap: 8px; }
+.ann-colors button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff6; }
+.ann-colors button.on { border-color: #fff; box-shadow: 0 0 0 2px #fff; }
+.ann-bar select { width: auto; margin-left: auto; padding: 7px 10px; font-size: 0.9rem; }
+@media (max-width: 520px) { .ann-tools button span { display: none; } .ann-bar select { margin-left: 0; flex: 1; } .annotating .score-view { bottom: calc(100px + env(safe-area-inset-bottom)); } }
+.ann-bar select { color: var(--ink); }
+@media (max-width: 600px) {
+  .score-bar { gap: 6px; padding-left: 6px; padding-right: 6px; }
+  .score-bar .btn.sm span, .score-bar .grow .muted { display: none; }
+  .score-bar .tone { min-width: 32px; padding: 3px 6px; }
+  .score-bar .tone.all b { font-size: 0.8rem; }
+}

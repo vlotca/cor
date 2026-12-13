@@ -1,18 +1,30 @@
 // Mod partitură: PDF pe tot ecranul, pentru tabletă pe pupitru.
 // Atingi dreapta/stânga (sau săgeți / pedală Bluetooth) ca să întorci pagina.
 // Pe ecran lat (tabletă culcată, PC) arată două pagini una lângă alta.
+// Adnotări: creion, marker și text, vizibile pentru tine, vocea ta sau tot corul.
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, X, Music } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Loading, Err, go } from '../ui'
+import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
 import { StartTones } from './songs'
+import { VOICES } from '../config'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
 
-function Page({ pdf, n, box }) {
+const PEN = ['#d92d20', '#2f6fd1', '#12a150', '#1d1d28']
+const HL = ['#f5d90a', '#7be07b', '#ff8fc8']
+const r4 = (n) => Math.round(n * 10000) / 10000
+const pathOf = (p) => p.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join('')
+
+function Page({ pdf, n, box, anns, draw }) {
   const ref = useRef(null)
+  const [size, setSize] = useState(null)
+  const [live, setLive] = useState(null)
+  const [textAt, setTextAt] = useState(null)
+  const overlay = useRef(null)
+
   useEffect(() => {
     let task
     let dead = false
@@ -25,8 +37,7 @@ function Page({ pdf, n, box }) {
       const c = ref.current
       c.width = vp.width
       c.height = vp.height
-      c.style.width = vp.width / dpr + 'px'
-      c.style.height = vp.height / dpr + 'px'
+      setSize({ w: vp.width / dpr, h: vp.height / dpr })
       task = page.render({ canvas: c, viewport: vp })
       task.promise.catch(() => {})
     })
@@ -35,11 +46,103 @@ function Page({ pdf, n, box }) {
       task?.cancel()
     }
   }, [pdf, n, box.w, box.h])
-  return <canvas ref={ref} className="score-page" aria-label={'Pagina ' + n} />
+
+  const pos = (e) => {
+    const r = overlay.current.getBoundingClientRect()
+    return [r4((e.clientX - r.left) / r.width), r4((e.clientY - r.top) / r.height)]
+  }
+  const drawing = draw && (draw.tool === 'pen' || draw.tool === 'highlight')
+  const down = (e) => {
+    if (!draw) return
+    if (draw.tool === 'text') {
+      e.preventDefault()
+      const [x, y] = pos(e)
+      setTextAt({ x, y, t: '' })
+      return
+    }
+    if (!drawing) return
+    e.preventDefault()
+    overlay.current.setPointerCapture(e.pointerId)
+    setLive([pos(e)])
+  }
+  const move = (e) => {
+    if (!live) return
+    const p = pos(e)
+    const last = live[live.length - 1]
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.002) setLive([...live, p])
+  }
+  const up = () => {
+    if (!live) return
+    const pts = live.length === 1 ? [live[0], [live[0][0] + 0.001, live[0][1]]] : live
+    draw.add({ page: n, kind: draw.tool, color: draw.color, data: { p: pts } })
+    setLive(null)
+  }
+  const saveText = () => {
+    if (textAt?.t.trim()) draw.add({ page: n, kind: 'text', color: draw.color, data: { x: textAt.x, y: textAt.y, t: textAt.t.trim().slice(0, 200) } })
+    setTextAt(null)
+  }
+  const erase = (a) => (e) => {
+    if (draw?.tool !== 'erase') return
+    e.stopPropagation()
+    draw.remove(a)
+  }
+  const fs = size ? Math.max(11, size.w * 0.024) : 14
+  const strokes = anns.filter((a) => a.kind !== 'text')
+  const texts = anns.filter((a) => a.kind === 'text')
+
+  return (
+    <div className="page-wrap" style={size ? { width: size.w, height: size.h } : undefined}>
+      <canvas ref={ref} className="score-page" style={size ? { width: size.w, height: size.h } : undefined} aria-label={'Pagina ' + n} />
+      {size && (
+        <>
+          <svg
+            ref={overlay}
+            className={'ann-layer' + (draw ? ' active tool-' + draw.tool : '')}
+            viewBox="0 0 1 1"
+            preserveAspectRatio="none"
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={() => setLive(null)}
+          >
+            {strokes.map((a) => (
+              <g key={a.id} onPointerDown={erase(a)}>
+                <path d={pathOf(a.data.p)} stroke={a.color} strokeWidth={a.kind === 'highlight' ? 16 : 2.5} opacity={a.kind === 'highlight' ? 0.38 : 0.9} fill="none" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                {draw?.tool === 'erase' && <path d={pathOf(a.data.p)} stroke="transparent" strokeWidth={24} fill="none" vectorEffect="non-scaling-stroke" className="hit" />}
+              </g>
+            ))}
+            {live && <path d={pathOf(live)} stroke={draw.color} strokeWidth={draw.tool === 'highlight' ? 16 : 2.5} opacity={draw.tool === 'highlight' ? 0.38 : 0.9} fill="none" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+          </svg>
+          {texts.map((a) => (
+            <div key={a.id} className={'ann-text' + (draw?.tool === 'erase' ? ' hit' : '')} style={{ left: a.data.x * 100 + '%', top: a.data.y * 100 + '%', color: a.color, fontSize: fs }} onPointerDown={erase(a)}>
+              {a.data.t}
+            </div>
+          ))}
+          {textAt && (
+            <input
+              className="ann-input"
+              autoFocus
+              style={{ left: textAt.x * 100 + '%', top: textAt.y * 100 + '%', color: draw.color, fontSize: fs }}
+              value={textAt.t}
+              maxLength={200}
+              placeholder="Scrie…"
+              onChange={(e) => setTextAt({ ...textAt, t: e.target.value })}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') saveText()
+                if (e.key === 'Escape') setTextAt(null)
+              }}
+              onBlur={saveText}
+            />
+          )}
+        </>
+      )}
+    </div>
+  )
 }
 
 export function Score({ id }) {
-  const { choir } = useSession()
+  const { choir, cid, me, leader } = useSession()
   const song = useLoad(() => api.getSong(id), [id])
   const [pdf, setPdf] = useState(null)
   const [err, setErr] = useState('')
@@ -47,6 +150,14 @@ export function Score({ id }) {
   const [ui, setUi] = useState(true)
   const [box, setBox] = useState({ w: innerWidth, h: innerHeight })
   const wrap = useRef(null)
+  // Adnotări
+  const [anns, setAnns] = useState([])
+  const [show, setShow] = useState(true)
+  const [annotate, setAnnotate] = useState(false)
+  const [tool, setTool] = useState('pen')
+  const [color, setColor] = useState(PEN[0])
+  const [scope, setScope] = useState(() => localStorage.getItem('annScope') || 'eu')
+  const [mine, setMine] = useState([])
 
   useEffect(() => {
     const path = song.data?.pdf_path
@@ -59,13 +170,18 @@ export function Score({ id }) {
     return () => doc?.destroy()
   }, [song.data?.pdf_path])
 
+  useEffect(() => {
+    api.listAnnotations(id).then(setAnns, () => {})
+  }, [id])
+  useEffect(() => localStorage.setItem('annScope', scope), [scope])
+
   // Dimensiunea ecranului (se schimbă când rotești tableta)
   useEffect(() => {
     const f = () => setBox({ w: wrap.current?.clientWidth || innerWidth, h: wrap.current?.clientHeight || innerHeight })
     f()
     addEventListener('resize', f)
     return () => removeEventListener('resize', f)
-  }, [pdf])
+  }, [pdf, annotate])
 
   // Ecranul nu se stinge cât e deschisă partitura
   useEffect(() => {
@@ -89,54 +205,124 @@ export function Score({ id }) {
 
   useEffect(() => {
     const k = (e) => {
+      if (e.target.tagName === 'INPUT') return
       if (['ArrowRight', 'PageDown', 'ArrowDown', ' '].includes(e.key)) { e.preventDefault(); next() }
       else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); prev() }
-      else if (e.key === 'Escape') go('/cantare/' + id)
+      else if (e.key === 'Escape') annotate ? setAnnotate(false) : go('/cantare/' + id)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [next, prev, id])
+  }, [next, prev, id, annotate])
 
-  // Glisare cu degetul
+  // Glisare cu degetul / atingere pe margini (doar când nu desenezi)
   const touch = useRef(null)
-  const onTouchStart = (e) => (touch.current = e.touches[0].clientX)
+  const onTouchStart = (e) => (touch.current = annotate ? null : e.touches[0].clientX)
   const onTouchEnd = (e) => {
-    const dx = e.changedTouches[0].clientX - (touch.current ?? 0)
+    if (touch.current == null) return
+    const dx = e.changedTouches[0].clientX - touch.current
     if (Math.abs(dx) > 50) dx < 0 ? next() : prev()
     touch.current = null
   }
   const onClick = (e) => {
+    if (annotate) return
     const x = e.clientX / innerWidth
     if (x > 0.66) next()
     else if (x < 0.33) prev()
     else setUi(!ui)
   }
 
+  const add = async (a) => {
+    const sc = scope === 'toti' && !leader ? 'eu' : scope
+    const row = { ...a, choir_id: cid, song_id: id, scope: sc, voice: sc === 'voce' ? choir.voice : null }
+    const tmp = { ...row, id: 'tmp' + Math.random(), user_id: me.id }
+    setAnns((x) => [...x, tmp])
+    try {
+      const saved = await api.addAnnotation(row)
+      setAnns((x) => x.map((y) => (y.id === tmp.id ? saved : y)))
+      setMine((m) => [...m, saved.id])
+    } catch (e) {
+      setAnns((x) => x.filter((y) => y.id !== tmp.id))
+      toast(e.message, 'error')
+    }
+  }
+  const remove = async (a) => {
+    if (a.user_id !== me.id && !leader) return toast('Poți șterge doar adnotările tale', 'error')
+    if (String(a.id).startsWith('tmp')) return
+    setAnns((x) => x.filter((y) => y.id !== a.id))
+    try {
+      await api.deleteAnnotation(a.id)
+    } catch (e) {
+      setAnns((x) => [...x, a])
+      toast(e.message, 'error')
+    }
+  }
+  const undo = () => {
+    const last = mine[mine.length - 1]
+    const a = anns.find((x) => x.id === last)
+    setMine(mine.slice(0, -1))
+    if (a) remove(a)
+  }
+  const pickTool = (t) => {
+    setTool(t)
+    if (t === 'highlight' && !HL.includes(color)) setColor(HL[0])
+    if ((t === 'pen' || t === 'text') && !PEN.includes(color)) setColor(PEN[0])
+  }
+
   if (song.loading) return <Loading />
   if (!song.data?.pdf_path) return <main><Err e={song.error || 'Cântarea nu are partitură.'} /></main>
   const pbox = { w: two ? box.w / 2 - 6 : box.w, h: box.h }
   const pages = two ? [page, page + 1].filter((p) => p <= total) : [page]
+  const draw = annotate ? { tool, color, add, remove } : null
+  const visible = show || annotate ? anns : []
+  const scopes = [['eu', 'Doar eu'], ['voce', 'Vocea mea (' + VOICES[choir.voice] + ')'], ...(leader ? [['toti', 'Tot corul']] : [])]
 
   return (
-    <div className="score">
-      {ui && (
+    <div className={'score' + (annotate ? ' annotating' : '')}>
+      {(ui || annotate) && (
         <div className="score-bar">
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{pages.join('–')} / {total}</span></div>
-          {Object.keys(song.data.start_notes || {}).length > 0 && <Music size={18} aria-hidden="true" />}
-          <StartTones notes={song.data.start_notes} myVoice={choir.voice} />
+          {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
+          {!annotate && anns.length > 0 && (
+            <button className="icon-btn light" onClick={() => setShow(!show)} aria-label={show ? 'Ascunde adnotările' : 'Arată adnotările'} title={show ? 'Ascunde adnotările' : 'Arată adnotările'}>
+              {show ? <Eye size={20} /> : <EyeOff size={20} />}
+            </button>
+          )}
+          <button className={'btn sm ' + (annotate ? 'primary' : '')} onClick={() => setAnnotate(!annotate)}>
+            {annotate ? <><Check size={16} /> <span>Gata</span></> : <><Pencil size={16} /> <span>Adnotează</span></>}
+          </button>
         </div>
       )}
       <div className="score-view" ref={wrap} onClick={onClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {err && <p className="error pad">{err}</p>}
         {!pdf && !err && <p className="muted pad">Se încarcă partitura…</p>}
-        {pdf && pages.map((p) => <Page key={p} pdf={pdf} n={p} box={pbox} />)}
+        {pdf && pages.map((p) => <Page key={p} pdf={pdf} n={p} box={pbox} anns={visible.filter((a) => a.page === p)} draw={draw} />)}
       </div>
-      {ui && pdf && total > 1 && (
+      {(ui || annotate) && pdf && total > 1 && (
         <>
           <button className="score-nav left" onClick={prev} disabled={page <= 1} aria-label="Pagina anterioară"><ChevronLeft size={32} /></button>
           <button className="score-nav right" onClick={next} disabled={page + step > total} aria-label="Pagina următoare"><ChevronRight size={32} /></button>
         </>
+      )}
+      {annotate && (
+        <div className="ann-bar">
+          <div className="ann-tools" role="radiogroup" aria-label="Unealtă">
+            {[['pen', Pencil, 'Creion'], ['highlight', Highlighter, 'Marker'], ['text', Type, 'Text'], ['erase', Eraser, 'Șterge']].map(([k, I, l]) => (
+              <button key={k} className={tool === k ? 'on' : ''} onClick={() => pickTool(k)} aria-pressed={tool === k} title={l}><I size={20} /><span>{l}</span></button>
+            ))}
+            <button onClick={undo} disabled={!mine.length} title="Anulează"><Undo2 size={20} /><span>Înapoi</span></button>
+          </div>
+          {tool !== 'erase' && (
+            <div className="ann-colors">
+              {(tool === 'highlight' ? HL : PEN).map((c) => (
+                <button key={c} className={color === c ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} aria-label={'Culoare ' + c} />
+              ))}
+            </div>
+          )}
+          <select value={scope === 'toti' && !leader ? 'eu' : scope} onChange={(e) => setScope(e.target.value)} aria-label="Cine vede">
+            {scopes.map(([k, l]) => <option key={k} value={k}>Vede: {l}</option>)}
+          </select>
+        </div>
       )}
     </div>
   )

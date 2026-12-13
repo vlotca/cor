@@ -131,6 +131,15 @@ export const api = {
   },
   deleteAudio: async (id) => ok(await sb.from('song_audio').delete().eq('id', id)),
 
+  // ─── Adnotări pe partitură ───
+  async listAnnotations(songId) {
+    return ok(await sb.from('annotations').select('*').eq('song_id', songId).order('created_at'))
+  },
+  async addAnnotation(a) {
+    return ok(await sb.from('annotations').insert(a).select().single())
+  },
+  deleteAnnotation: async (id) => ok(await sb.from('annotations').delete().eq('id', id)),
+
   // ─── Anunțuri ───
   async listAnnouncements(c, limit = 30) {
     return ok(await sb.from('announcements').select('*').eq('choir_id', c).order('created_at', { ascending: false }).limit(limit))
