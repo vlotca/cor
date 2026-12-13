@@ -19,7 +19,7 @@ export function Songs() {
   return (
     <>
       <Header title="Cântări">
-        {leader && <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> Nouă</a>}
+        {leader && <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> Adaugă</a>}
       </Header>
       <main>
         <div className="search">
@@ -56,7 +56,7 @@ export function Songs() {
             ))}
           </div>
         ) : (
-          <Empty>{q ? 'Nicio cântare găsită.' : leader ? 'Biblioteca e goală. Adaugă prima cântare cu „Nouă”.' : 'Biblioteca e goală.'}</Empty>
+          <Empty>{q ? 'Nicio cântare găsită.' : leader ? 'Biblioteca e goală. Adaugă prima cântare cu „Adaugă”.' : 'Biblioteca e goală.'}</Empty>
         )}
       </main>
     </>
