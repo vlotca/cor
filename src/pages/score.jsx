@@ -52,29 +52,55 @@ function Page({ pdf, n, box, anns, draw }) {
     return [r4((e.clientX - r.left) / r.width), r4((e.clientY - r.top) / r.height)]
   }
   const drawing = draw && (draw.tool === 'pen' || draw.tool === 'highlight')
+  // Un deget desenează; două degete = zoom/mutare (browserul), fără urme pe partitură
+  const fingers = useRef(new Set())
+  const multi = useRef(false)
+  const tap = useRef(null)
   const down = (e) => {
     if (!draw) return
+    fingers.current.add(e.pointerId)
+    if (fingers.current.size > 1) {
+      multi.current = true
+      tap.current = null
+      setLive(null)
+      return
+    }
+    multi.current = false
     if (draw.tool === 'text') {
-      e.preventDefault()
-      const [x, y] = pos(e)
-      setTextAt({ x, y, t: '' })
+      tap.current = pos(e)
       return
     }
     if (!drawing) return
-    e.preventDefault()
-    overlay.current.setPointerCapture(e.pointerId)
+    overlay.current.setPointerCapture?.(e.pointerId)
     setLive([pos(e)])
   }
   const move = (e) => {
-    if (!live) return
+    if (!live || multi.current) return
     const p = pos(e)
     const last = live[live.length - 1]
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.002) setLive([...live, p])
   }
-  const up = () => {
+  const up = (e) => {
+    fingers.current.delete(e.pointerId)
+    if (multi.current) {
+      if (!fingers.current.size) multi.current = false
+      return
+    }
+    if (tap.current) {
+      const [x, y] = tap.current
+      tap.current = null
+      setTextAt({ x, y, t: '' })
+      return
+    }
     if (!live) return
     const pts = live.length === 1 ? [live[0], [live[0][0] + 0.001, live[0][1]]] : live
     draw.add({ page: n, kind: draw.tool, color: draw.color, data: { p: pts } })
+    setLive(null)
+  }
+  const cancel = (e) => {
+    fingers.current.delete(e.pointerId)
+    if (!fingers.current.size) multi.current = false
+    tap.current = null
     setLive(null)
   }
   const saveText = () => {
@@ -103,7 +129,8 @@ function Page({ pdf, n, box, anns, draw }) {
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
-            onPointerCancel={() => setLive(null)}
+            onPointerCancel={cancel}
+            onPointerLeave={(e) => e.pointerType !== 'mouse' && fingers.current.delete(e.pointerId)}
           >
             {strokes.map((a) => (
               <g key={a.id} onPointerDown={erase(a)}>
