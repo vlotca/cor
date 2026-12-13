@@ -33,6 +33,8 @@ export const api = {
     const { data } = await sb.auth.getSession()
     const user = data.session?.user
     if (!user) return null
+    const aal = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
+    if (aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return { needsMfa: true }
     const choirs = ok(await sb.rpc('my_choirs'))
     return { id: user.id, email: user.email, choirs }
   },
@@ -54,6 +56,27 @@ export const api = {
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
     await sb.auth.signOut({ scope: 'local' })
+  },
+
+  // ─── Verificare în 2 pași ───
+  async mfaStatus() {
+    const f = ok(await sb.auth.mfa.listFactors())
+    return { enabled: f.totp.length > 0, factorId: f.totp[0]?.id }
+  },
+  async mfaEnroll() {
+    const f = ok(await sb.auth.mfa.listFactors())
+    for (const x of f.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id })
+    const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Cor ' + Date.now() }))
+    return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret }
+  },
+  async mfaVerify(factorId, code) {
+    if (!factorId) factorId = ok(await sb.auth.mfa.listFactors()).totp[0]?.id
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.trim() })
+    if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'Cod greșit sau expirat' : error.message)
+  },
+  async mfaDisable(factorId) {
+    ok(await sb.auth.mfa.unenroll({ factorId }))
+    await sb.auth.refreshSession()
   },
 
   // ─── Cor și membri ───

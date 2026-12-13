@@ -3,6 +3,7 @@ import { Bell, LogOut, Users, Pencil } from 'lucide-react'
 import { api } from '../api'
 import { useSession, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
+import { MfaSettings } from './mfa'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
 import { ROLES, VOICES } from '../config'
 
@@ -71,6 +72,7 @@ export function Profile() {
         </div>
 
         <ChangePassword />
+        <MfaSettings />
 
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         {choirs.length > 1 && (

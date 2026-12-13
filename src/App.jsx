@@ -4,6 +4,7 @@ import { api, configured } from './api'
 import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { ChoirSetup, Pending } from './pages/choir'
+import { MfaChallenge } from './pages/mfa'
 import { Home } from './pages/home'
 import { Events, EventDetail, EventForm } from './pages/events'
 import { Songs, SongDetail, SongForm } from './pages/songs'
@@ -56,6 +57,7 @@ function Main() {
   }, [me?.id])
 
   if (me === undefined) return <Loading />
+  if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
   if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); go('/') }} />
   if (!me) return <Login />
 

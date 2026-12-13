@@ -112,6 +112,15 @@ grant select, delete on public.members to authenticated;
 grant all on all tables in schema public to service_role;
 
 -- ─── Funcții de ajutor (cine ce poate) ───
+-- Verificare în 2 pași: dacă userul a activat-o, trebuie să fi introdus codul (aal2)
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+      or not exists (select 1 from auth.mfa_factors where user_id = auth.uid() and status = 'verified')
+$$;
+revoke execute on function public.mfa_ok() from public, anon;
+grant execute on function public.mfa_ok() to authenticated;
+
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from members where choir_id = c and user_id = auth.uid() and status = 'activ')
@@ -227,6 +236,7 @@ language plpgsql security definer set search_path = public as $$
 declare cid uuid;
 begin
   if auth.uid() is null then raise exception 'Trebuie să intri în cont'; end if;
+  if not mfa_ok() then raise exception 'Lipsește codul de verificare'; end if;
   if (select count(*) from choirs where created_by = auth.uid()) >= 2 then
     raise exception 'Ai creat deja numărul maxim de coruri';
   end if;
@@ -242,6 +252,7 @@ language plpgsql security definer set search_path = public as $$
 declare cid uuid; cname text;
 begin
   if auth.uid() is null then raise exception 'Trebuie să intri în cont'; end if;
+  if not mfa_ok() then raise exception 'Lipsește codul de verificare'; end if;
   select id, name into cid, cname from choirs where join_code = upper(trim(code));
   if cid is null then raise exception 'Cod greșit. Cere-l din nou dirijorului.'; end if;
   insert into members (choir_id, user_id, name, voice)
@@ -289,6 +300,7 @@ end $$;
 create or replace function public.delete_my_account() returns void
 language plpgsql security definer set search_path = public, auth as $$
 begin
+  if not mfa_ok() then raise exception 'Lipsește codul de verificare'; end if;
   if exists (select 1 from members m where m.user_id = auth.uid() and m.role = 'admin' and m.status = 'activ'
              and (select count(*) from members x where x.choir_id = m.choir_id and x.role = 'admin' and x.status = 'activ') = 1
              and (select count(*) from members x where x.choir_id = m.choir_id) > 1) then
@@ -454,3 +466,44 @@ create policy annot_insert on public.annotations for insert to authenticated wit
 drop policy if exists annot_delete on public.annotations;
 create policy annot_delete on public.annotations for delete to authenticated
   using (user_id = auth.uid() or is_leader(choir_id));
+
+-- ═══ Verificare în 2 pași (2FA, cod din aplicație tip Google Authenticator) ═══
+-- Opțională pentru fiecare utilizator. Dacă cineva a activat-o, baza de date îi cere
+-- codul (nivel aal2) ca să vadă sau să scrie ceva în cor. Se poate rula de mai multe ori.
+
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+      or not exists (select 1 from auth.mfa_factors where user_id = auth.uid() and status = 'verified')
+$$;
+revoke execute on function public.mfa_ok() from public, anon;
+grant execute on function public.mfa_ok() to authenticated;
+
+-- Toate regulile de acces trec prin aceste funcții, deci le adăugăm verificarea aici
+create or replace function public.is_member(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select mfa_ok() and exists (select 1 from members where choir_id = c and user_id = auth.uid() and status = 'activ')
+$$;
+create or replace function public.is_leader(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select mfa_ok() and exists (select 1 from members where choir_id = c and user_id = auth.uid() and status = 'activ' and role in ('admin', 'dirijor'))
+$$;
+create or replace function public.is_admin(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select mfa_ok() and exists (select 1 from members where choir_id = c and user_id = auth.uid() and status = 'activ' and role = 'admin')
+$$;
+create or replace function public.my_choirs() returns table (
+  choir_id uuid, choir_name text, name text, voice text, role text, status text)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.name, m.name, m.voice, m.role, m.status
+  from members m join choirs c on c.id = m.choir_id
+  where m.user_id = auth.uid() and mfa_ok() order by m.created_at
+$$;
+
+-- Rânduri proprii (prezență, profil în cor, abonamente push) cer și ele codul
+drop policy if exists mfa on public.members;
+create policy mfa on public.members as restrictive for all to authenticated using (mfa_ok()) with check (mfa_ok());
+drop policy if exists mfa on public.attendance;
+create policy mfa on public.attendance as restrictive for all to authenticated using (mfa_ok()) with check (mfa_ok());
+drop policy if exists mfa on public.push_subscriptions;
+create policy mfa on public.push_subscriptions as restrictive for all to authenticated using (mfa_ok()) with check (mfa_ok());
