@@ -9,8 +9,8 @@ const FAQ = [
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
   ]],
   ['Roluri', [
-    ['Ce roluri există?', 'Responsabilul corului (owner) numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările și pot propune cântări.'],
-    ['Cum devine cineva dirijor?', 'Responsabilul corului îl numește din meniul „Admin”.'],
+    ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările și pot propune cântări.'],
+    ['Cum devine cineva dirijor?', 'Administratorul îl numește din meniul „Admin”.'],
     ['Cum îmi schimb numele sau vocea?', 'În „Eu” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
   ]],
   ['Program și prezență', [
