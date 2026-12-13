@@ -56,6 +56,8 @@ export function Profile() {
           <button className="btn" onClick={togglePush}>{push ? 'Oprește notificările' : 'Activează notificările'}</button>
         </div>
 
+        <ChangePassword />
+
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         {choirs.length > 1 && (
           <div className="card form">
@@ -72,5 +74,23 @@ export function Profile() {
         <AsyncButton className="btn link danger-text" onClick={delAccount}>Șterge contul</AsyncButton>
       </main>
     </>
+  )
+}
+
+function ChangePassword() {
+  const [open, setOpen] = useState(false)
+  const [p, setP] = useState('')
+  if (!open) return <button className="btn" onClick={() => setOpen(true)}>Schimbă parola</button>
+  return (
+    <div className="card form">
+      <label>Parola nouă<input type="password" autoComplete="new-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
+      <AsyncButton className="btn primary" onClick={async () => {
+        if (p.length < 8) throw new Error('Minim 8 caractere')
+        await api.updatePassword(p)
+        toast('Parola a fost schimbată')
+        setOpen(false)
+        setP('')
+      }}>Salvează parola</AsyncButton>
+    </div>
   )
 }
