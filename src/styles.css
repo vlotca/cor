@@ -331,3 +331,8 @@ details.more[open] summary { margin-bottom: 12px; }
 .att-row { width: 100%; background: none; border: 0; padding: 4px 0; color: var(--ink); font: inherit; text-align: left; }
 .att-row:not(:disabled) { cursor: pointer; }
 .att-row:disabled { opacity: 1; }
+.counts { display: inline-flex; align-items: center; gap: 5px; }
+.cnt { min-width: 24px; padding: 2px 7px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; }
+.cnt.da { background: var(--green); }
+.cnt.poate { background: var(--amber); }
+.cnt.nu { background: var(--red); }
