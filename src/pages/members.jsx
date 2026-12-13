@@ -20,22 +20,6 @@ export function Invite({ owner }) {
           <div className="muted small">Codul corului</div>
           {show ? <div className="code">{k}</div> : <button className="btn sm" onClick={() => setShow(true)}>Arată codul</button>}
         </div>
-        <div className="row gap4">
-        {owner && (
-          <AsyncButton className="icon-btn" title="Alege codul" aria-label="Alege codul" onClick={async () => {
-            const v = prompt('Codul corului (4–8 litere/cifre), ex. EMSMAD', k)
-            if (v && v.trim().toUpperCase() !== k) {
-              setCode(await api.setChoirCode(cid, v))
-              toast('Cod schimbat')
-            }
-          }}><Pencil size={18} /></AsyncButton>
-        )}
-        {owner && (
-          <AsyncButton className="icon-btn" title="Cod nou" onClick={async () => {
-            if (await confirmare('Generez cod nou? Cel vechi nu va mai funcționa.')) setCode(await api.newChoirCode(cid))
-          }}><RefreshCw size={18} /></AsyncButton>
-        )}
-        </div>
       </div>
       <p className="muted small">Trimite linkul coriștilor. După ce intră, îi accepți aici.</p>
       <div className="row gap4">

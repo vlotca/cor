@@ -657,3 +657,9 @@ revoke execute on function public.trg_song_proposal() from public, anon, authent
 drop trigger if exists song_proposal on public.songs;
 create trigger song_proposal after insert or update of approved on public.songs
   for each row execute function public.trg_song_proposal();
+
+-- ═══ Cod fix (008) ═══
+revoke execute on function public.new_choir_code(uuid) from authenticated;
+do $$ begin
+  revoke execute on function public.set_choir_code(uuid, text) from authenticated;
+exception when undefined_function then null; end $$;
