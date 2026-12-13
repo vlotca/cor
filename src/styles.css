@@ -294,3 +294,11 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .pdf-pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .pdf-pick input { flex: 1; min-width: 180px; }
+details.more { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 10px 14px; }
+details.more summary { cursor: pointer; font-weight: 600; color: var(--pr); font-size: 0.9rem; }
+details.more[open] summary { margin-bottom: 12px; }
+.audio-section { display: flex; flex-direction: column; gap: 8px; }
+.audio-slot { display: flex; flex-direction: column; gap: 4px; }
+.audio-actions { justify-content: flex-end; }
+.player.empty-slot { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 8px; }
+.score-audio { position: absolute; top: calc(56px + env(safe-area-inset-top)); right: 8px; z-index: 4; width: min(360px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 8px 30px #0004; }
