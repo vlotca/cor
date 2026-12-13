@@ -254,3 +254,4 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .otp { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; font-weight: 700; }
 .qr { width: 200px; height: 200px; margin: 0 auto; display: block; background: #fff; }
 .secret { word-break: break-all; text-align: center; padding: 8px; cursor: pointer; display: block; }
+.badge.gold { background: #fdf0d5; color: #8a5a00; margin-left: 6px; display: inline-flex; align-items: center; gap: 3px; }

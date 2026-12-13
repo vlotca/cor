@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Share2, RefreshCw, Check, X } from 'lucide-react'
+import { Copy, Share2, RefreshCw, Check, X, Crown } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -37,8 +37,12 @@ function Invite() {
 
 export function Members() {
   const { cid, leader, admin, me, refresh } = useSession()
-  const r = useLoad(() => api.listMembers(cid), [cid])
-  const all = r.data || []
+  const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
+  const [all, owner] = r.data || [[], null]
+  const isOwner = owner === me.id
+  // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
+  const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role !== 'admin')
+  const roleOptions = Object.entries(ROLES).filter(([k]) => isOwner || k !== 'admin')
   const pending = all.filter((m) => m.status !== 'activ')
   const active = all.filter((m) => m.status === 'activ')
   const act = async (fn) => {
@@ -55,6 +59,7 @@ export function Members() {
       <Header title="Membri" />
       <main>
         {leader && <Invite />}
+        {isOwner && <p className="muted small">Ești admin principal: doar tu numești sau scoți admini. Adminii acceptă membri, pun dirijori și adaugă partituri. Cu 👑 predai rolul principal.</p>}
         <Err e={r.error} />
         {admin && pending.length > 0 && (
           <>
@@ -80,13 +85,19 @@ export function Members() {
                   <div className="row"><b><VoiceTag v={v} /> {n}</b><span className="muted">{ms.length}</span></div>
                   {ms.map((m) => (
                     <div key={m.user_id} className="member">
-                      <span className="grow">{m.name}{m.user_id === me.id ? ' (tu)' : ''}</span>
-                      {admin && m.user_id !== me.id ? (
+                      <span className="grow">
+                        {m.name}{m.user_id === me.id ? ' (tu)' : ''}
+                        {m.user_id === owner && <span className="badge gold"><Crown size={12} /> Principal</span>}
+                      </span>
+                      {canEdit(m) ? (
                         <select value={m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>
-                          {Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                          {roleOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                       ) : m.role !== 'corist' && <span className="badge">{ROLES[m.role]}</span>}
-                      {admin && m.user_id !== me.id && (
+                      {isOwner && m.role === 'admin' && m.user_id !== me.id && (
+                        <button className="icon-btn" title="Predă rolul de admin principal" aria-label={'Fă-l pe ' + m.name + ' admin principal'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} admin principal? Tu rămâi admin secundar și nu mai poți numi admini.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
+                      )}
+                      {canEdit(m) && (
                         <button className="icon-btn" aria-label={'Scoate pe ' + m.name} onClick={() => act(async () => { if (await confirmare(`Scoți pe ${m.name} din cor?`, { da: 'Scoate', pericol: true })) await api.removeMember(cid, m.user_id) })}><X size={16} /></button>
                       )}
                     </div>

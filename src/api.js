@@ -88,6 +88,11 @@ export const api = {
   async listMembers(c) {
     return ok(await sb.from('members').select('user_id, name, voice, role, status, created_at').eq('choir_id', c).order('name'))
   },
+  async choirOwner(c) {
+    const { data } = await sb.from('choirs').select('owner_id').eq('id', c).maybeSingle()
+    return data?.owner_id || null
+  },
+  transferOwner: async (c, u) => ok(await sb.rpc('transfer_owner', { c, uid: u })),
   async updateMe(c, patch) {
     ok(await sb.from('members').update(patch).eq('choir_id', c).eq('user_id', await uid()))
   },
