@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
 import { StartTones } from './songs'
@@ -241,17 +241,74 @@ export function Score({ id }) {
     return () => removeEventListener('keydown', k)
   }, [next, prev, id, annotate])
 
-  // Glisare cu degetul / atingere pe margini (doar când nu desenezi)
+  // Zoom în aplicație (nu al browserului, care rămânea mărit după închidere):
+  // două degete = mărește/mută; un deget mută doar când e mărit și nu desenezi
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 })
+  const zr = useRef(z)
+  zr.current = z
+  const ptrs = useRef(new Map())
+  const g = useRef(null)
+  const gestured = useRef(0)
+  useEffect(() => setZ({ s: 1, x: 0, y: 0 }), [page])
+  const clampZ = (s, x, y) => {
+    s = Math.min(5, Math.max(1, s))
+    if (s === 1) return { s, x: 0, y: 0 }
+    const mx = (box.w * (s - 1)) / 2, my = (box.h * (s - 1)) / 2
+    return { s, x: Math.max(-mx, Math.min(mx, x)), y: Math.max(-my, Math.min(my, y)) }
+  }
+  const gestureStart = () => {
+    const P = [...ptrs.current.values()]
+    const c = zr.current
+    if (P.length >= 2) {
+      const [a, b] = P
+      g.current = { k: 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, z: c }
+    } else if (P.length === 1 && c.s > 1 && !annotate) {
+      g.current = { k: 1, mx: P[0].x, my: P[0].y, z: c }
+    } else g.current = null
+  }
+  const zDown = (e) => {
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    gestureStart()
+  }
+  const zMove = (e) => {
+    if (!ptrs.current.has(e.pointerId)) return
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const G = g.current
+    if (!G) return
+    const P = [...ptrs.current.values()]
+    const r = wrap.current.getBoundingClientRect()
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+    if (G.k === 2 && P.length >= 2) {
+      const [a, b] = P
+      const d = Math.hypot(a.x - b.x, a.y - b.y)
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+      const s = Math.min(5, Math.max(1, (G.z.s * d) / G.d))
+      // punctul de sub degete rămâne sub degete
+      const px = (G.mx - cx - G.z.x) / G.z.s, py = (G.my - cy - G.z.y) / G.z.s
+      setZ(clampZ(s, mx - cx - px * s, my - cy - py * s))
+      gestured.current = Date.now()
+    } else if (G.k === 1 && P.length === 1) {
+      setZ(clampZ(G.z.s, G.z.x + P[0].x - G.mx, G.z.y + P[0].y - G.my))
+      if (Math.hypot(P[0].x - G.mx, P[0].y - G.my) > 8) gestured.current = Date.now()
+    }
+  }
+  const zUp = (e) => {
+    ptrs.current.delete(e.pointerId)
+    gestureStart()
+  }
+
+  // Glisare cu degetul / atingere pe margini (doar când nu desenezi și nu e mărit)
   const touch = useRef(null)
-  const onTouchStart = (e) => (touch.current = annotate ? null : e.touches[0].clientX)
+  const onTouchStart = (e) => (touch.current = annotate || zr.current.s > 1 || e.touches.length > 1 ? null : e.touches[0].clientX)
   const onTouchEnd = (e) => {
-    if (touch.current == null) return
+    if (touch.current == null || Date.now() - gestured.current < 300) return (touch.current = null)
     const dx = e.changedTouches[0].clientX - touch.current
     if (Math.abs(dx) > 50) dx < 0 ? next() : prev()
     touch.current = null
   }
   const onClick = (e) => {
-    if (annotate) return
+    if (annotate || Date.now() - gestured.current < 400) return
+    if (zr.current.s > 1) return setUi(!ui)
     const x = e.clientX / innerWidth
     if (x > 0.66) next()
     else if (x < 0.33) prev()
@@ -320,11 +377,26 @@ export function Score({ id }) {
           </button>
         </div>
       )}
-      <div className="score-view" ref={wrap} onClick={onClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div
+        className="score-view"
+        ref={wrap}
+        onClick={onClick}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onPointerDownCapture={zDown}
+        onPointerMoveCapture={zMove}
+        onPointerUpCapture={zUp}
+        onPointerCancelCapture={zUp}
+      >
         {err && <p className="error pad">{err}</p>}
         {!pdf && !err && <p className="muted pad">Se încarcă partitura…</p>}
-        {pdf && pages.map((p) => <Page key={p} pdf={pdf} n={p} box={pbox} anns={visible.filter((a) => a.page === p)} draw={draw} />)}
+        <div className="score-zoom" style={{ transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})` }}>
+          {pdf && pages.map((p) => <Page key={p} pdf={pdf} n={p} box={pbox} anns={visible.filter((a) => a.page === p)} draw={draw} />)}
+        </div>
       </div>
+      {z.s > 1 && (
+        <button className="score-unzoom" onClick={() => setZ({ s: 1, x: 0, y: 0 })} aria-label="Micșorează la loc"><Minimize2 size={20} /></button>
+      )}
       {(ui || annotate) && pdf && total > 1 && (
         <>
           <button className="score-nav left" onClick={prev} disabled={page <= 1} aria-label="Pagina anterioară"><ChevronLeft size={32} /></button>
