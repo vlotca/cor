@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Camera, Images, RotateCw, Check, X, Trash2, ChevronLeft, ChevronRight, Pencil, FileText, ScanLine, Maximize } from 'lucide-react'
 import { confirmare, toast } from '../ui'
 import { loadImage, detectQuad, defaultQuad, orderQuad, warp, enhance, rotate, toBlob, makePdf } from '../lib/scan'
@@ -112,13 +113,14 @@ export default function Scanner({ onDone, onClose }) {
       onDone(new File([pdf], name, { type: 'application/pdf' }), pages.length)
     })
 
-  return (
+  // portal în <body>: scannerul nu e în formularul cântării, deci butoanele lui nu-l trimit
+  return createPortal(
     <div className="scan" role="dialog" aria-modal="true" aria-label="Scanează partitura">
       <div className="scan-top">
         {edit ? (
-          <button className="icon-btn light" onClick={cancelEdit} aria-label="Anulează pagina"><X size={24} /></button>
+          <button type="button" className="icon-btn light" onClick={cancelEdit} aria-label="Anulează pagina"><X size={24} /></button>
         ) : (
-          <button className="icon-btn light" onClick={close} aria-label="Închide"><X size={24} /></button>
+          <button type="button" className="icon-btn light" onClick={close} aria-label="Închide"><X size={24} /></button>
         )}
         <b>{edit ? (edit.step === 'corners' ? 'Potrivește colțurile foii' : 'Cum arată pagina') : 'Scanează partitura'}</b>
         <span className="scan-count">{pages.length ? `${pages.length} pag.` : ''}</span>
@@ -128,9 +130,9 @@ export default function Scanner({ onDone, onClose }) {
         <>
           <Corners src={edit.src} quad={edit.quad} onChange={(quad) => setEdit({ ...edit, quad })} />
           <div className="scan-bar">
-            <button className="btn" onClick={() => setEdit({ ...edit, quad: defaultQuad(edit.src.width, edit.src.height) })}><Maximize size={18} /> Toată poza</button>
-            <button className="btn" onClick={() => setEdit({ ...edit, quad: detectQuad(edit.src) })}><ScanLine size={18} /> Auto</button>
-            <button className="btn primary" onClick={() => process(edit, edit.mode, edit.rot)}><Check size={18} /> Continuă</button>
+            <button type="button" className="btn" onClick={() => setEdit({ ...edit, quad: defaultQuad(edit.src.width, edit.src.height) })}><Maximize size={18} /> Toată poza</button>
+            <button type="button" className="btn" onClick={() => setEdit({ ...edit, quad: detectQuad(edit.src) })}><ScanLine size={18} /> Auto</button>
+            <button type="button" className="btn primary" onClick={() => process(edit, edit.mode, edit.rot)}><Check size={18} /> Continuă</button>
           </div>
         </>
       )}
@@ -141,13 +143,13 @@ export default function Scanner({ onDone, onClose }) {
           <div className="scan-bar wrap">
             <div className="seg dark">
               {Object.entries(MODES).map(([k, n]) => (
-                <button key={k} className={edit.mode === k ? 'on' : ''} onClick={() => k !== edit.mode && process(edit, k, edit.rot)}>{n}</button>
+                <button type="button" key={k} className={edit.mode === k ? 'on' : ''} onClick={() => k !== edit.mode && process(edit, k, edit.rot)}>{n}</button>
               ))}
             </div>
             <div className="row">
-              <button className="btn" onClick={() => setEdit({ ...edit, step: 'corners' })}><ChevronLeft size={18} /> Colțuri</button>
-              <button className="btn" onClick={() => setEdit({ ...edit, rot: edit.rot + 1, out: rotate(edit.out, 1) })} aria-label="Rotește"><RotateCw size={18} /></button>
-              <button className="btn primary" onClick={keep}><Check size={18} /> {edit.idx == null ? 'Adaugă pagina' : 'Salvează'}</button>
+              <button type="button" className="btn" onClick={() => setEdit({ ...edit, step: 'corners' })}><ChevronLeft size={18} /> Colțuri</button>
+              <button type="button" className="btn" onClick={() => setEdit({ ...edit, rot: edit.rot + 1, out: rotate(edit.out, 1) })} aria-label="Rotește"><RotateCw size={18} /></button>
+              <button type="button" className="btn primary" onClick={keep}><Check size={18} /> {edit.idx == null ? 'Adaugă pagina' : 'Salvează'}</button>
             </div>
           </div>
         </>
@@ -169,10 +171,10 @@ export default function Scanner({ onDone, onClose }) {
                     <img src={p.url} alt={`Pagina ${i + 1}`} onClick={() => reEdit(i)} />
                     <span className="scan-n">{i + 1}</span>
                     <div className="scan-tools">
-                      <button className="icon-btn light" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Mută înainte"><ChevronLeft size={18} /></button>
-                      <button className="icon-btn light" onClick={() => reEdit(i)} aria-label="Modifică"><Pencil size={16} /></button>
-                      <button className="icon-btn light" onClick={() => del(i)} aria-label="Șterge"><Trash2 size={16} /></button>
-                      <button className="icon-btn light" disabled={i === pages.length - 1} onClick={() => move(i, 1)} aria-label="Mută după"><ChevronRight size={18} /></button>
+                      <button type="button" className="icon-btn light" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Mută înainte"><ChevronLeft size={18} /></button>
+                      <button type="button" className="icon-btn light" onClick={() => reEdit(i)} aria-label="Modifică"><Pencil size={16} /></button>
+                      <button type="button" className="icon-btn light" onClick={() => del(i)} aria-label="Șterge"><Trash2 size={16} /></button>
+                      <button type="button" className="icon-btn light" disabled={i === pages.length - 1} onClick={() => move(i, 1)} aria-label="Mută după"><ChevronRight size={18} /></button>
                     </div>
                   </div>
                 ))}
@@ -180,9 +182,9 @@ export default function Scanner({ onDone, onClose }) {
             )}
           </div>
           <div className="scan-bar">
-            <button className="btn primary" onClick={() => camRef.current.click()}><Camera size={18} /> {pages.length ? 'Încă o pagină' : 'Fă poză'}</button>
-            <button className="btn" onClick={() => galRef.current.click()}><Images size={18} /> Din galerie</button>
-            {pages.length > 0 && <button className="btn gold" onClick={finish}><FileText size={18} /> Gata ({pages.length})</button>}
+            <button type="button" className="btn primary" onClick={() => camRef.current.click()}><Camera size={18} /> {pages.length ? 'Încă o pagină' : 'Fă poză'}</button>
+            <button type="button" className="btn" onClick={() => galRef.current.click()}><Images size={18} /> Din galerie</button>
+            {pages.length > 0 && <button type="button" className="btn gold" onClick={finish}><FileText size={18} /> Gata ({pages.length})</button>}
           </div>
         </>
       )}
@@ -190,7 +192,8 @@ export default function Scanner({ onDone, onClose }) {
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       {busy && <div className="scan-busy"><div className="spin" />{busy}</div>}
-    </div>
+    </div>,
+    document.body,
   )
 }
 
