@@ -663,3 +663,6 @@ revoke execute on function public.new_choir_code(uuid) from authenticated;
 do $$ begin
   revoke execute on function public.set_choir_code(uuid, text) from authenticated;
 exception when undefined_function then null; end $$;
+
+-- 009: link YouTube la cântare
+alter table public.songs add column if not exists youtube_url text check (length(youtube_url) <= 300);

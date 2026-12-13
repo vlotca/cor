@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
-import { StartTones, AudioSection } from './songs'
+import { StartTones, AudioSection, YouTubeSection, ytId } from './songs'
 import { VOICES } from '../config'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
@@ -186,6 +186,7 @@ export function Score({ id }) {
   const [scope, setScope] = useState(() => localStorage.getItem('annScope') || 'eu')
   const [mine, setMine] = useState([])
   const [audioOpen, setAudioOpen] = useState(false)
+  const [ytOpen, setYtOpen] = useState(false)
 
   useEffect(() => {
     const path = song.data?.pdf_path
@@ -376,7 +377,10 @@ export function Score({ id }) {
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{pages.join('–')} / {total}</span></div>
           {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
           {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === choir.voice) && (
-            <button className={'icon-btn light' + (audioOpen ? ' on' : '')} onClick={() => setAudioOpen(!audioOpen)} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
+            <button className={'icon-btn light' + (audioOpen ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
+          )}
+          {!annotate && (ytId(song.data.youtube_url) || leader) && (
+            <button className={'icon-btn light' + (ytOpen ? ' on' : '')} onClick={() => { setYtOpen(!ytOpen); setAudioOpen(false) }} aria-label="Video YouTube" title="Video YouTube"><MonitorPlay size={20} /></button>
           )}
           {!annotate && anns.length > 0 && (
             <button className="icon-btn light" onClick={() => setShow(!show)} aria-label={show ? 'Ascunde adnotările' : 'Arată adnotările'} title={show ? 'Ascunde adnotările' : 'Arată adnotările'}>
@@ -391,6 +395,11 @@ export function Score({ id }) {
       {audioOpen && !annotate && (
         <div className="score-audio" onClick={(e) => e.stopPropagation()}>
           <AudioSection song={song.data} reload={song.reload} />
+        </div>
+      )}
+      {ytOpen && !annotate && (
+        <div className="score-audio score-yt" onClick={(e) => e.stopPropagation()}>
+          <YouTubeSection song={song.data} reload={song.reload} edit={leader} />
         </div>
       )}
       <div
