@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
-import { House, Music, User, Users, ShieldCheck } from 'lucide-react'
+import { House, Music, User, Users, ShieldCheck, HelpCircle } from 'lucide-react'
 import { api, configured } from './api'
 import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
 import { Login, NewPassword } from './pages/auth'
@@ -100,7 +100,7 @@ function Main() {
     case 'intrebari': page = <Faq />; break
     default: page = <Home />
   }
-  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', intrebari: 'u' }[seg[0]] || 'h'
+  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', intrebari: 'q' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
 
   return (
@@ -123,6 +123,7 @@ function Nav({ tab, choir, admin }) {
     ['c', '#/cantari', Music, 'Cântări'],
     ['m', '#/membri', Users, 'Membri'],
     admin && ['x', '#/admin', ShieldCheck, 'Admin'],
+    ['q', '#/intrebari', HelpCircle, 'Q&A'],
     ['u', '#/profil', User, 'Eu'],
   ].filter(Boolean)
   return (

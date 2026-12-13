@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users, Pencil, HelpCircle } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
@@ -77,7 +77,6 @@ export function Profile() {
         <MfaSettings />
 
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
-        <a className="btn" href="#/intrebari"><HelpCircle size={18} /> Întrebări și răspunsuri</a>
         {choirs.length > 1 && (
           <div className="card form">
             <b>Corurile mele</b>

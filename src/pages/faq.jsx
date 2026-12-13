@@ -40,7 +40,7 @@ const FAQ = [
 export function Faq() {
   return (
     <>
-      <Header title="Întrebări și răspunsuri" back="/profil" />
+      <Header title="Întrebări și răspunsuri" />
       <main className="narrow">
         {FAQ.map(([sec, items]) => (
           <section key={sec} className="faq">
