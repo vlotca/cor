@@ -10,7 +10,6 @@ const FAQ = [
   ]],
   ['Roluri', [
     ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările și pot propune cântări.'],
-    ['Cum devine cineva dirijor?', 'Administratorul îl numește din meniul „Admin”.'],
     ['Cum îmi schimb numele sau vocea?', 'În „Eu” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
   ]],
   ['Program și prezență', [
