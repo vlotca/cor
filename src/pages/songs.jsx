@@ -113,6 +113,61 @@ function Player({ path, label, mine }) {
   )
 }
 
+// Audio pe voci: toți ascultă; dirijorii urcă / înlocuiesc / șterg direct aici, pe fiecare voce
+export function AudioSection({ song, reload, edit }) {
+  const { cid, choir } = useSession()
+  const [busy, setBusy] = useState('')
+  const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
+  const voices = [...new Set(order)].filter((v) => AUDIO_VOICES[v])
+  const have = (v) => song.song_audio?.find((a) => a.voice === v)
+  const shown = edit ? voices : voices.filter(have)
+  if (!shown.length) return null
+  async function upload(v, file) {
+    if (!file) return
+    if (file.size > 25 * 1024 * 1024) return toast(`„${file.name}” are peste 25 MB`, 'error')
+    setBusy(v)
+    try {
+      const old = have(v)?.path
+      await api.setAudio(song.id, v, await api.upload(cid, song.id, file))
+      await api.removeFile(old)
+      toast('Audio salvat: ' + AUDIO_VOICES[v])
+      reload()
+    } catch (e) {
+      toast(e.message, 'error')
+    }
+    setBusy('')
+  }
+  async function del(a) {
+    if (!(await confirmare(`Ștergi audio pentru ${AUDIO_VOICES[a.voice]}?`, { da: 'Șterge', pericol: true }))) return
+    await api.deleteAudio(a.id)
+    await api.removeFile(a.path)
+    reload()
+  }
+  return (
+    <div className="audio-section">
+      {shown.map((v) => {
+        const a = have(v)
+        return (
+          <div key={v} className="audio-slot">
+            {a ? <Player key={a.path} path={a.path} label={AUDIO_VOICES[v]} mine={v === choir.voice} /> : (
+              <div className="player empty-slot"><b>{v !== 'toate' && <VoiceTag v={v} />} {AUDIO_VOICES[v]}</b> <span className="muted small">fără audio</span></div>
+            )}
+            {edit && (
+              <div className="row gap4 audio-actions">
+                <label className="btn sm">
+                  {busy === v ? 'Se încarcă…' : a ? 'Înlocuiește' : <><Plus size={14} /> Urcă audio</>}
+                  <input type="file" accept="audio/*" hidden disabled={!!busy} onChange={(e) => { upload(v, e.target.files[0]); e.target.value = '' }} />
+                </label>
+                {a && <button className="icon-btn" onClick={() => del(a)} aria-label={'Șterge audio ' + AUDIO_VOICES[v]}><Trash2 size={16} /></button>}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function SongDetail({ id }) {
   const { leader, choir, me } = useSession()
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
@@ -171,10 +226,10 @@ export function SongDetail({ id }) {
               <StartTones notes={s.start_notes} myVoice={choir.voice} />
             </>
           )}
-          {audio.length > 0 && (
+          {(audio.length > 0 || leader) && (
             <>
               <h2>Audio pe voci</h2>
-              {audio.map((a) => <Player key={a.id} path={a.path} label={AUDIO_VOICES[a.voice]} mine={a.voice === choir.voice} />)}
+              <AudioSection song={s} reload={r.reload} edit={leader} />
             </>
           )}
           {hist.length > 0 && (
@@ -308,21 +363,8 @@ function SongFormInner({ id, song, reload }) {
       <Header title={id ? 'Editează' : leader ? 'Cântare nouă' : 'Propune o cântare'} back />
       <main>
         {!leader && !id && <p className="card info small">Cântarea ta ajunge întâi la dirijori. După ce o aprobă, o vede tot corul.</p>}
-        <form className="form two-col" onSubmit={save}>
+        <form className="form" onSubmit={save}>
           <div className="col form">
-            <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
-            <div className="row2">
-              <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
-              <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
-            </div>
-            <label>Autor / compozitor<input value={f.author || ''} onChange={set('author')} /></label>
-            <label>Etichete (cu virgulă)<input value={f.tags} onChange={set('tags')} placeholder="ex. Sabat, Crăciun, Botez" /></label>
-            <div className="label">Ton de start pe voci</div>
-            <div className="card notes-grid">
-              {Object.keys(VOICES).map((v) => (
-                <NotePick key={v} v={v} value={f.start_notes?.[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
-              ))}
-            </div>
             <div className="label">Partitura (PDF)</div>
             {pdf ? <span className="ok small">✓ {pdf.name} ({Math.round(pdf.size / 1024)} KB) — se încarcă când apeși Salvează</span>
               : song?.pdf_path && <span className="muted small">Are deja partitură. Scanează sau alege alt fișier ca s-o înlocuiești.</span>}
@@ -342,28 +384,26 @@ function SongFormInner({ id, song, reload }) {
                 />
               </Suspense>
             )}
-            {leader && (
-              <>
-            <div className="label">Audio pe voci (MP3, M4A…)</div>
-            <div className="card form">
-              {Object.entries(AUDIO_VOICES).map(([v, n]) => {
-                const have = song?.song_audio?.find((a) => a.voice === v)
-                return (
-                  <label key={v} className="audio-pick">
-                    <span>{v !== 'toate' && <VoiceTag v={v} />} {n} {have && !audio[v] && <span className="ok small">✓ are</span>}</span>
-                    <div className="row gap4">
-                      <input type="file" accept="audio/*" onChange={(e) => setAudio({ ...audio, [v]: e.target.files[0] })} />
-                      {have && <button type="button" className="icon-btn" onClick={() => delAudio(have)} aria-label="Șterge audio"><Trash2 size={16} /></button>}
-                    </div>
-                  </label>
-                )
-              })}
+            <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
+            <details className="more">
+              <summary>Detalii opționale: nr. imnar, tonalitate, autor, etichete, ton de start, versuri</summary>
+              <div className="form">
+            <div className="row2">
+              <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
+              <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
             </div>
-              </>
-            )}
-          </div>
-          <div className="col form">
-            <label>Versuri<textarea rows={18} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
+            <label>Autor / compozitor<input value={f.author || ''} onChange={set('author')} /></label>
+            <label>Etichete (cu virgulă)<input value={f.tags} onChange={set('tags')} placeholder="ex. Sabat, Crăciun, Botez" /></label>
+            <div className="label">Ton de start pe voci</div>
+            <div className="card notes-grid">
+              {Object.keys(VOICES).map((v) => (
+                <NotePick key={v} v={v} value={f.start_notes?.[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
+              ))}
+            </div>
+                <label>Versuri<textarea rows={12} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
+              </div>
+            </details>
+            {leader && <p className="muted small mt0">Audio pe voci îl urci în pagina cântării, după ce salvezi.</p>}
           </div>
           <div className="col-full form">
             <Err e={err} />
