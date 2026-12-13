@@ -40,6 +40,18 @@ export function Rsvp({ event, onChange, edit }) {
   )
 }
 
+// Doar numere colorate: verde vin, galben poate, roșu nu vin
+function Counts({ da, poate, nu, total }) {
+  return (
+    <span className="counts">
+      <span className="cnt da" title="Vin">{da}</span>
+      <span className="cnt poate" title="Poate">{poate}</span>
+      <span className="cnt nu" title="Nu vin">{nu}</span>
+      {total != null && <span className="muted small">/ {total}</span>}
+    </span>
+  )
+}
+
 const counts = (att = []) => ({ da: att.filter((a) => a.status === 'da').length, poate: att.filter((a) => a.status === 'poate').length, nu: att.filter((a) => a.status === 'nu').length })
 
 export function EventCard({ ev, reload, edit }) {
@@ -69,7 +81,7 @@ export function EventCard({ ev, reload, edit }) {
         </div>
       )}
       <Rsvp event={ev} onChange={reload} edit={edit} />
-      <div className="muted small">✔ {c.da} vin · ? {c.poate} poate · ✕ {c.nu} nu</div>
+      <Counts da={c.da} poate={c.poate} nu={c.nu} />
     </div>
   )
 }
@@ -150,7 +162,7 @@ export function EventDetail({ id }) {
                 <div key={v} className="att-voice">
                   <button className="row att-row" disabled={!leader} onClick={() => setOpenV(open ? null : v)} aria-expanded={open}>
                     <span><VoiceTag v={v} /> {VOICES[v]}</span>
-                    <span className="small">✔ {n('da')} · ? {n('poate')} · ✕ {n('nu')} <span className="muted">/ {ms.length}</span></span>
+                    <Counts da={n('da')} poate={n('poate')} nu={n('nu')} total={ms.length} />
                   </button>
                   {open && (
                     <div className="att-names">
