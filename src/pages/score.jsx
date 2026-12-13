@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay, Settings2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
 import { StartTones, AudioSection, YouTubeSection, ytId } from './songs'
@@ -386,6 +386,9 @@ export function Score({ id }) {
             <button className="icon-btn light" onClick={() => setShow(!show)} aria-label={show ? 'Ascunde adnotările' : 'Arată adnotările'} title={show ? 'Ascunde adnotările' : 'Arată adnotările'}>
               {show ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
+          )}
+          {!annotate && (leader || (song.data.approved === false && song.data.created_by === me.id)) && (
+            <button className="btn sm" onClick={() => go('/cantare/' + id + '/editare')} title="Voci, audio și video"><Settings2 size={16} /> <span>Editează</span></button>
           )}
           <button className={'btn sm ' + (annotate ? 'primary' : '')} onClick={() => setAnnotate(!annotate)}>
             {annotate ? <><Check size={16} /> <span>Gata</span></> : <><Pencil size={16} /> <span>Adnotează</span></>}

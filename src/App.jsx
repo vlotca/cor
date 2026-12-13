@@ -91,7 +91,7 @@ function Main() {
     case 'eveniment': page = seg[2] === 'edit' ? <EventForm id={seg[1]} /> : <EventDetail id={seg[1]} />; break
     case 'cantari': page = <Songs />; break
     case 'cantare-noua': page = <SongForm />; break
-    case 'cantare': page = seg[2] === 'edit' ? <SongForm id={seg[1]} /> : <SongDetail id={seg[1]} />; break
+    case 'cantare': page = seg[2] === 'edit' ? <SongForm id={seg[1]} /> : <SongDetail key={seg[2] || ''} id={seg[1]} editing={seg[2] === 'editare'} />; break
     case 'partitura': page = <Score id={seg[1]} />; break
     case 'anunturi': page = <Announcements />; break
     case 'membri': page = <Members />; break
