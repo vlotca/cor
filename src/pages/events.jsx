@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
-import { KINDS, ATT, VOICES } from '../config'
+import { KINDS, ATT, VOICES, PRESETS } from '../config'
 
 // Butoanele Vin / Poate / Nu vin
 export function Rsvp({ event, onChange }) {
@@ -51,6 +51,13 @@ export function EventCard({ ev, reload }) {
           </div>
         </div>
       </a>
+      {ev.event_songs?.length > 0 && (
+        <div className="ev-songs">
+          {[...ev.event_songs].sort((a, b) => a.position - b.position).filter((x) => x.song).map((x, i) => (
+            <a key={x.song.id} href={'#/cantare/' + x.song.id} className="chip"><Music size={13} /> {i + 1}. {x.song.title}</a>
+          ))}
+        </div>
+      )}
       <Rsvp event={ev} onChange={reload} />
       <div className="muted small">✔ {c.da} vin · ? {c.poate} poate · ✕ {c.nu} nu</div>
     </div>
@@ -63,7 +70,7 @@ export function Events() {
   const r = useLoad(() => api.listEvents(cid, { past }), [cid, past], 60000)
   return (
     <>
-      <Header title="Program">
+      <Header title="Program" back="/">
         {leader && <a className="btn sm primary" href="#/eveniment-nou"><Plus size={18} /> Nou</a>}
       </Header>
       <main>
@@ -85,16 +92,16 @@ export function Events() {
 export function EventDetail({ id }) {
   const { leader, cid } = useSession()
   const r = useLoad(() => Promise.all([api.getEvent(id), api.listMembers(cid)]), [id], 30000)
-  if (r.loading && !r.data) return <><Header title="Eveniment" back="/program" /><Loading /></>
+  if (r.loading && !r.data) return <><Header title="Eveniment" back="/" /><Loading /></>
   const [ev, members] = r.data || []
-  if (!ev) return <><Header title="Eveniment" back="/program" /><main><Err e={r.error || 'Evenimentul nu mai există.'} /></main></>
+  if (!ev) return <><Header title="Eveniment" back="/" /><main><Err e={r.error || 'Evenimentul nu mai există.'} /></main></>
   const active = members.filter((m) => m.status === 'activ')
   const att = Object.fromEntries(ev.attendance.map((a) => [a.user_id, a.status]))
   const songs = [...(ev.event_songs || [])].sort((a, b) => a.position - b.position).map((x) => x.song).filter(Boolean)
 
   return (
     <>
-      <Header title={KINDS[ev.kind]} back="/program">
+      <Header title={KINDS[ev.kind]} back="/">
         {leader && <a className="btn sm" href={`#/eveniment/${id}/edit`} aria-label="Editează"><Pencil size={18} /></a>}
       </Header>
       <main className="two-col">
@@ -158,6 +165,14 @@ export function EventForm({ id }) {
   return <EventFormInner id={id} ev={r.data[0]} songs={r.data[1]} />
 }
 
+// următoarea zi de tipul ales (vineri/sâmbătă) la ora obișnuită
+function nextDay({ zi, h, m }) {
+  const d = new Date()
+  d.setDate(d.getDate() + ((zi - d.getDay() + 7) % 7 || 7))
+  d.setHours(h, m, 0, 0)
+  return d.toISOString()
+}
+
 function nextSabbath() {
   const d = new Date()
   d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7))
@@ -189,7 +204,7 @@ function EventFormInner({ id, ev, songs }) {
   async function del() {
     if (!(await confirmare('Ștergi evenimentul? Se pierd și confirmările.', { da: 'Șterge', pericol: true }))) return
     await api.deleteEvent(id)
-    go('/program')
+    go('/')
   }
   const byId = Object.fromEntries(songs.map((s) => [s.id, s]))
   const found = songs.filter((s) => !sel.includes(s.id) && norm(s.title + ' ' + (s.number || '')).includes(norm(q))).slice(0, 8)
@@ -205,12 +220,12 @@ function EventFormInner({ id, ev, songs }) {
       <main>
         <form className="form two-col" onSubmit={save}>
           <div className="col form">
-            <label>
-              Tip
-              <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, title: f.title === KINDS[f.kind] ? KINDS[e.target.value] : f.title })}>
-                {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
+            <div className="label">Ce programezi</div>
+            <div className="tags mt0">
+              {PRESETS.map((p) => (
+                <button type="button" key={p.title} className={'chip' + (f.title === p.title ? ' on' : '')} onClick={() => setF({ ...f, kind: p.kind, title: p.title, starts_at: toLocalInput(nextDay(p)) })}>{p.title}</button>
+              ))}
+            </div>
             <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
             <div className="row2">
               <label>Începe<input type="datetime-local" value={f.starts_at} onChange={set('starts_at')} required /></label>

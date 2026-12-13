@@ -386,7 +386,7 @@ function SongFormInner({ id, song, reload }) {
               </Suspense>
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
-            <details className="more">
+            {id && <details className="more">
               <summary>Detalii opționale: nr. imnar, tonalitate, autor, etichete, ton de start, versuri</summary>
               <div className="form">
             <div className="row2">
@@ -403,7 +403,7 @@ function SongFormInner({ id, song, reload }) {
             </div>
                 <label>Versuri<textarea rows={12} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
               </div>
-            </details>
+            </details>}
             {leader && <p className="muted small mt0">Audio pe voci îl urci în pagina cântării, după ce salvezi.</p>}
           </div>
           <div className="col-full form">

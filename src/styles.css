@@ -302,3 +302,5 @@ details.more[open] summary { margin-bottom: 12px; }
 .audio-actions { justify-content: flex-end; }
 .player.empty-slot { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 8px; }
 .score-audio { position: absolute; top: calc(56px + env(safe-area-inset-top)); right: 8px; z-index: 4; width: min(360px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 8px 30px #0004; }
+.ev-songs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ev-songs .chip { text-decoration: none; color: var(--ink); }
