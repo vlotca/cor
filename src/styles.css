@@ -336,3 +336,4 @@ details.more[open] summary { margin-bottom: 12px; }
 .cnt.da { background: var(--green); }
 .cnt.poate { background: var(--amber); }
 .cnt.nu { background: var(--red); }
+.rsvp { grid-template-columns: repeat(2, 1fr); }
