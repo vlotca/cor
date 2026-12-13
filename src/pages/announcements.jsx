@@ -4,19 +4,25 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare } from '../ui'
 
 // Formularul de anunț (dirijorii), folosit și pe prima pagină
-export function AnnouncementForm({ onSent }) {
+// cu `ann` modifică un anunț existent (fără notificare nouă), cu onDelete îl poate și șterge
+export function AnnouncementForm({ onSent, onCancel, ann }) {
   const { cid } = useSession()
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const [title, setTitle] = useState(ann?.title || '')
+  const [body, setBody] = useState(ann?.body || '')
   const [busy, setBusy] = useState(false)
   async function send(e) {
     e.preventDefault()
     setBusy(true)
     try {
-      await api.addAnnouncement(cid, title.trim(), body.trim() || null)
-      setTitle('')
-      setBody('')
-      toast('Anunț trimis la tot corul')
+      if (ann) {
+        await api.updateAnnouncement(ann.id, title.trim(), body.trim() || null)
+        toast('Anunț modificat')
+      } else {
+        await api.addAnnouncement(cid, title.trim(), body.trim() || null)
+        setTitle('')
+        setBody('')
+        toast('Anunț trimis la tot corul')
+      }
       onSent?.()
     } catch (e) {
       toast(e.message, 'error')
@@ -27,7 +33,15 @@ export function AnnouncementForm({ onSent }) {
     <form className="card form" onSubmit={send}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titlu, ex. Sâmbătă venim la 9:00" required minLength={2} maxLength={120} />
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalii (opțional)" maxLength={3000} />
-      <button className="btn primary" disabled={busy}>{busy ? '…' : 'Trimite (cu notificare)'}</button>
+      <div className="row">
+        {ann && <button type="button" className="icon-btn" aria-label="Șterge anunțul" onClick={async () => {
+          if (!(await confirmare('Ștergi anunțul?', { da: 'Șterge', pericol: true }))) return
+          await api.deleteAnnouncement(ann.id)
+          onSent?.()
+        }}><Trash2 size={18} /></button>}
+        {onCancel && <button type="button" className="btn" onClick={onCancel}>Renunță</button>}
+        <button className="btn primary grow" disabled={busy}>{busy ? '…' : ann ? 'Salvează' : 'Trimite (cu notificare)'}</button>
+      </div>
     </form>
   )
 }

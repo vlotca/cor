@@ -185,6 +185,7 @@ export const api = {
   async addAnnouncement(c, title, body) {
     ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid() }))
   },
+  updateAnnouncement: async (id, title, body) => ok(await sb.from('announcements').update({ title, body }).eq('id', id)),
   deleteAnnouncement: async (id) => ok(await sb.from('announcements').delete().eq('id', id)),
 
   // ─── Notificări push ───

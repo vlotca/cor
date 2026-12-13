@@ -304,3 +304,12 @@ details.more[open] summary { margin-bottom: 12px; }
 .score-audio { position: absolute; top: calc(56px + env(safe-area-inset-top)); right: 8px; z-index: 4; width: min(360px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 8px 30px #0004; }
 .ev-songs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .ev-songs .chip { text-decoration: none; color: var(--ink); }
+.home section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+.home h2 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.card { position: relative; }
+.edit-corner { position: absolute; top: 8px; right: 8px; border: 0; background: var(--pr2); color: var(--pr); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
+.ann-card { background: linear-gradient(135deg, #fff8e6, #fff); border-color: #f5d27a; border-left: 4px solid var(--gold); padding-right: 48px; display: flex; flex-direction: column; gap: 4px; }
+.ann-card b { font-size: 1.05rem; }
+.ann-card .pre { margin: 2px 0; }
+.event .event-head { padding-right: 36px; }
+.btn.add { border-style: dashed; color: var(--pr); background: transparent; }
