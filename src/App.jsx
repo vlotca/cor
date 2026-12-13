@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
-import { House, CalendarDays, Music, Megaphone, User, Users } from 'lucide-react'
+import { House, CalendarDays, Music, Megaphone, User, Users, ShieldCheck } from 'lucide-react'
 import { api, configured } from './api'
 import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
 import { Login, NewPassword } from './pages/auth'
@@ -10,6 +10,7 @@ import { Events, EventDetail, EventForm } from './pages/events'
 import { Songs, SongDetail, SongForm } from './pages/songs'
 import { Announcements } from './pages/announcements'
 import { Members } from './pages/members'
+import { Admin } from './pages/admin'
 import { Profile } from './pages/profile'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
@@ -93,16 +94,17 @@ function Main() {
     case 'partitura': page = <Score id={seg[1]} />; break
     case 'anunturi': page = <Announcements />; break
     case 'membri': page = <Members />; break
+    case 'admin': page = <Admin />; break
     case 'profil': page = <Profile />; break
     default: page = <Home />
   }
-  const tab = { program: 'p', eveniment: 'p', 'eveniment-nou': 'p', cantari: 'c', cantare: 'c', 'cantare-noua': 'c', anunturi: 'a', membri: 'm', profil: 'u' }[seg[0]] || 'h'
+  const tab = { program: 'p', eveniment: 'p', 'eveniment-nou': 'p', cantari: 'c', cantare: 'c', 'cantare-noua': 'c', anunturi: 'a', membri: 'm', admin: 'x', profil: 'u' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
 
   return (
     <SessionCtx.Provider value={ctx}>
       <div className={'shell' + (full ? ' full' : '')}>
-        {!full && <Nav tab={tab} choir={choir} />}
+        {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} />}
         <div className="page" key={path}>
           <Suspense fallback={<Loading />}>{page}</Suspense>
         </div>
@@ -113,15 +115,16 @@ function Main() {
 }
 
 // Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
-function Nav({ tab, choir }) {
+function Nav({ tab, choir, admin }) {
   const items = [
     ['h', '#/', House, 'Acasă'],
     ['p', '#/program', CalendarDays, 'Program'],
     ['c', '#/cantari', Music, 'Cântări'],
     ['a', '#/anunturi', Megaphone, 'Anunțuri'],
     ['m', '#/membri', Users, 'Membri'],
+    admin && ['x', '#/admin', ShieldCheck, 'Admin'],
     ['u', '#/profil', User, 'Eu'],
-  ]
+  ].filter(Boolean)
   return (
     <nav className="nav">
       <div className="nav-brand">
