@@ -216,7 +216,7 @@ function EventFormInner({ id, ev, songs }) {
     const dt = toLocalInput(nextDay(p))
     setF({ ...f, kind: p.kind, title: p.title, time: dt.slice(11, 16), date: ev ? f.date : dt.slice(0, 10) })
   }
-  const [pick, setPick] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const [sel, setSel] = useState(() => [...(ev?.event_songs || [])].sort((a, b) => a.position - b.position).map((x) => x.song?.id).filter(Boolean))
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
@@ -280,8 +280,8 @@ function EventFormInner({ id, ev, songs }) {
                 ))}
               </div>
             )}
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setPick(true)} placeholder="Caută o cântare de adăugat…" />
-            {(pick || q || sel.length === 0) && (
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setListOpen(true)} placeholder="Caută o cântare de adăugat…" />
+            {(listOpen || q || sel.length === 0) && (
               <div className="list card song-pick">
                 {found.length ? found.map((s) => (
                   <button type="button" key={s.id} className="list-row" onClick={() => setSel([...sel, s.id])}>
