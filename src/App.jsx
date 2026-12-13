@@ -1,0 +1,155 @@
+import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
+import { House, CalendarDays, Music, Megaphone, User, Users } from 'lucide-react'
+import { api, configured } from './api'
+import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
+import { Login, NewPassword } from './pages/auth'
+import { ChoirSetup, Pending } from './pages/choir'
+import { Home } from './pages/home'
+import { Events, EventDetail, EventForm } from './pages/events'
+import { Songs, SongDetail, SongForm } from './pages/songs'
+import { Announcements } from './pages/announcements'
+import { Members } from './pages/members'
+import { Profile } from './pages/profile'
+import { refreshPush } from './lib/push'
+import { APP_NAME } from './config'
+
+// Partitura (pdf.js) e mare: se descarcă doar când o deschizi
+const Score = lazy(() => import('./pages/score').then((m) => ({ default: m.Score })))
+
+export default function App() {
+  if (!configured) return <NotConfigured />
+  return <Main />
+}
+
+function Main() {
+  const [me, setMe] = useState(undefined)
+  const [choirId, setChoirId] = useState(() => localStorage.getItem('choir'))
+  const [recovery, setRecovery] = useState(location.hash.includes('type=recovery'))
+  const refresh = useCallback(async () => {
+    try {
+      setMe(await api.getSession())
+    } catch {
+      setMe(null)
+    }
+  }, [])
+  useEffect(() => {
+    refresh()
+    const sub = api.onAuthChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      refresh()
+    })
+    return () => sub?.unsubscribe()
+  }, [refresh])
+  const { path } = useRoute()
+  const seg = path.split('/').filter(Boolean)
+
+  // Link de invitație: #/intra/COD → păstrăm codul până după login
+  useEffect(() => {
+    if (seg[0] === 'intra' && seg[1]) {
+      sessionStorage.setItem('join', seg[1].toUpperCase())
+      go('/')
+    }
+  }, [seg[0], seg[1]]) // eslint-disable-line
+
+  useEffect(() => {
+    if (me?.id) refreshPush()
+  }, [me?.id])
+
+  if (me === undefined) return <Loading />
+  if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); go('/') }} />
+  if (!me) return <Login />
+
+  const pick = (id) => {
+    localStorage.setItem('choir', id)
+    setChoirId(id)
+  }
+  const choirs = me.choirs || []
+  const choir = choirs.find((c) => c.choir_id === choirId) || choirs.find((c) => c.status === 'activ') || choirs[0]
+  const joinCode = sessionStorage.getItem('join')
+  if (!choir || joinCode !== null) return <ChoirSetup me={me} refresh={refresh} pick={pick} code={joinCode || ''} />
+  if (choir.status !== 'activ') return <Pending choir={choir} refresh={refresh} />
+
+  const ctx = {
+    me,
+    refresh,
+    choir,
+    choirs,
+    pick,
+    cid: choir.choir_id,
+    leader: choir.role === 'admin' || choir.role === 'dirijor',
+    admin: choir.role === 'admin',
+  }
+
+  let page
+  switch (seg[0]) {
+    case 'program': page = <Events />; break
+    case 'eveniment-nou': page = <EventForm />; break
+    case 'eveniment': page = seg[2] === 'edit' ? <EventForm id={seg[1]} /> : <EventDetail id={seg[1]} />; break
+    case 'cantari': page = <Songs />; break
+    case 'cantare-noua': page = <SongForm />; break
+    case 'cantare': page = seg[2] === 'edit' ? <SongForm id={seg[1]} /> : <SongDetail id={seg[1]} />; break
+    case 'partitura': page = <Score id={seg[1]} />; break
+    case 'anunturi': page = <Announcements />; break
+    case 'membri': page = <Members />; break
+    case 'profil': page = <Profile />; break
+    default: page = <Home />
+  }
+  const tab = { program: 'p', eveniment: 'p', 'eveniment-nou': 'p', cantari: 'c', cantare: 'c', 'cantare-noua': 'c', anunturi: 'a', membri: 'm', profil: 'u' }[seg[0]] || 'h'
+  const full = seg[0] === 'partitura'
+
+  return (
+    <SessionCtx.Provider value={ctx}>
+      <div className={'shell' + (full ? ' full' : '')}>
+        {!full && <Nav tab={tab} choir={choir} />}
+        <div className="page" key={path}>
+          <Suspense fallback={<Loading />}>{page}</Suspense>
+        </div>
+      </div>
+      <Avisos />
+    </SessionCtx.Provider>
+  )
+}
+
+// Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
+function Nav({ tab, choir }) {
+  const items = [
+    ['h', '#/', House, 'Acasă'],
+    ['p', '#/program', CalendarDays, 'Program'],
+    ['c', '#/cantari', Music, 'Cântări'],
+    ['a', '#/anunturi', Megaphone, 'Anunțuri'],
+    ['m', '#/membri', Users, 'Membri'],
+    ['u', '#/profil', User, 'Eu'],
+  ]
+  return (
+    <nav className="nav">
+      <div className="nav-brand">
+        <img src="./logo.svg" alt="" />
+        <div>
+          <b>{APP_NAME}</b>
+          <span className="ellipsis">{choir.choir_name}</span>
+        </div>
+      </div>
+      {items.map(([k, href, Icon, label]) => (
+        <a key={k} href={href} className={(tab === k ? 'on ' : '') + (k === 'm' ? 'wide-only' : '')}>
+          <Icon size={22} aria-hidden="true" />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+function NotConfigured() {
+  return (
+    <main className="login">
+      <div className="brand">
+        <img className="logo" src="./logo.svg" alt="" />
+        <h1>{APP_NAME}</h1>
+        <p>Aplicația nu e conectată încă la baza de date.</p>
+      </div>
+      <div className="card small">
+        Lipsesc <code>VITE_SUPABASE_URL</code> și <code>VITE_SUPABASE_ANON_KEY</code> în <code>.env.production</code>. Vezi README.
+      </div>
+    </main>
+  )
+}

@@ -1,0 +1,295 @@
+import { useEffect, useState } from 'react'
+import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus } from 'lucide-react'
+import { api } from '../api'
+import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
+import { VOICES } from '../config'
+import { play, notesFor, solfege } from '../lib/tone'
+
+const AUDIO_VOICES = { ...VOICES, toate: 'Toate vocile' }
+
+export function Songs() {
+  const { cid, leader } = useSession()
+  const [q, setQ] = useState('')
+  const r = useLoad(() => api.listSongs(cid), [cid])
+  const list = (r.data || []).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
+  return (
+    <>
+      <Header title="Cântări">
+        {leader && <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> Nouă</a>}
+      </Header>
+      <main>
+        <div className="search">
+          <Search size={18} aria-hidden="true" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după titlu, număr, autor…" aria-label="Caută" />
+        </div>
+        <Err e={r.error} />
+        {r.loading && !r.data ? <Loading /> : list.length ? (
+          <div className="list card">
+            {list.map((s) => (
+              <a key={s.id} href={'#/cantare/' + s.id} className="list-row">
+                {s.number && <span className="num">{s.number}</span>}
+                <span className="grow">
+                  <span className="title">{s.title}</span>
+                  {s.author && <span className="muted small"> · {s.author}</span>}
+                </span>
+                {s.pdf_path && <FileText size={16} className="muted" aria-label="are partitură" />}
+                {s.song_audio?.length > 0 && <Volume2 size={16} className="muted" aria-label="are audio" />}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <Empty>{q ? 'Nicio cântare găsită.' : leader ? 'Biblioteca e goală. Adaugă prima cântare cu „Nouă”.' : 'Biblioteca e goală.'}</Empty>
+        )}
+      </main>
+    </>
+  )
+}
+
+// Diapazon: apeși pe voce și auzi nota de start
+export function StartTones({ notes, myVoice }) {
+  const has = Object.keys(VOICES).filter((v) => notes?.[v])
+  if (!has.length) return null
+  return (
+    <div className="tones">
+      {has.map((v) => (
+        <button key={v} className={'tone v' + v + (v === myVoice ? ' mine' : '')} onClick={() => play(notes[v])}>
+          <b>{v}</b>
+          <span>{solfege(notes[v])}</span>
+        </button>
+      ))}
+      {has.length > 1 && (
+        <button className="tone all" onClick={() => play(has.map((v) => notes[v]), 2.5)}>
+          <b>Acord</b>
+          <span>toate</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Player({ path, label, mine }) {
+  const [url, setUrl] = useState(null)
+  const [rate, setRate] = useState(1)
+  const [loop, setLoop] = useState(false)
+  const [el, setEl] = useState(null)
+  useEffect(() => {
+    api.fileUrl(path).then(setUrl, () => {})
+  }, [path])
+  useEffect(() => {
+    if (el) {
+      el.playbackRate = rate
+      el.preservesPitch = true
+    }
+  }, [el, rate, url])
+  return (
+    <div className={'player' + (mine ? ' mine' : '')}>
+      <div className="row">
+        <b>{label}{mine ? ' (vocea ta)' : ''}</b>
+        <div className="row gap4">
+          <button className="chip" onClick={() => setRate(rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1)} title="Viteza">{rate === 1 ? '1×' : rate + '×'}</button>
+          <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
+        </div>
+      </div>
+      {url ? <audio ref={setEl} src={url} controls loop={loop} preload="none" /> : <div className="muted small">…</div>}
+    </div>
+  )
+}
+
+export function SongDetail({ id }) {
+  const { leader, choir } = useSession()
+  const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
+  const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
+  useEffect(() => localStorage.setItem('lyricsSize', size), [size])
+  if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
+  const [s, hist] = r.data || []
+  if (!s) return <><Header title="Cântare" back="/cantari" /><main><Err e={r.error || 'Cântarea nu mai există.'} /></main></>
+  const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
+  const audio = [...s.song_audio].sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
+
+  return (
+    <>
+      <Header title={s.title} back="/cantari">
+        {leader && <a className="btn sm" href={`#/cantare/${id}/edit`} aria-label="Editează"><Pencil size={18} /></a>}
+      </Header>
+      <main className="two-col">
+        <div className="col">
+          <div className="card">
+            <div className="muted small">
+              {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
+            </div>
+            {s.tags?.length > 0 && <div className="tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
+            {s.pdf_path && <a className="btn primary block" href={'#/partitura/' + id}><FileText size={18} /> Deschide partitura</a>}
+          </div>
+          {Object.keys(s.start_notes || {}).length > 0 && (
+            <>
+              <h2>Ton de start</h2>
+              <StartTones notes={s.start_notes} myVoice={choir.voice} />
+            </>
+          )}
+          {audio.length > 0 && (
+            <>
+              <h2>Audio pe voci</h2>
+              {audio.map((a) => <Player key={a.id} path={a.path} label={AUDIO_VOICES[a.voice]} mine={a.voice === choir.voice} />)}
+            </>
+          )}
+          {hist.length > 0 && (
+            <>
+              <h2>Cântată la</h2>
+              <div className="list card">
+                {hist.slice(0, 6).map((e) => (
+                  <a key={e.id} href={'#/eveniment/' + e.id} className="list-row"><span className="grow">{e.title}</span><span className="muted small">{scurt(e.starts_at)}</span></a>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="col">
+          {s.lyrics ? (
+            <>
+              <div className="row">
+                <h2>Versuri</h2>
+                <div className="row gap4">
+                  <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
+                  <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
+                </div>
+              </div>
+              <div className="card lyrics" style={{ fontSize: size }}>{s.lyrics}</div>
+            </>
+          ) : (
+            !s.pdf_path && <Empty>Încă nu are versuri sau partitură.</Empty>
+          )}
+        </div>
+      </main>
+    </>
+  )
+}
+
+export function SongForm({ id }) {
+  const r = useLoad(() => (id ? api.getSong(id) : null), [id])
+  if (r.loading) return <><Header title={id ? 'Editează' : 'Cântare nouă'} back /><Loading /></>
+  return <SongFormInner id={id} song={r.data} reload={r.reload} />
+}
+
+function NotePick({ v, value, onChange }) {
+  return (
+    <label className="note-pick">
+      <span><VoiceTag v={v} /> {VOICES[v]}</span>
+      <div className="row gap4">
+        <select value={value || ''} onChange={(e) => onChange(e.target.value)}>
+          <option value="">—</option>
+          {notesFor(v).map((n) => <option key={n} value={n}>{solfege(n)} ({n})</option>)}
+        </select>
+        <button type="button" className="icon-btn" disabled={!value} onClick={() => play(value)} aria-label="Ascultă"><Volume2 size={16} /></button>
+      </div>
+    </label>
+  )
+}
+
+function SongFormInner({ id, song, reload }) {
+  const { cid } = useSession()
+  const [f, setF] = useState(() => song ? { ...song, tags: (song.tags || []).join(', ') } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: '', start_notes: {} })
+  const [pdf, setPdf] = useState(null)
+  const [audio, setAudio] = useState({})
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState('')
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const MAX = 25 * 1024 * 1024
+
+  async function save(e) {
+    e.preventDefault()
+    setErr('')
+    try {
+      for (const file of [pdf, ...Object.values(audio)].filter(Boolean)) if (file.size > MAX) throw new Error(`„${file.name}” are peste 25 MB`)
+      setBusy('Se salvează…')
+      const notes = Object.fromEntries(Object.entries(f.start_notes || {}).filter(([, n]) => n))
+      const row = {
+        id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
+        song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null, start_notes: notes,
+        tags: (f.tags || '').split(',').map((t) => t.trim()).filter(Boolean), pdf_path: song?.pdf_path || null,
+      }
+      let saved = await api.saveSong(row)
+      if (pdf) {
+        setBusy('Se încarcă partitura…')
+        const path = await api.upload(cid, saved.id, pdf)
+        saved = await api.saveSong({ id: saved.id, pdf_path: path })
+        await api.removeFile(song?.pdf_path)
+      }
+      for (const [v, file] of Object.entries(audio)) {
+        setBusy(`Se încarcă audio ${AUDIO_VOICES[v]}…`)
+        const old = song?.song_audio?.find((a) => a.voice === v)?.path
+        await api.setAudio(saved.id, v, await api.upload(cid, saved.id, file))
+        await api.removeFile(old)
+      }
+      toast('Salvat')
+      go('/cantare/' + saved.id)
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy('')
+  }
+  async function delAudio(a) {
+    if (!(await confirmare(`Ștergi audio pentru ${AUDIO_VOICES[a.voice]}?`, { da: 'Șterge', pericol: true }))) return
+    await api.deleteAudio(a.id)
+    await api.removeFile(a.path)
+    reload()
+  }
+  async function del() {
+    if (!(await confirmare('Ștergi cântarea cu partitura și audio?', { da: 'Șterge', pericol: true }))) return
+    await Promise.all([api.removeFile(song.pdf_path), ...song.song_audio.map((a) => api.removeFile(a.path))])
+    await api.deleteSong(id)
+    go('/cantari')
+  }
+
+  return (
+    <>
+      <Header title={id ? 'Editează' : 'Cântare nouă'} back />
+      <main>
+        <form className="form two-col" onSubmit={save}>
+          <div className="col form">
+            <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
+            <div className="row2">
+              <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
+              <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
+            </div>
+            <label>Autor / compozitor<input value={f.author || ''} onChange={set('author')} /></label>
+            <label>Etichete (cu virgulă)<input value={f.tags} onChange={set('tags')} placeholder="ex. Sabat, Crăciun, Botez" /></label>
+            <div className="label">Ton de start pe voci</div>
+            <div className="card notes-grid">
+              {Object.keys(VOICES).map((v) => (
+                <NotePick key={v} v={v} value={f.start_notes?.[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
+              ))}
+            </div>
+            <label>
+              Partitura (PDF)
+              {song?.pdf_path && !pdf && <span className="muted small">Are deja partitură. Alege alt fișier ca s-o înlocuiești.</span>}
+              <input type="file" accept="application/pdf" onChange={(e) => setPdf(e.target.files[0] || null)} />
+            </label>
+            <div className="label">Audio pe voci (MP3, M4A…)</div>
+            <div className="card form">
+              {Object.entries(AUDIO_VOICES).map(([v, n]) => {
+                const have = song?.song_audio?.find((a) => a.voice === v)
+                return (
+                  <label key={v} className="audio-pick">
+                    <span>{v !== 'toate' && <VoiceTag v={v} />} {n} {have && !audio[v] && <span className="ok small">✓ are</span>}</span>
+                    <div className="row gap4">
+                      <input type="file" accept="audio/*" onChange={(e) => setAudio({ ...audio, [v]: e.target.files[0] })} />
+                      {have && <button type="button" className="icon-btn" onClick={() => delAudio(have)} aria-label="Șterge audio"><Trash2 size={16} /></button>}
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+          <div className="col form">
+            <label>Versuri<textarea rows={18} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
+          </div>
+          <div className="col-full form">
+            <Err e={err} />
+            <button className="btn primary" disabled={!!busy}>{busy || 'Salvează'}</button>
+            {id && <AsyncButton className="btn danger-outline" onClick={del}><Trash2 size={16} /> Șterge cântarea</AsyncButton>}
+          </div>
+        </form>
+      </main>
+    </>
+  )
+}

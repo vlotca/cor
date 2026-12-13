@@ -1,0 +1,149 @@
+// Legătura cu Supabase (conturi, bază de date, fișiere, notificări).
+import { createClient } from '@supabase/supabase-js'
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+export const configured = !!(URL_ && KEY)
+const sb = configured ? createClient(URL_, KEY) : null
+
+const ok = ({ data, error }) => {
+  if (error) throw new Error(traduce(error.message))
+  return data
+}
+const traduce = (m) =>
+  ({
+    'Invalid login credentials': 'Email sau parolă greșită',
+    'Email not confirmed': 'Confirmă emailul: deschide linkul primit',
+    'User already registered': 'Există deja un cont cu acest email',
+  })[m] || m
+
+const uid = async () => {
+  const { data } = await sb.auth.getSession()
+  const id = data.session?.user?.id
+  if (!id) throw new Error('Nu ești în cont')
+  return id
+}
+const back = () => location.origin + location.pathname
+
+export const api = {
+  onAuthChange: (cb) => sb.auth.onAuthStateChange((event) => setTimeout(() => cb(event), 0)).data.subscription,
+
+  // ─── Cont ───
+  async getSession() {
+    const { data } = await sb.auth.getSession()
+    const user = data.session?.user
+    if (!user) return null
+    const choirs = ok(await sb.rpc('my_choirs'))
+    return { id: user.id, email: user.email, choirs }
+  },
+  async signUp({ email, password }) {
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } })
+    if (error) throw new Error(traduce(error.message))
+    return data.session ? 'ok' : 'confirm'
+  },
+  async signIn({ email, password }) {
+    ok(await sb.auth.signInWithPassword({ email, password }))
+  },
+  signOut: () => sb.auth.signOut(),
+  async resetPassword(email) {
+    ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: back() }))
+  },
+  async updatePassword(password) {
+    ok(await sb.auth.updateUser({ password }))
+  },
+  async deleteAccount() {
+    ok(await sb.rpc('delete_my_account'))
+    await sb.auth.signOut({ scope: 'local' })
+  },
+
+  // ─── Cor și membri ───
+  createChoir: async (name, myName, voice) => ok(await sb.rpc('create_choir', { cname: name, my_name: myName, my_voice: voice })),
+  joinChoir: async (code, myName, voice) => ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice })),
+  choirCode: async (c) => ok(await sb.rpc('choir_code', { c })),
+  newChoirCode: async (c) => ok(await sb.rpc('new_choir_code', { c })),
+  renameChoir: async (c, name) => ok(await sb.from('choirs').update({ name }).eq('id', c)),
+  async listMembers(c) {
+    return ok(await sb.from('members').select('user_id, name, voice, role, status, created_at').eq('choir_id', c).order('name'))
+  },
+  async updateMe(c, patch) {
+    ok(await sb.from('members').update(patch).eq('choir_id', c).eq('user_id', await uid()))
+  },
+  setMember: async (c, u, role, status) => ok(await sb.rpc('set_member', { c, uid: u, new_role: role, new_status: status })),
+  removeMember: async (c, u) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', u)),
+
+  // ─── Evenimente și prezență ───
+  async listEvents(c, { past = false } = {}) {
+    const now = new Date(Date.now() - 3 * 3600e3).toISOString()
+    let q = sb.from('events').select('*, attendance(user_id, status)').eq('choir_id', c)
+    q = past ? q.lt('starts_at', now).order('starts_at', { ascending: false }).limit(30) : q.gte('starts_at', now).order('starts_at')
+    return ok(await q)
+  },
+  async getEvent(id) {
+    return ok(await sb.from('events').select('*, attendance(user_id, status, note), event_songs(position, song:songs(id, title, number, song_key))').eq('id', id).maybeSingle())
+  },
+  async saveEvent(ev) {
+    const { id, attendance, event_songs, ...row } = ev
+    if (id) return ok(await sb.from('events').update(row).eq('id', id).select().single())
+    return ok(await sb.from('events').insert({ ...row, created_by: await uid() }).select().single())
+  },
+  deleteEvent: async (id) => ok(await sb.from('events').delete().eq('id', id)),
+  async setAttendance(eventId, status, note = null) {
+    ok(await sb.from('attendance').upsert({ event_id: eventId, user_id: await uid(), status, note, updated_at: new Date().toISOString() }))
+  },
+  async setEventSongs(eventId, songIds) {
+    ok(await sb.from('event_songs').delete().eq('event_id', eventId))
+    if (songIds.length) ok(await sb.from('event_songs').insert(songIds.map((song_id, position) => ({ event_id: eventId, song_id, position }))))
+  },
+
+  // ─── Cântări ───
+  async listSongs(c) {
+    return ok(await sb.from('songs').select('id, title, number, author, song_key, tags, pdf_path, song_audio(voice)').eq('choir_id', c).order('title'))
+  },
+  async getSong(id) {
+    return ok(await sb.from('songs').select('*, song_audio(id, voice, path)').eq('id', id).maybeSingle())
+  },
+  async saveSong(s) {
+    const { id, song_audio, ...row } = s
+    if (id) return ok(await sb.from('songs').update(row).eq('id', id).select().single())
+    return ok(await sb.from('songs').insert({ ...row, created_by: await uid() }).select().single())
+  },
+  deleteSong: async (id) => ok(await sb.from('songs').delete().eq('id', id)),
+  async songHistory(songId) {
+    return ok(await sb.from('event_songs').select('event:events(id, title, starts_at)').eq('song_id', songId))
+      .map((r) => r.event).filter(Boolean).sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+  },
+
+  // ─── Fișiere ───
+  async upload(choirId, songId, file) {
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const path = `${choirId}/${songId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
+    ok(await sb.storage.from('cor').upload(path, file, { contentType: file.type || undefined }))
+    return path
+  },
+  async removeFile(path) {
+    if (path) await sb.storage.from('cor').remove([path])
+  },
+  async fileUrl(path) {
+    return ok(await sb.storage.from('cor').createSignedUrl(path, 3600)).signedUrl
+  },
+  async setAudio(songId, voice, path) {
+    ok(await sb.from('song_audio').upsert({ song_id: songId, voice, path }, { onConflict: 'song_id,voice' }))
+  },
+  deleteAudio: async (id) => ok(await sb.from('song_audio').delete().eq('id', id)),
+
+  // ─── Anunțuri ───
+  async listAnnouncements(c, limit = 30) {
+    return ok(await sb.from('announcements').select('*').eq('choir_id', c).order('created_at', { ascending: false }).limit(limit))
+  },
+  async addAnnouncement(c, title, body) {
+    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid() }))
+  },
+  deleteAnnouncement: async (id) => ok(await sb.from('announcements').delete().eq('id', id)),
+
+  // ─── Notificări push ───
+  async savePush(sub) {
+    const j = sub.toJSON()
+    ok(await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: await uid(), p256dh: j.keys.p256dh, auth: j.keys.auth }))
+  },
+  removePush: async (endpoint) => ok(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)),
+}

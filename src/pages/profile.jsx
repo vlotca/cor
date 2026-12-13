@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import { Bell, LogOut, Users } from 'lucide-react'
+import { api } from '../api'
+import { useSession, Header, Err, toast, confirmare, AsyncButton, go } from '../ui'
+import { VoicePicker } from './choir'
+import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
+import { ROLES } from '../config'
+
+export function Profile() {
+  const { me, choir, choirs, cid, pick, refresh } = useSession()
+  const [name, setName] = useState(choir.name)
+  const [voice, setVoice] = useState(choir.voice)
+  const [push, setPush] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    pushActive().then(setPush)
+  }, [])
+
+  async function save() {
+    await api.updateMe(cid, { name: name.trim(), voice })
+    await refresh()
+    toast('Salvat')
+  }
+  async function togglePush() {
+    setErr('')
+    try {
+      if (push) await disablePush()
+      else await enablePush()
+      setPush(await pushActive())
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  async function delAccount() {
+    if (!(await confirmare('Ștergi contul definitiv? Se pierd confirmările tale.', { da: 'Șterge contul', pericol: true }))) return
+    await api.deleteAccount()
+  }
+
+  return (
+    <>
+      <Header title="Eu" />
+      <main className="narrow">
+        <div className="card form">
+          <div className="muted small">{me.email} · {ROLES[choir.role]} în {choir.choir_name}</div>
+          <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <div className="label">Vocea</div>
+          <VoicePicker value={voice} onChange={setVoice} />
+          <AsyncButton className="btn primary" onClick={save}>Salvează</AsyncButton>
+        </div>
+
+        <div className="card form">
+          <div className="row"><b><Bell size={18} /> Notificări</b><span className={push ? 'ok' : 'muted'}>{push ? 'Active' : 'Oprite'}</span></div>
+          <p className="muted small">Primești anunțurile și repetițiile noi pe acest dispozitiv.</p>
+          {isIOS() && !isStandalone() && <p className="small card warn">Pe iPhone: apasă Partajează › „Adaugă pe ecranul principal”, apoi deschide aplicația de acolo și activează notificările.</p>}
+          <Err e={err} />
+          <button className="btn" onClick={togglePush}>{push ? 'Oprește notificările' : 'Activează notificările'}</button>
+        </div>
+
+        <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
+        {choirs.length > 1 && (
+          <div className="card form">
+            <b>Corurile mele</b>
+            {choirs.map((c) => (
+              <button key={c.choir_id} className={'btn' + (c.choir_id === cid ? ' primary' : '')} onClick={() => { pick(c.choir_id); go('/') }}>
+                {c.choir_name}{c.status !== 'activ' ? ' (în așteptare)' : ''}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className="btn link" onClick={() => { sessionStorage.setItem('join', ''); refresh() }}>Intră în alt cor</button>
+        <button className="btn" onClick={() => api.signOut()}><LogOut size={18} /> Ieși din cont</button>
+        <AsyncButton className="btn link danger-text" onClick={delAccount}>Șterge contul</AsyncButton>
+      </main>
+    </>
+  )
+}

@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { Err } from '../ui'
+import { APP_NAME } from '../config'
+
+export function Login() {
+  const [mode, setMode] = useState('in') // in | up | reset
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [err, setErr] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const invited = !!sessionStorage.getItem('join')
+
+  async function submit(e) {
+    e.preventDefault()
+    setErr('')
+    setMsg('')
+    setBusy(true)
+    try {
+      if (mode === 'in') await api.signIn({ email, password })
+      else if (mode === 'up') {
+        if (password.length < 8) throw new Error('Parola trebuie să aibă minim 8 caractere')
+        if ((await api.signUp({ email, password })) === 'confirm') setMsg('Ți-am trimis un email. Deschide linkul din el ca să confirmi contul, apoi intră aici.')
+      } else {
+        await api.resetPassword(email)
+        setMsg('Dacă există un cont cu acest email, ți-am trimis un link pentru parolă nouă.')
+      }
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <main className="login">
+      <div className="brand">
+        <img className="logo" src="./logo.svg" alt="" />
+        <h1>{APP_NAME}</h1>
+        <p>Repetiții, cântări și anunțuri pentru cor</p>
+      </div>
+      {invited && <div className="card info small">Ai primit o invitație în cor. Intră în cont sau creează unul nou.</div>}
+      {mode !== 'reset' && (
+        <div className="tabs">
+          <button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Intră</button>
+          <button className={mode === 'up' ? 'on' : ''} onClick={() => setMode('up')}>Cont nou</button>
+        </div>
+      )}
+      <form className="form card" onSubmit={submit}>
+        <label>
+          Email
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        {mode !== 'reset' && (
+          <label>
+            Parolă
+            <input type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required minLength={mode === 'up' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+        )}
+        <Err e={err} />
+        {msg && <p className="ok">{msg}</p>}
+        <button className="btn primary" disabled={busy}>
+          {busy ? '…' : mode === 'in' ? 'Intră' : mode === 'up' ? 'Creează cont' : 'Trimite linkul'}
+        </button>
+        {mode === 'in' && <button type="button" className="btn link" onClick={() => setMode('reset')}>Am uitat parola</button>}
+        {mode === 'reset' && <button type="button" className="btn link" onClick={() => setMode('in')}>Înapoi</button>}
+      </form>
+    </main>
+  )
+}
+
+export function NewPassword({ onDone }) {
+  const [p, setP] = useState('')
+  const [err, setErr] = useState('')
+  return (
+    <main className="login">
+      <h2>Parolă nouă</h2>
+      <form
+        className="form card"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          try {
+            if (p.length < 8) throw new Error('Minim 8 caractere')
+            await api.updatePassword(p)
+            onDone()
+          } catch (e) {
+            setErr(e.message)
+          }
+        }}
+      >
+        <label>
+          Parola nouă
+          <input type="password" autoComplete="new-password" value={p} onChange={(e) => setP(e.target.value)} />
+        </label>
+        <Err e={err} />
+        <button className="btn primary">Salvează</button>
+      </form>
+    </main>
+  )
+}
