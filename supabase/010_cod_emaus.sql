@@ -18,3 +18,11 @@ begin
   perform notify_leaders(cid, 'Cerere nouă în cor', trim(my_name) || ' vrea să intre în ' || cname, '#/membri');
   return cid;
 end $$;
+
+-- Codul corului îl vede orice membru activ (ca să-l poată da mai departe)
+create or replace function public.choir_code(c uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_member(c) then raise exception 'Nu ai permisiune'; end if;
+  return (select join_code from choirs where id = c);
+end $$;

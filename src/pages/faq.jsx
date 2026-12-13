@@ -4,7 +4,7 @@ import { Header } from '../ui'
 const FAQ = [
   ['Început', [
     ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. EMAUS-MAD) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
-    ['De unde iau codul corului?', 'De la dirijor. În aplicație, dirijorii îl văd pe prima pagină la „Arată codul” și îl pot trimite ca link.'],
+    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Eu” › „Membrii corului” › „Arată codul”, de unde îl poți trimite și ca link.'],
     ['Pot fi în mai multe coruri?', 'Da. Din „Eu” › „Intră în alt cor”. Când ai mai multe, alegi corul la „Corurile mele”.'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
   ]],

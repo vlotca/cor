@@ -5,7 +5,7 @@ import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare,
 import { VOICES, ROLES } from '../config'
 
 export function Invite({ owner }) {
-  const { cid, choir } = useSession()
+  const { cid, choir, leader } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
   const [show, setShow] = useState(false)
@@ -21,7 +21,7 @@ export function Invite({ owner }) {
           {show ? <div className="code">{k}</div> : <button className="btn sm" onClick={() => setShow(true)}>Arată codul</button>}
         </div>
       </div>
-      <p className="muted small">Trimite linkul coriștilor. După ce intră, îi accepți aici.</p>
+      <p className="muted small">{leader ? 'Trimite linkul coriștilor. După ce intră, îi accepți aici.' : 'Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.'}</p>
       <div className="row gap4">
         <button className="btn sm grow" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Link copiat'))}><Copy size={16} /> Copiază linkul</button>
         {navigator.share && <button className="btn sm grow" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} /> Trimite</button>}
@@ -54,7 +54,7 @@ export function Members() {
     <>
       <Header title="Membri" />
       <main>
-        {leader && <Invite owner={isOwner} />}
+        <Invite owner={isOwner} />
         {isOwner && <p className="muted small">Ești administratorul aplicației: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri. Cu 👑 predai rolul de administrator.</p>}
         <Err e={r.error} />
         {admin && pending.length > 0 && (
