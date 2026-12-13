@@ -174,16 +174,20 @@ function nextDay({ zi, h, m }) {
   return d.toISOString()
 }
 
-function nextSabbath() {
-  const d = new Date()
-  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7))
-  d.setHours(9, 30, 0, 0)
-  return d.toISOString()
-}
-
 function EventFormInner({ id, ev, songs }) {
   const { cid } = useSession()
-  const [f, setF] = useState(() => ev ? { ...ev, starts_at: toLocalInput(ev.starts_at), ends_at: ev.ends_at ? toLocalInput(ev.ends_at) : '' } : { kind: 'repetitie', title: 'Repetiție', starts_at: toLocalInput(nextSabbath()), ends_at: '', place: '', notes: '' })
+  // doar data se alege; ora vine din tipul ales (sau rămâne cea veche la editare)
+  const [f, setF] = useState(() => {
+    const p = PRESETS[0]
+    const dt = toLocalInput(ev ? ev.starts_at : nextDay(p))
+    return ev ? { ...ev, date: dt.slice(0, 10), time: dt.slice(11, 16) } : { kind: p.kind, title: p.title, date: dt.slice(0, 10), time: dt.slice(11, 16), place: '', notes: '' }
+  })
+  const pick = (title) => {
+    const p = PRESETS.find((x) => x.title === title)
+    if (!p) return setF({ ...f, title })
+    const dt = toLocalInput(nextDay(p))
+    setF({ ...f, kind: p.kind, title: p.title, time: dt.slice(11, 16), date: ev ? f.date : dt.slice(0, 10) })
+  }
   const [sel, setSel] = useState(() => [...(ev?.event_songs || [])].sort((a, b) => a.position - b.position).map((x) => x.song?.id).filter(Boolean))
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
@@ -193,7 +197,7 @@ function EventFormInner({ id, ev, songs }) {
     e.preventDefault()
     setErr('')
     try {
-      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at), place: f.place?.trim() || null, notes: f.notes?.trim() || null }
+      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
       toast('Salvat')
@@ -221,17 +225,14 @@ function EventFormInner({ id, ev, songs }) {
       <main>
         <form className="form two-col" onSubmit={save}>
           <div className="col form">
-            <div className="label">Ce programezi</div>
-            <div className="tags mt0">
-              {PRESETS.map((p) => (
-                <button type="button" key={p.title} className={'chip' + (f.title === p.title ? ' on' : '')} onClick={() => setF({ ...f, kind: p.kind, title: p.title, starts_at: toLocalInput(nextDay(p)) })}>{p.title}</button>
-              ))}
-            </div>
-            <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
-            <div className="row2">
-              <label>Începe<input type="datetime-local" value={f.starts_at} onChange={set('starts_at')} required /></label>
-              <label>Se termină<input type="datetime-local" value={f.ends_at || ''} onChange={set('ends_at')} /></label>
-            </div>
+            <label>
+              Ce programezi
+              <select value={f.title} onChange={(e) => pick(e.target.value)}>
+                {PRESETS.map((p) => <option key={p.title} value={p.title}>{p.title}</option>)}
+                {!PRESETS.some((p) => p.title === f.title) && <option value={f.title}>{f.title}</option>}
+              </select>
+            </label>
+            <label>Data<input type="date" value={f.date} onChange={set('date')} required /></label>
             <label>Locul<input value={f.place || ''} onChange={set('place')} placeholder="ex. Biserica, sala de jos" /></label>
             <label>Note<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="ex. Aduceți partiturile noi" /></label>
           </div>
