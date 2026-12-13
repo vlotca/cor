@@ -19,7 +19,7 @@ export function Songs() {
   return (
     <>
       <Header title="Cântări">
-        <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> {leader ? 'Nouă' : 'Propune'}</a>
+        {leader && <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> Nouă</a>}
       </Header>
       <main>
         <div className="search">
@@ -231,7 +231,7 @@ export function SongDetail({ id, editing = false }) {
   const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
   const audio = [...s.song_audio].sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
   const proposal = s.approved === false
-  const canEdit = leader || (proposal && s.created_by === me.id)
+  const canEdit = leader
   async function approve() {
     await api.saveSong({ id, approved: true })
     toast('Aprobată: acum o văd toți')
@@ -333,7 +333,9 @@ export function SongDetail({ id, editing = false }) {
 }
 
 export function SongForm({ id }) {
+  const { leader } = useSession()
   const r = useLoad(() => (id ? api.getSong(id) : null), [id])
+  if (!leader) return <><Header title="Cântare" back /><main><Empty>Doar dirijorii adaugă și modifică cântări.</Empty></main></>
   if (r.loading) return <><Header title={id ? 'Editează' : 'Cântare nouă'} back /><Loading /></>
   return <SongFormInner id={id} song={r.data} reload={r.reload} />
 }

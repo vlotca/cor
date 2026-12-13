@@ -387,7 +387,7 @@ export function Score({ id }) {
               {show ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
           )}
-          {!annotate && (leader || (song.data.approved === false && song.data.created_by === me.id)) && (
+          {!annotate && leader && (
             <button className="btn sm" onClick={() => go('/cantare/' + id + '/editare')} title="Voci, audio și video"><Settings2 size={16} /> <span>Editează</span></button>
           )}
           <button className={'btn sm ' + (annotate ? 'primary' : '')} onClick={() => setAnnotate(!annotate)}>
