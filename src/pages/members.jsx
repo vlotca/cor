@@ -83,7 +83,6 @@ export function Members() {
                     <div key={m.user_id} className="member">
                       <span className="grow">
                         {m.name}{m.user_id === me.id ? ' (tu)' : ''}
-                        {m.user_id === owner && <span className="badge gold"><Crown size={12} /> Administrator</span>}
                       </span>
                       {canEdit(m) && isOwner ? (
                         <select value={m.role === 'dirijor' ? 'admin' : m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>

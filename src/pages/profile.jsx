@@ -15,7 +15,7 @@ export function Profile() {
   const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
   const owner = useLoad(() => api.choirOwner(cid), [cid]).data
-  const rol = owner && owner === me.id ? 'Administrator' : ROLES[choir.role]
+  const rol = owner === undefined || owner === me.id ? null : ROLES[choir.role]
   useEffect(() => {
     pushActive().then(setPush)
   }, [])
@@ -47,7 +47,7 @@ export function Profile() {
       <main className="narrow">
         {edit ? (
           <div className="card form">
-            <div className="muted small">{me.email} · {rol} în {choir.choir_name}</div>
+            <div className="muted small">{me.email}{rol ? ' · ' + rol : ''} · {choir.choir_name}</div>
             <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
             <div className="label">Vocea</div>
             <VoicePicker value={voice} onChange={setVoice} />
@@ -59,7 +59,7 @@ export function Profile() {
             <VoiceTag v={choir.voice} />
             <div className="grow">
               <b>{choir.name}</b>
-              <div className="muted small">{VOICES[choir.voice]} · {rol} · {me.email}</div>
+              <div className="muted small">{[VOICES[choir.voice], rol, me.email].filter(Boolean).join(' · ')}</div>
             </div>
             <button className="btn sm" onClick={() => setEdit(true)}><Pencil size={16} /> Modifică</button>
           </div>
