@@ -375,7 +375,7 @@ export function Score({ id }) {
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{pages.join('–')} / {total}</span></div>
           {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
-          {!annotate && song.data.song_audio?.length > 0 && (
+          {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === choir.voice) && (
             <button className={'icon-btn light' + (audioOpen ? ' on' : '')} onClick={() => setAudioOpen(!audioOpen)} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
           )}
           {!annotate && anns.length > 0 && (

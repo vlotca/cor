@@ -115,9 +115,10 @@ function Player({ path, label, mine }) {
 
 // Audio pe voci: toți ascultă; dirijorii urcă / înlocuiesc / șterg direct aici, pe fiecare voce
 export function AudioSection({ song, reload, edit }) {
-  const { cid, choir } = useSession()
+  const { cid, choir, leader } = useSession()
   const [busy, setBusy] = useState('')
-  const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
+  // coristul aude doar vocea lui (și înregistrarea cu toate vocile); dirijorii le văd pe toate
+  const order = leader ? ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)] : ['toate', choir.voice]
   const voices = [...new Set(order)].filter((v) => AUDIO_VOICES[v])
   const have = (v) => song.song_audio?.find((a) => a.voice === v)
   const shown = edit ? voices : voices.filter(have)
@@ -226,7 +227,7 @@ export function SongDetail({ id }) {
               <StartTones notes={s.start_notes} myVoice={choir.voice} />
             </>
           )}
-          {(audio.length > 0 || leader) && (
+          {(leader || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice)) && (
             <>
               <h2>Audio pe voci</h2>
               <AudioSection song={s} reload={r.reload} edit={leader} />
