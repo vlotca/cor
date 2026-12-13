@@ -43,7 +43,7 @@ export function Announcements() {
   }
   return (
     <>
-      <Header title="Anunțuri" />
+      <Header title="Anunțuri" back="/" />
       <main>
         {leader && <AnnouncementForm onSent={r.reload} />}
         <Err e={r.error} />
