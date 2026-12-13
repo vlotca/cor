@@ -313,3 +313,6 @@ details.more[open] summary { margin-bottom: 12px; }
 .ann-card .pre { margin: 2px 0; }
 .event .event-head { padding-right: 36px; }
 .btn.add { border-style: dashed; color: var(--pr); background: transparent; }
+.yt-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+.yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.score-yt { width: min(560px, calc(100vw - 16px)); }
