@@ -338,3 +338,4 @@ details.more[open] summary { margin-bottom: 12px; }
 .cnt.nu { background: var(--red); }
 .rsvp { grid-template-columns: repeat(2, 1fr); }
 .add-chip { border-style: dashed !important; color: var(--pr) !important; background: transparent; }
+.song-pick { max-height: 50vh; overflow-y: auto; }

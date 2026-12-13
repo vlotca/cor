@@ -216,6 +216,7 @@ function EventFormInner({ id, ev, songs }) {
     const dt = toLocalInput(nextDay(p))
     setF({ ...f, kind: p.kind, title: p.title, time: dt.slice(11, 16), date: ev ? f.date : dt.slice(0, 10) })
   }
+  const [listOpen, setListOpen] = useState(false)
   const [sel, setSel] = useState(() => [...(ev?.event_songs || [])].sort((a, b) => a.position - b.position).map((x) => x.song?.id).filter(Boolean))
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
@@ -240,7 +241,7 @@ function EventFormInner({ id, ev, songs }) {
     go('/')
   }
   const byId = Object.fromEntries(songs.map((s) => [s.id, s]))
-  const found = songs.filter((s) => !sel.includes(s.id) && norm(s.title + ' ' + (s.number || '')).includes(norm(q))).slice(0, 8)
+  const found = songs.filter((s) => !sel.includes(s.id) && norm(s.title + ' ' + (s.number || '')).includes(norm(q)))
   const move = (i, d) => {
     const a = [...sel]
     ;[a[i], a[i + d]] = [a[i + d], a[i]]
@@ -279,11 +280,11 @@ function EventFormInner({ id, ev, songs }) {
                 ))}
               </div>
             )}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută o cântare de adăugat…" />
-            {(q || sel.length === 0) && (
-              <div className="list card">
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setListOpen(true)} placeholder="Caută o cântare de adăugat…" />
+            {(listOpen || q || sel.length === 0) && (
+              <div className="list card song-pick">
                 {found.length ? found.map((s) => (
-                  <button type="button" key={s.id} className="list-row" onClick={() => { setSel([...sel, s.id]); setQ('') }}>
+                  <button type="button" key={s.id} className="list-row" onClick={() => setSel([...sel, s.id])}>
                     <Plus size={16} /> <span className="grow">{s.title}</span>
                   </button>
                 )) : <div className="list-row muted small">{songs.length ? 'Nicio cântare găsită.' : 'Biblioteca e goală. Adaugă cântări din „Cântări”.'}</div>}
