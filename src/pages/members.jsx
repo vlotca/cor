@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
 
-function Invite() {
+export function Invite() {
   const { cid, admin, choir } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
