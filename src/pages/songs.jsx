@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X } from 'lucide-react'
+import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
@@ -169,6 +169,56 @@ export function AudioSection({ song, reload, edit }) {
   )
 }
 
+// Link YouTube: video încorporat (youtube-nocookie). Cine poate edita cântarea pune / schimbă / scoate linkul.
+export function ytId(url) {
+  const m = (url || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live|v)\/)([\w-]{11})/)
+  return m ? m[1] : null
+}
+
+export function YouTubeSection({ song, reload, edit }) {
+  const [editing, setEditing] = useState(false)
+  const [url, setUrl] = useState(song.youtube_url || '')
+  const [err, setErr] = useState('')
+  const vid = ytId(song.youtube_url)
+  async function save(v) {
+    setErr('')
+    if (v && !ytId(v)) return setErr('Nu pare un link YouTube valid.')
+    try {
+      await api.saveSong({ id: song.id, youtube_url: v || null })
+      toast(v ? 'Link YouTube salvat' : 'Link YouTube scos')
+      setEditing(false)
+      reload?.()
+    } catch (e) {
+      setErr(/youtube_url/.test(e.message || '') ? 'Lipsește migrarea 009_youtube.sql în Supabase.' : e.message || String(e))
+    }
+  }
+  if (!vid && !edit) return null
+  return (
+    <div className="yt">
+      {vid && !editing && (
+        <div className="yt-frame">
+          <iframe src={`https://www.youtube-nocookie.com/embed/${vid}?rel=0`} title={'YouTube: ' + song.title} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
+        </div>
+      )}
+      {edit && (editing ? (
+        <div className="form" style={{ marginTop: 8 }}>
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Lipește linkul YouTube" inputMode="url" autoFocus />
+          <Err e={err} />
+          <div className="row">
+            <button className="btn" onClick={() => { setEditing(false); setUrl(song.youtube_url || ''); setErr('') }}>Renunță</button>
+            {song.youtube_url && <AsyncButton className="btn danger-outline" onClick={() => save('')}><Trash2 size={16} /> Scoate</AsyncButton>}
+            <AsyncButton className="btn primary grow" onClick={() => save(url.trim())}><Check size={16} /> Salvează</AsyncButton>
+          </div>
+        </div>
+      ) : (
+        <button className="btn sm block" style={{ marginTop: vid ? 8 : 0 }} onClick={() => setEditing(true)}>
+          <MonitorPlay size={16} /> {vid ? 'Schimbă linkul YouTube' : 'Adaugă link YouTube'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function SongDetail({ id }) {
   const { leader, choir, me } = useSession()
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
@@ -231,6 +281,12 @@ export function SongDetail({ id }) {
             <>
               <h2>Audio pe voci</h2>
               <AudioSection song={s} reload={r.reload} edit={leader} />
+            </>
+          )}
+          {(canEdit || ytId(s.youtube_url)) && (
+            <>
+              <h2>Video YouTube</h2>
+              <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit} /></div>
             </>
           )}
           {hist.length > 0 && (
