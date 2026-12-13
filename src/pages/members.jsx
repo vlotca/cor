@@ -52,7 +52,7 @@ export function Members() {
   }
   return (
     <>
-      <Header title="Membri" />
+      <Header title="Membri" back="/profil" />
       <main>
         <Invite owner={isOwner} />
         {isOwner && <p className="muted small">Ești administratorul aplicației: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri. Cu 👑 predai rolul de administrator.</p>}
