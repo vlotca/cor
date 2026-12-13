@@ -67,7 +67,12 @@ export const api = {
     const f = ok(await sb.auth.mfa.listFactors())
     for (const x of f.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id })
     const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Cor', friendlyName: 'Cor ' + Date.now() }))
-    return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret }
+    // Codul QR îl facem noi, ca în aplicația de coduri să scrie clar „Cor”, nu adresa site-ului
+    const { data } = await sb.auth.getSession()
+    const email = data.session?.user?.email || ''
+    const uri = `otpauth://totp/${encodeURIComponent('Cor:' + email)}?secret=${d.totp.secret}&issuer=Cor&algorithm=SHA1&digits=6&period=30`
+    const { toDataURL } = await import('qrcode')
+    return { factorId: d.id, qr: await toDataURL(uri, { margin: 1, width: 220 }), secret: d.totp.secret }
   },
   async mfaVerify(factorId, code) {
     if (!factorId) factorId = ok(await sb.auth.mfa.listFactors()).totp[0]?.id
