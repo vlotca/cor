@@ -102,9 +102,6 @@ export function Admin() {
                     {isOwner && m.role === 'dirijor' && (
                       <button className="btn sm" onClick={() => act(() => api.setMember(cid, m.user_id, 'admin', 'activ'))}>Dă-i drepturi complete</button>
                     )}
-                    {isOwner && m.role === 'admin' && (
-                      <button className="icon-btn" title="Predă rolul de administrator" aria-label={'Fă-l pe ' + m.name + ' administrator'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} administrator? Tu rămâi dirijor și nu mai poți numi dirijori.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
-                    )}
                     {isOwner && (
                       <button className="icon-btn" aria-label={'Scoate rolul lui ' + m.name} title="Nu mai e dirijor (rămâne corist)" onClick={() => act(async () => { if (await confirmare(`${m.name} nu mai e dirijor? Rămâne corist.`)) await api.setMember(cid, m.user_id, 'corist', 'activ') })}><UserMinus size={16} /></button>
                     )}
