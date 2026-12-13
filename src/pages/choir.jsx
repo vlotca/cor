@@ -57,7 +57,7 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
         {mode === 'join' ? (
           <label>
             Codul corului
-            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ex. EMSMAD" maxLength={8} required autoCapitalize="characters" />
+            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ex. EMAUS-MAD" maxLength={12} required autoCapitalize="characters" />
           </label>
         ) : (
           <label>
