@@ -108,7 +108,7 @@ export const api = {
   // ─── Evenimente și prezență ───
   async listEvents(c, { past = false } = {}) {
     const now = new Date(Date.now() - 3 * 3600e3).toISOString()
-    let q = sb.from('events').select('*, attendance(user_id, status)').eq('choir_id', c)
+    let q = sb.from('events').select('*, attendance(user_id, status), event_songs(position, song:songs(id, title))').eq('choir_id', c)
     q = past ? q.lt('starts_at', now).order('starts_at', { ascending: false }).limit(30) : q.gte('starts_at', now).order('starts_at')
     return ok(await q)
   },

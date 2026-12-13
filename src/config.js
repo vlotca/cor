@@ -6,5 +6,13 @@ export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || ''
 export const VOICES = { S: 'Sopran', A: 'Alto', T: 'Tenor', B: 'Bas' }
 // Dirijorii sunt adminii secundari (rolul „admin” în baza de date); „dirijor” vechi = la fel, fără acceptare membri
 export const ROLES = { admin: 'Dirijor', dirijor: 'Dirijor', corist: 'Corist' }
-export const KINDS = { repetitie: 'Repetiție', serviciu: 'Serviciu divin', concert: 'Concert', altul: 'Altul' }
+export const KINDS = { repetitie: 'Repetiție', serviciu: 'Program la biserică', concert: 'Concert', altul: 'Program special' }
+// Alegeri rapide la „Programează”: tip + titlu + ziua/ora obișnuită (zi: 5 = vineri, 6 = sâmbătă)
+export const PRESETS = [
+  { kind: 'repetitie', title: 'Repetiție', zi: 6, h: 9, m: 0 },
+  { kind: 'serviciu', title: 'Vineri seara', zi: 5, h: 19, m: 30 },
+  { kind: 'serviciu', title: 'Școala de Sabat', zi: 6, h: 9, m: 30 },
+  { kind: 'serviciu', title: 'Serviciu divin', zi: 6, h: 11, m: 0 },
+  { kind: 'altul', title: 'Program special', zi: 6, h: 16, m: 0 },
+]
 export const ATT = { da: 'Vin', poate: 'Poate', nu: 'Nu vin' }

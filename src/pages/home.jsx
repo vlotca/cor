@@ -1,24 +1,37 @@
-import { Plus, Megaphone } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Megaphone, CalendarDays } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
+import { AnnouncementForm } from './announcements'
 import { VOICES } from '../config'
 
+// Prima pagină: programul (repetiții, vineri seara, școala de sabat, serviciu divin, programe speciale)
+// cu cântările lui, plus anunțurile. Dirijorii programează și scriu anunțuri de aici.
 export function Home() {
   const { cid, choir, leader } = useSession()
-  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 3)]), [cid], 60000)
+  const [annForm, setAnnForm] = useState(false)
+  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5)]), [cid], 60000)
   const [events, anns] = r.data || [[], []]
   return (
     <>
       <Header title={choir.choir_name} />
       <main>
         <p className="muted">Bună, {choir.name.split(' ')[0]}! · {VOICES[choir.voice]}</p>
+        {leader && (
+          <div className="row2">
+            <a className="btn primary" href="#/eveniment-nou"><CalendarDays size={18} /> Programează</a>
+            <button className={'btn' + (annForm ? ' gold' : '')} onClick={() => setAnnForm(!annForm)}><Megaphone size={18} /> Anunț</button>
+          </div>
+        )}
+        {annForm && <AnnouncementForm onSent={() => { setAnnForm(false); r.reload() }} />}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <div className="two-col">
             <div className="col">
-              <div className="row"><h2>Următoarele</h2><a href="#/program" className="small">Tot programul</a></div>
-              {events.length ? events.slice(0, 3).map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} />) : <Empty>Nicio repetiție programată.</Empty>}
-              {leader && <a className="btn" href="#/eveniment-nou"><Plus size={18} /> Programează repetiție</a>}
+              <div className="row"><h2>Program</h2><a href="#/program" className="small">Cele trecute</a></div>
+              {events.length ? events.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} />) : (
+                <Empty>{leader ? <><Plus size={16} /> Nimic programat. Apasă „Programează”.</> : 'Nimic programat încă.'}</Empty>
+              )}
             </div>
             <div className="col">
               <div className="row"><h2>Anunțuri</h2><a href="#/anunturi" className="small">Toate</a></div>

@@ -8,6 +8,7 @@ export function Invite({ owner }) {
   const { cid, choir } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
+  const [show, setShow] = useState(false)
   const k = code || r.data
   if (!k) return null
   const link = location.origin + location.pathname + '#/intra/' + k
@@ -17,7 +18,7 @@ export function Invite({ owner }) {
       <div className="row">
         <div>
           <div className="muted small">Codul corului</div>
-          <div className="code">{k}</div>
+          {show ? <div className="code">{k}</div> : <button className="btn sm" onClick={() => setShow(true)}>Arată codul</button>}
         </div>
         <div className="row gap4">
         {owner && (
