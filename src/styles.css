@@ -255,3 +255,39 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .qr { width: 200px; height: 200px; margin: 0 auto; display: block; background: #fff; }
 .secret { word-break: break-all; text-align: center; padding: 8px; cursor: pointer; display: block; }
 .badge.gold { background: #fdf0d5; color: #8a5a00; margin-left: 6px; display: inline-flex; align-items: center; gap: 3px; }
+
+/* ─── Scanner partituri ─── */
+.scan { position: fixed; inset: 0; z-index: 60; background: #15151c; color: #fff; display: flex; flex-direction: column; user-select: none; }
+.scan-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: calc(10px + env(safe-area-inset-top)); }
+.scan-top b { flex: 1; font-size: 1.05rem; }
+.scan-count { color: #bbb; font-size: 0.9rem; }
+.scan-view { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; }
+.scan-stage { position: relative; }
+.scan-stage canvas { display: block; }
+.scan-svg { position: absolute; inset: 0; touch-action: none; overflow: visible; }
+.scan-img { max-width: calc(100% - 24px); max-height: calc(100% - 24px); background: #fff; box-shadow: 0 4px 24px #0008; }
+.scan-lupa { position: absolute; top: 12px; width: 130px; height: 130px; border-radius: 50%; border: 3px solid #f2b84b; box-shadow: 0 4px 16px #0009; pointer-events: none; }
+.scan-lupa.left { left: 12px; }
+.scan-lupa.right { right: 12px; }
+.scan-bar { display: flex; gap: 8px; justify-content: center; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: #1f1f29; }
+.scan-bar.wrap { flex-direction: column; align-items: stretch; }
+.scan-bar .row { justify-content: center; }
+.scan-bar .btn { background: #2c2c3a; border-color: #3a3a4a; color: #fff; }
+.scan-bar .btn.primary { background: var(--pr); border-color: #6461c7; }
+.scan-bar .btn.gold, .btn.gold { background: var(--gold); border-color: var(--gold); color: #1d1d28; }
+.seg.dark { background: #2c2c3a; }
+.seg.dark button { color: #bbb; }
+.seg.dark button.on { background: #fff; color: var(--ink); }
+.scan-list { flex: 1; overflow-y: auto; padding: 12px; }
+.scan-help { max-width: 420px; margin: 12vh auto 0; text-align: center; color: #ddd; }
+.scan-help p { margin: 12px 0; }
+.scan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.scan-thumb { position: relative; background: #2c2c3a; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.scan-thumb img { width: 100%; aspect-ratio: 0.72; object-fit: contain; background: #fff; border-radius: 4px; cursor: pointer; }
+.scan-n { position: absolute; top: 10px; left: 10px; background: var(--pr); color: #fff; border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 0.85rem; }
+.scan-tools { display: flex; justify-content: space-between; }
+.scan-busy { position: absolute; inset: 0; background: #000a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; z-index: 2; }
+.spin { width: 38px; height: 38px; border: 4px solid #fff4; border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pdf-pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pdf-pick input { flex: 1; min-width: 180px; }

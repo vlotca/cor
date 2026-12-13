@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus } from 'lucide-react'
+import { useEffect, useState, lazy, Suspense } from 'react'
+import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
 import { play, notesFor, solfege } from '../lib/tone'
+
+const Scanner = lazy(() => import('./scanner'))
 
 const AUDIO_VOICES = { ...VOICES, toate: 'Toate vocile' }
 
@@ -119,6 +121,7 @@ export function SongDetail({ id }) {
             </div>
             {s.tags?.length > 0 && <div className="tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
             {s.pdf_path && <a className="btn primary block" href={'#/partitura/' + id}><FileText size={18} /> Deschide partitura</a>}
+            {!s.pdf_path && leader && <a className="btn block" href={`#/cantare/${id}/edit?scan=1`}><ScanLine size={18} /> Scanează partitura</a>}
           </div>
           {Object.keys(s.start_notes || {}).length > 0 && (
             <>
@@ -189,6 +192,7 @@ function SongFormInner({ id, song, reload }) {
   const { cid } = useSession()
   const [f, setF] = useState(() => song ? { ...song, tags: (song.tags || []).join(', ') } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: '', start_notes: {} })
   const [pdf, setPdf] = useState(null)
+  const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
   const [audio, setAudio] = useState({})
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
@@ -259,11 +263,25 @@ function SongFormInner({ id, song, reload }) {
                 <NotePick key={v} v={v} value={f.start_notes?.[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
               ))}
             </div>
-            <label>
-              Partitura (PDF)
-              {song?.pdf_path && !pdf && <span className="muted small">Are deja partitură. Alege alt fișier ca s-o înlocuiești.</span>}
-              <input type="file" accept="application/pdf" onChange={(e) => setPdf(e.target.files[0] || null)} />
-            </label>
+            <div className="label">Partitura (PDF)</div>
+            {pdf ? <span className="ok small">✓ {pdf.name} ({Math.round(pdf.size / 1024)} KB) — se încarcă când apeși Salvează</span>
+              : song?.pdf_path && <span className="muted small">Are deja partitură. Scanează sau alege alt fișier ca s-o înlocuiești.</span>}
+            <div className="pdf-pick">
+              <button type="button" className="btn gold" onClick={() => setScan(true)}><ScanLine size={18} /> Scanează cu camera</button>
+              <input type="file" accept="application/pdf" aria-label="Alege PDF" onChange={(e) => setPdf(e.target.files[0] || null)} />
+            </div>
+            {scan && (
+              <Suspense fallback={null}>
+                <Scanner
+                  onClose={() => setScan(false)}
+                  onDone={(file, n) => {
+                    setPdf(file)
+                    setScan(false)
+                    toast(`Partitura scanată: ${n} ${n === 1 ? 'pagină' : 'pagini'}. Apasă Salvează.`)
+                  }}
+                />
+              </Suspense>
+            )}
             <div className="label">Audio pe voci (MP3, M4A…)</div>
             <div className="card form">
               {Object.entries(AUDIO_VOICES).map(([v, n]) => {
