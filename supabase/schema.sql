@@ -557,7 +557,7 @@ begin
     perform notify_user(uid, 'Bun venit în cor!', 'Ai fost acceptat. Deschide aplicația.', '#/');
   elsif new_status = 'activ' and new_role <> cur and new_role <> 'corist' then
     perform notify_user(uid, 'Rol nou în cor',
-      case new_role when 'admin' then 'Ai fost numit admin secundar.' else 'Ai fost numit dirijor.' end, '#/');
+      'Ai fost numit dirijor.', '#/');
   end if;
 end $$;
 

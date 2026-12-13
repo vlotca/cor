@@ -5,7 +5,7 @@ import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare,
 import { VOICES, ROLES } from '../config'
 
 export function Invite({ owner }) {
-  const { cid, admin, choir } = useSession()
+  const { cid, choir } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
   const k = code || r.data
@@ -29,7 +29,7 @@ export function Invite({ owner }) {
             }
           }}><Pencil size={18} /></AsyncButton>
         )}
-        {admin && (
+        {owner && (
           <AsyncButton className="icon-btn" title="Cod nou" onClick={async () => {
             if (await confirmare('Generez cod nou? Cel vechi nu va mai funcționa.')) setCode(await api.newChoirCode(cid))
           }}><RefreshCw size={18} /></AsyncButton>
@@ -52,8 +52,8 @@ export function Members() {
   const [all, owner] = r.data || [[], null]
   const isOwner = owner === me.id
   // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
-  const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role !== 'admin')
-  const roleOptions = Object.entries(ROLES).filter(([k]) => isOwner || k !== 'admin')
+  const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role === 'corist')
+  const roleOptions = [['admin', 'Dirijor'], ['corist', 'Corist']]
   const pending = all.filter((m) => m.status !== 'activ')
   const active = all.filter((m) => m.status === 'activ')
   const act = async (fn) => {
@@ -70,7 +70,7 @@ export function Members() {
       <Header title="Membri" />
       <main>
         {leader && <Invite owner={isOwner} />}
-        {isOwner && <p className="muted small">Ești admin principal: doar tu numești sau scoți admini. Adminii acceptă membri, pun dirijori și adaugă partituri. Cu 👑 predai rolul principal.</p>}
+        {isOwner && <p className="muted small">Ești admin principal: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri. Cu 👑 predai rolul principal.</p>}
         <Err e={r.error} />
         {admin && pending.length > 0 && (
           <>
@@ -100,8 +100,8 @@ export function Members() {
                         {m.name}{m.user_id === me.id ? ' (tu)' : ''}
                         {m.user_id === owner && <span className="badge gold"><Crown size={12} /> Principal</span>}
                       </span>
-                      {canEdit(m) ? (
-                        <select value={m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>
+                      {canEdit(m) && isOwner ? (
+                        <select value={m.role === 'dirijor' ? 'admin' : m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>
                           {roleOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                       ) : m.role !== 'corist' && <span className="badge">{ROLES[m.role]}</span>}
