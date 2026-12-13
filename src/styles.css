@@ -328,3 +328,6 @@ details.more[open] summary { margin-bottom: 12px; }
 .event:has(.rsvp-mini) .event-head { padding-right: 90px; }
 .event:has(.rsvp-mini.by-edit) .event-head { padding-right: 130px; }
 .pr-mini { padding-right: 90px; }
+.att-row { width: 100%; background: none; border: 0; padding: 4px 0; color: var(--ink); font: inherit; text-align: left; }
+.att-row:not(:disabled) { cursor: pointer; }
+.att-row:disabled { opacity: 1; }
