@@ -66,7 +66,7 @@ export const api = {
   async mfaEnroll() {
     const f = ok(await sb.auth.mfa.listFactors())
     for (const x of f.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id })
-    const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Cor ' + Date.now() }))
+    const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Cor', friendlyName: 'Cor ' + Date.now() }))
     return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret }
   },
   async mfaVerify(factorId, code) {
