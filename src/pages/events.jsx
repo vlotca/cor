@@ -101,6 +101,7 @@ export function Events() {
 
 export function EventDetail({ id }) {
   const { leader, cid } = useSession()
+  const [openV, setOpenV] = useState(null)
   const r = useLoad(() => Promise.all([api.getEvent(id), api.listMembers(cid)]), [id], 30000)
   if (r.loading && !r.data) return <><Header title="Eveniment" back="/" /><Loading /></>
   const [ev, members] = r.data || []
@@ -143,24 +144,28 @@ export function EventDetail({ id }) {
           <div className="card">
             {Object.keys(VOICES).map((v) => {
               const ms = active.filter((m) => m.voice === v)
-              const da = ms.filter((m) => att[m.user_id] === 'da').length
+              const n = (st) => ms.filter((m) => att[m.user_id] === st).length
+              const open = leader && openV === v
               return (
                 <div key={v} className="att-voice">
-                  <div className="row">
+                  <button className="row att-row" disabled={!leader} onClick={() => setOpenV(open ? null : v)} aria-expanded={open}>
                     <span><VoiceTag v={v} /> {VOICES[v]}</span>
-                    <b>{da}/{ms.length}</b>
-                  </div>
-                  <div className="att-names">
-                    {ms.map((m) => (
-                      <span key={m.user_id} className={'att ' + (att[m.user_id] || 'none')} title={ATT[att[m.user_id]] || 'Nu a răspuns'}>
-                        {m.name}
-                      </span>
-                    ))}
-                  </div>
+                    <span className="small">✔ {n('da')} · ? {n('poate')} · ✕ {n('nu')} <span className="muted">/ {ms.length}</span></span>
+                  </button>
+                  {open && (
+                    <div className="att-names">
+                      {ms.map((m) => (
+                        <span key={m.user_id} className={'att ' + (att[m.user_id] || 'none')} title={ATT[att[m.user_id]] || 'Nu a răspuns'}>
+                          {m.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )
             })}
-            <p className="muted small legend"><span className="att da">vine</span> <span className="att poate">poate</span> <span className="att nu">nu vine</span> <span className="att none">fără răspuns</span></p>
+            {leader && <p className="muted small">Apasă pe o voce ca să vezi cine vine. Coriștii văd doar numerele.</p>}
+            {leader && openV && <p className="muted small legend"><span className="att da">vine</span> <span className="att poate">poate</span> <span className="att nu">nu vine</span> <span className="att none">fără răspuns</span></p>}
           </div>
         </div>
       </main>
