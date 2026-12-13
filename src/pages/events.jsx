@@ -5,13 +5,16 @@ import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, toLoca
 import { KINDS, ATT, VOICES, PRESETS } from '../config'
 
 // Butoanele Vin / Poate / Nu vin
-export function Rsvp({ event, onChange }) {
+// După ce ai răspuns, butoanele dispar; rămâne o etichetă mică sus în colț (lângă creion) ca să schimbi.
+export function Rsvp({ event, onChange, edit }) {
   const { me } = useSession()
   const mine = event.attendance?.find((a) => a.user_id === me.id)?.status
   const [cur, setCur] = useState(mine)
+  const [open, setOpen] = useState(false)
   async function set(s) {
     const prev = cur
     setCur(s)
+    setOpen(false)
     try {
       await api.setAttendance(event.id, s)
       onChange?.()
@@ -20,6 +23,12 @@ export function Rsvp({ event, onChange }) {
       toast(e.message, 'error')
     }
   }
+  if (cur && !open)
+    return (
+      <button className={'rsvp-mini r-' + cur + (edit ? ' by-edit' : '')} onClick={() => setOpen(true)} aria-label={'Ai răspuns: ' + ATT[cur] + '. Schimbă'}>
+        {ATT[cur]} <Pencil size={12} aria-hidden="true" />
+      </button>
+    )
   return (
     <div className="rsvp" role="group" aria-label="Vii?">
       {Object.entries(ATT).map(([k, label]) => (
@@ -59,7 +68,7 @@ export function EventCard({ ev, reload, edit }) {
           ))}
         </div>
       )}
-      <Rsvp event={ev} onChange={reload} />
+      <Rsvp event={ev} onChange={reload} edit={edit} />
       <div className="muted small">✔ {c.da} vin · ? {c.poate} poate · ✕ {c.nu} nu</div>
     </div>
   )
@@ -107,8 +116,8 @@ export function EventDetail({ id }) {
       </Header>
       <main className="two-col">
         <div className="col">
-          <div className="card">
-            <h2 className="mt0">{ev.title}</h2>
+          <div className="card rel">
+            <h2 className="mt0 pr-mini">{ev.title}</h2>
             <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}</p>
             {ev.place && <p className="line"><MapPin size={16} /> {ev.place}</p>}
             {ev.notes && <p className="pre">{ev.notes}</p>}
