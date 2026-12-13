@@ -4,6 +4,7 @@ export const APP_NAME = 'Cor'
 export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || ''
 
 export const VOICES = { S: 'Sopran', A: 'Alto', T: 'Tenor', B: 'Bas' }
-export const ROLES = { admin: 'Admin', dirijor: 'Dirijor', corist: 'Corist' }
+// Dirijorii sunt adminii secundari (rolul „admin” în baza de date); „dirijor” vechi = la fel, fără acceptare membri
+export const ROLES = { admin: 'Dirijor', dirijor: 'Dirijor', corist: 'Corist' }
 export const KINDS = { repetitie: 'Repetiție', serviciu: 'Serviciu divin', concert: 'Concert', altul: 'Altul' }
 export const ATT = { da: 'Vin', poate: 'Poate', nu: 'Nu vin' }

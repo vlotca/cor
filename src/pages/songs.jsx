@@ -197,6 +197,22 @@ function SongFormInner({ id, song, reload }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const [titleMsg, setTitleMsg] = useState('')
+  // partitură aleasă: dacă titlul e gol, îl citim de pe ea (textul mare de sus)
+  async function pickPdf(file) {
+    setPdf(file)
+    if (!file || f.title.trim()) return
+    setTitleMsg('Citesc titlul de pe partitură…')
+    try {
+      const { titleFromPdf } = await import('../lib/titlu')
+      const t = await titleFromPdf(file)
+      if (!t) return setTitleMsg('Nu am găsit titlul, scrie-l tu.')
+      setF((prev) => (prev.title.trim() ? prev : { ...prev, title: t }))
+      setTitleMsg('Titlu citit automat. Verifică-l.')
+    } catch {
+      setTitleMsg('Nu am putut citi titlul, scrie-l tu.')
+    }
+  }
   const MAX = 25 * 1024 * 1024
 
   async function save(e) {
@@ -250,7 +266,7 @@ function SongFormInner({ id, song, reload }) {
       <main>
         <form className="form two-col" onSubmit={save}>
           <div className="col form">
-            <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
+            <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
             <div className="row2">
               <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
               <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
@@ -268,14 +284,14 @@ function SongFormInner({ id, song, reload }) {
               : song?.pdf_path && <span className="muted small">Are deja partitură. Scanează sau alege alt fișier ca s-o înlocuiești.</span>}
             <div className="pdf-pick">
               <button type="button" className="btn gold" onClick={() => setScan(true)}><ScanLine size={18} /> Scanează cu camera</button>
-              <input type="file" accept="application/pdf" aria-label="Alege PDF" onChange={(e) => setPdf(e.target.files[0] || null)} />
+              <input type="file" accept="application/pdf" aria-label="Alege PDF" onChange={(e) => pickPdf(e.target.files[0] || null)} />
             </div>
             {scan && (
               <Suspense fallback={null}>
                 <Scanner
                   onClose={() => setScan(false)}
                   onDone={(file, n) => {
-                    setPdf(file)
+                    pickPdf(file)
                     setScan(false)
                     toast(`Partitura scanată: ${n} ${n === 1 ? 'pagină' : 'pagini'}. Apasă Salvează.`)
                   }}
