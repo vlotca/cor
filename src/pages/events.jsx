@@ -52,10 +52,15 @@ function Counts({ da, poate, nu, total }) {
   )
 }
 
-const counts = (att = []) => ({ da: att.filter((a) => a.status === 'da').length, poate: att.filter((a) => a.status === 'poate').length, nu: att.filter((a) => a.status === 'nu').length })
+// rows: summary {status, n, voice} sau attendance {status}
+const sumBy = (rows, st) => rows.filter((a) => a.status === st).reduce((t, a) => t + (a.n ?? 1), 0)
+const countsOf = (ev, voice) => {
+  const rows = (ev.summary || ev.attendance || []).filter((a) => !voice || a.voice === voice)
+  return { da: sumBy(rows, 'da'), poate: sumBy(rows, 'poate'), nu: sumBy(rows, 'nu') }
+}
 
 export function EventCard({ ev, reload, edit }) {
-  const c = counts(ev.attendance)
+  const c = countsOf(ev)
   return (
     <div className={'card event k-' + ev.kind}>
       {edit && <a className="edit-corner" href={`#/eveniment/${ev.id}/edit`} aria-label="Editează programul"><Pencil size={16} /></a>}
@@ -158,7 +163,8 @@ export function EventDetail({ id }) {
           <div className="card">
             {Object.keys(VOICES).map((v) => {
               const ms = active.filter((m) => m.voice === v)
-              const n = (st) => ms.filter((m) => att[m.user_id] === st).length
+              const vc = ev.summary ? countsOf(ev, v) : null
+              const n = (st) => (vc ? vc[st] : ms.filter((m) => att[m.user_id] === st).length)
               const open = leader && openV === v
               return (
                 <div key={v} className="att-voice">

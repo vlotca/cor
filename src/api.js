@@ -106,14 +106,16 @@ export const api = {
   removeMember: async (c, u) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', u)),
 
   // ─── Evenimente și prezență ───
+  // summary = numere pe voce/status (fără nume). Fără migrarea 011: null, se numără din attendance.
   async listEvents(c, { past = false } = {}) {
     const now = new Date(Date.now() - 3 * 3600e3).toISOString()
     let q = sb.from('events').select('*, attendance(user_id, status), event_songs(position, song:songs(id, title))').eq('choir_id', c)
     q = past ? q.lt('starts_at', now).order('starts_at', { ascending: false }).limit(30) : q.gte('starts_at', now).order('starts_at')
-    return ok(await q)
+    return withSummary(ok(await q))
   },
   async getEvent(id) {
-    return ok(await sb.from('events').select('*, attendance(user_id, status, note), event_songs(position, song:songs(id, title, number, song_key))').eq('id', id).maybeSingle())
+    const ev = ok(await sb.from('events').select('*, attendance(user_id, status, note), event_songs(position, song:songs(id, title, number, song_key))').eq('id', id).maybeSingle())
+    return ev && (await withSummary([ev]))[0]
   },
   async saveEvent(ev) {
     const { id, attendance, event_songs, ...row } = ev
@@ -194,4 +196,11 @@ export const api = {
     ok(await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: await uid(), p256dh: j.keys.p256dh, auth: j.keys.auth }))
   },
   removePush: async (endpoint) => ok(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)),
+}
+
+// Numerele de prezență pentru coriști (care nu mai văd răspunsurile altora)
+async function withSummary(evs) {
+  if (!evs?.length) return evs
+  const { data, error } = await sb.rpc('attendance_summary', { ids: evs.map((e) => e.id) })
+  return evs.map((e) => ({ ...e, summary: error ? null : (data || []).filter((r) => r.event_id === e.id) }))
 }
