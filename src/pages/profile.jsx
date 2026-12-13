@@ -14,8 +14,8 @@ export function Profile() {
   const [push, setPush] = useState(null)
   const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
-  const owner = useLoad(() => api.choirOwner(cid), [cid]).data
-  const rol = owner === undefined || owner === me.id ? null : ROLES[choir.role]
+  const ow = useLoad(() => api.choirOwner(cid), [cid])
+  const rol = ow.loading || ow.data === me.id ? null : ROLES[choir.role]
   useEffect(() => {
     pushActive().then(setPush)
   }, [])
