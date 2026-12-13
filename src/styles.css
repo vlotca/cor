@@ -313,3 +313,6 @@ details.more[open] summary { margin-bottom: 12px; }
 .ann-card .pre { margin: 2px 0; }
 .event .event-head { padding-right: 36px; }
 .btn.add { border-style: dashed; color: var(--pr); background: transparent; }
+.faq { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.faq h3 { margin: 6px 0 2px; font-size: 1rem; }
+.faq details.more p { margin: 0; line-height: 1.5; }

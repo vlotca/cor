@@ -12,6 +12,7 @@ import { Announcements } from './pages/announcements'
 import { Members } from './pages/members'
 import { Admin } from './pages/admin'
 import { Profile } from './pages/profile'
+import { Faq } from './pages/faq'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 
@@ -96,9 +97,10 @@ function Main() {
     case 'membri': page = <Members />; break
     case 'admin': page = <Admin />; break
     case 'profil': page = <Profile />; break
+    case 'intrebari': page = <Faq />; break
     default: page = <Home />
   }
-  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u' }[seg[0]] || 'h'
+  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', intrebari: 'u' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
 
   return (
