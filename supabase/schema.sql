@@ -104,6 +104,13 @@ create table if not exists public.push_subscriptions (
 -- Setări interne (nu se văd din aplicație): push_url și push_secret
 create table if not exists public.app_secrets (key text primary key, value text not null);
 
+-- Permisiuni de bază (proiectele noi Supabase nu le mai dau automat). Cine ce vede o decid regulile RLS de mai jos.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.events, public.attendance, public.songs, public.song_audio,
+  public.event_songs, public.announcements, public.push_subscriptions to authenticated;
+grant select, delete on public.members to authenticated;
+grant all on all tables in schema public to service_role;
+
 -- ─── Funcții de ajutor (cine ce poate) ───
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = public as $$
