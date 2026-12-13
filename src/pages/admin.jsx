@@ -10,7 +10,7 @@ export function Admin() {
   const { cid, admin, me, refresh, choir } = useSession()
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [pick, setPick] = useState('')
-  if (!admin) return <><Header title="Administrare" /><main><Empty>Doar adminul principal și dirijorii văd această pagină.</Empty></main></>
+  if (!admin) return <><Header title="Administrare" /><main><Empty>Doar administratorul și dirijorii văd această pagină.</Empty></main></>
   const [all, owner] = r.data || [[], null]
   const isOwner = owner === me.id
   const active = all.filter((m) => m.status === 'activ')
@@ -38,7 +38,7 @@ export function Admin() {
           {r.loading && !r.data ? <Loading /> : (
             <>
               <div className="card">
-                <div className="label"><Crown size={18} /> Admin principal</div>
+                <div className="label"><Crown size={18} /> Administrator</div>
                 <p className="mt0">{ownerM ? <b>{ownerM.name}{isOwner ? ' (tu)' : ''}</b> : <span className="muted">—</span>}</p>
                 <p className="muted small mt0">
                   {isOwner
@@ -103,7 +103,7 @@ export function Admin() {
                       <button className="btn sm" onClick={() => act(() => api.setMember(cid, m.user_id, 'admin', 'activ'))}>Dă-i drepturi complete</button>
                     )}
                     {isOwner && m.role === 'admin' && (
-                      <button className="icon-btn" title="Predă rolul de admin principal" aria-label={'Fă-l pe ' + m.name + ' admin principal'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} admin principal? Tu rămâi dirijor și nu mai poți numi dirijori.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
+                      <button className="icon-btn" title="Predă rolul de administrator" aria-label={'Fă-l pe ' + m.name + ' administrator'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} administrator? Tu rămâi dirijor și nu mai poți numi dirijori.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
                     )}
                     {isOwner && (
                       <button className="icon-btn" aria-label={'Scoate rolul lui ' + m.name} title="Nu mai e dirijor (rămâne corist)" onClick={() => act(async () => { if (await confirmare(`${m.name} nu mai e dirijor? Rămâne corist.`)) await api.setMember(cid, m.user_id, 'corist', 'activ') })}><UserMinus size={16} /></button>

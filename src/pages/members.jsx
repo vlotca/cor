@@ -55,7 +55,7 @@ export function Members() {
       <Header title="Membri" />
       <main>
         {leader && <Invite owner={isOwner} />}
-        {isOwner && <p className="muted small">Ești admin principal: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri. Cu 👑 predai rolul principal.</p>}
+        {isOwner && <p className="muted small">Ești administratorul aplicației: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri. Cu 👑 predai rolul de administrator.</p>}
         <Err e={r.error} />
         {admin && pending.length > 0 && (
           <>
@@ -83,15 +83,14 @@ export function Members() {
                     <div key={m.user_id} className="member">
                       <span className="grow">
                         {m.name}{m.user_id === me.id ? ' (tu)' : ''}
-                        {m.user_id === owner && <span className="badge gold"><Crown size={12} /> Principal</span>}
                       </span>
                       {canEdit(m) && isOwner ? (
                         <select value={m.role === 'dirijor' ? 'admin' : m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>
                           {roleOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
-                      ) : m.role !== 'corist' && <span className="badge">{ROLES[m.role]}</span>}
+                      ) : m.role !== 'corist' && m.user_id !== owner && <span className="badge">{ROLES[m.role]}</span>}
                       {isOwner && m.role === 'admin' && m.user_id !== me.id && (
-                        <button className="icon-btn" title="Predă rolul de admin principal" aria-label={'Fă-l pe ' + m.name + ' admin principal'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} admin principal? Tu rămâi admin secundar și nu mai poți numi admini.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
+                        <button className="icon-btn" title="Predă rolul de administrator" aria-label={'Fă-l pe ' + m.name + ' administrator'} onClick={() => act(async () => { if (await confirmare(`Îl faci pe ${m.name} administrator? Tu rămâi dirijor și nu mai poți numi dirijori.`, { da: 'Predă rolul' })) await api.transferOwner(cid, m.user_id) })}><Crown size={16} /></button>
                       )}
                       {canEdit(m) && (
                         <button className="icon-btn" aria-label={'Scoate pe ' + m.name} onClick={() => act(async () => { if (await confirmare(`Scoți pe ${m.name} din cor?`, { da: 'Scoate', pericol: true })) await api.removeMember(cid, m.user_id) })}><X size={16} /></button>

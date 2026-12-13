@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, LogOut, Users, Pencil, HelpCircle } from 'lucide-react'
 import { api } from '../api'
-import { useSession, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
+import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
@@ -14,6 +14,8 @@ export function Profile() {
   const [push, setPush] = useState(null)
   const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
+  const owner = useLoad(() => api.choirOwner(cid), [cid]).data
+  const rol = owner === undefined || owner === me.id ? null : ROLES[choir.role]
   useEffect(() => {
     pushActive().then(setPush)
   }, [])
@@ -45,7 +47,7 @@ export function Profile() {
       <main className="narrow">
         {edit ? (
           <div className="card form">
-            <div className="muted small">{me.email} · {ROLES[choir.role]} în {choir.choir_name}</div>
+            <div className="muted small">{me.email}{rol ? ' · ' + rol : ''} · {choir.choir_name}</div>
             <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
             <div className="label">Vocea</div>
             <VoicePicker value={voice} onChange={setVoice} />
@@ -57,7 +59,7 @@ export function Profile() {
             <VoiceTag v={choir.voice} />
             <div className="grow">
               <b>{choir.name}</b>
-              <div className="muted small">{VOICES[choir.voice]} · {ROLES[choir.role]} · {me.email}</div>
+              <div className="muted small">{[VOICES[choir.voice], rol, me.email].filter(Boolean).join(' · ')}</div>
             </div>
             <button className="btn sm" onClick={() => setEdit(true)}><Pencil size={16} /> Modifică</button>
           </div>
