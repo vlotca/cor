@@ -9,7 +9,7 @@ const FAQ = [
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
   ]],
   ['Roluri', [
-    ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările și pot propune cântări.'],
+    ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările.'],
     ['Cum îmi schimb numele sau vocea?', 'În „Eu” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
   ]],
   ['Program și prezență', [
@@ -21,7 +21,6 @@ const FAQ = [
     ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau o poză. Titlul se completează singur din partitură, îl poți corecta.'],
     ['Cum scanez o partitură de hârtie?', 'În formularul cântării apasă „Scanează cu camera”. Pune foaia pe o masă, cu lumină bună. Aplicația găsește colțurile, îndreaptă pagina și o face alb-negru. Poți scana mai multe pagini, apoi se salvează ca PDF.'],
     ['Cum ascult vocea mea?', 'În pagina cântării, la audio, găsești înregistrarea pentru vocea ta și cea cu toate vocile. Dirijorii urcă audio pe fiecare voce din aceeași pagină.'],
-    ['Pot propune o cântare?', 'Da. Coriștii adaugă cântarea ca propunere; apare la dirijori, care o aprobă sau nu. Până la aprobare o vezi doar tu și dirijorii.'],
   ]],
   ['Partitura și adnotări', [
     ['Cum scriu pe partitură?', 'Deschide partitura și alege creionul, markerul, textul sau guma. Mărești cu două degete.'],
