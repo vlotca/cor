@@ -1,4 +1,4 @@
--- 006: adminul principal își alege codul corului (ex. EMAMAD). 4–8 litere/cifre, unic.
+-- 006: adminul principal își alege codul corului (ex. EMSMAD). 4–8 litere/cifre, unic.
 -- Se rulează o dată în Supabase › SQL Editor. Se poate rula din nou.
 create or replace function public.set_choir_code(c uuid, code text) returns text
 language plpgsql security definer set search_path = public as $$
@@ -12,3 +12,6 @@ begin
 end $$;
 revoke execute on function public.set_choir_code(uuid, text) from public, anon;
 grant execute on function public.set_choir_code(uuid, text) to authenticated;
+
+-- Codul corului Emaus Madrid (doar dacă e un singur cor în bază)
+update choirs set join_code = 'EMSMAD' where (select count(*) from choirs) = 1;

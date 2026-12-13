@@ -22,7 +22,7 @@ export function Invite({ owner }) {
         <div className="row gap4">
         {owner && (
           <AsyncButton className="icon-btn" title="Alege codul" aria-label="Alege codul" onClick={async () => {
-            const v = prompt('Codul corului (4–8 litere/cifre), ex. EMAMAD', k)
+            const v = prompt('Codul corului (4–8 litere/cifre), ex. EMSMAD', k)
             if (v && v.trim().toUpperCase() !== k) {
               setCode(await api.setChoirCode(cid, v))
               toast('Cod schimbat')
