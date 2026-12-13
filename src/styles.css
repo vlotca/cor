@@ -337,3 +337,4 @@ details.more[open] summary { margin-bottom: 12px; }
 .cnt.poate { background: var(--amber); }
 .cnt.nu { background: var(--red); }
 .rsvp { grid-template-columns: repeat(2, 1fr); }
+.add-chip { border-style: dashed !important; color: var(--pr) !important; background: transparent; }

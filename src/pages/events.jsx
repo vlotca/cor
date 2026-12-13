@@ -73,11 +73,12 @@ export function EventCard({ ev, reload, edit }) {
           </div>
         </div>
       </a>
-      {ev.event_songs?.length > 0 && (
+      {(ev.event_songs?.length > 0 || edit) && (
         <div className="ev-songs">
-          {[...ev.event_songs].sort((a, b) => a.position - b.position).filter((x) => x.song).map((x, i) => (
+          {[...(ev.event_songs || [])].sort((a, b) => a.position - b.position).filter((x) => x.song).map((x, i) => (
             <a key={x.song.id} href={'#/cantare/' + x.song.id} className="chip"><Music size={13} /> {i + 1}. {x.song.title}</a>
           ))}
+          {edit && <a href={`#/eveniment/${ev.id}/edit`} className="chip add-chip"><Plus size={13} /> Cântări</a>}
         </div>
       )}
       <Rsvp event={ev} onChange={reload} edit={edit} />
@@ -148,8 +149,9 @@ export function EventDetail({ id }) {
               ))}
             </div>
           ) : (
-            <Empty>{leader ? 'Alege cântările din „Editează”.' : 'Încă nu s-au ales cântările.'}</Empty>
+            <Empty>{leader ? 'Nicio cântare aleasă încă.' : 'Încă nu s-au ales cântările.'}</Empty>
           )}
+          {leader && <a className="btn add" href={`#/eveniment/${id}/edit`}><Plus size={18} /> Adaugă cântări</a>}
         </div>
         <div className="col">
           <h2>Prezență</h2>
