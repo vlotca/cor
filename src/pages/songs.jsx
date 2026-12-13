@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine } from 'lucide-react'
+import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
@@ -13,11 +13,13 @@ export function Songs() {
   const { cid, leader } = useSession()
   const [q, setQ] = useState('')
   const r = useLoad(() => api.listSongs(cid), [cid])
-  const list = (r.data || []).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
+  const all = r.data || []
+  const pending = all.filter((s) => s.approved === false)
+  const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
   return (
     <>
       <Header title="Cântări">
-        {leader && <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> Nouă</a>}
+        <a className="btn sm primary" href="#/cantare-noua"><Plus size={18} /> {leader ? 'Nouă' : 'Propune'}</a>
       </Header>
       <main>
         <div className="search">
@@ -25,6 +27,20 @@ export function Songs() {
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după titlu, număr, autor…" aria-label="Caută" />
         </div>
         <Err e={r.error} />
+        {pending.length > 0 && (
+          <>
+            <h2>{leader ? `De aprobat (${pending.length})` : 'Propunerile mele'}</h2>
+            <div className="list card">
+              {pending.map((s) => (
+                <a key={s.id} href={'#/cantare/' + s.id} className="list-row">
+                  <span className="grow"><span className="title">{s.title}</span></span>
+                  <span className="badge">{leader ? 'De aprobat' : 'În așteptare'}</span>
+                </a>
+              ))}
+            </div>
+            <h2>Toate</h2>
+          </>
+        )}
         {r.loading && !r.data ? <Loading /> : list.length ? (
           <div className="list card">
             {list.map((s) => (
@@ -98,7 +114,7 @@ function Player({ path, label, mine }) {
 }
 
 export function SongDetail({ id }) {
-  const { leader, choir } = useSession()
+  const { leader, choir, me } = useSession()
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
@@ -107,21 +123,47 @@ export function SongDetail({ id }) {
   if (!s) return <><Header title="Cântare" back="/cantari" /><main><Err e={r.error || 'Cântarea nu mai există.'} /></main></>
   const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
   const audio = [...s.song_audio].sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
+  const proposal = s.approved === false
+  const canEdit = leader || (proposal && s.created_by === me.id)
+  async function approve() {
+    await api.saveSong({ id, approved: true })
+    toast('Aprobată: acum o văd toți')
+    r.reload()
+  }
+  async function reject() {
+    if (!(await confirmare(`Respingi „${s.title}”? Se șterge propunerea cu partitura.`, { da: 'Respinge', pericol: true }))) return
+    await api.removeFile(s.pdf_path)
+    await api.deleteSong(id)
+    go('/cantari')
+  }
 
   return (
     <>
       <Header title={s.title} back="/cantari">
-        {leader && <a className="btn sm" href={`#/cantare/${id}/edit`} aria-label="Editează"><Pencil size={18} /></a>}
+        {canEdit && <a className="btn sm" href={`#/cantare/${id}/edit`} aria-label="Editează"><Pencil size={18} /></a>}
       </Header>
       <main className="two-col">
         <div className="col">
+          {proposal && (
+            <div className="card warn">
+              {leader ? (
+                <>
+                  <b>Propusă de un corist.</b> Verifică titlul și partitura, apoi aprob-o ca s-o vadă tot corul.
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <AsyncButton className="btn danger-outline" onClick={reject}><X size={16} /> Respinge</AsyncButton>
+                    <AsyncButton className="btn primary grow" onClick={approve}><Check size={16} /> Aprobă</AsyncButton>
+                  </div>
+                </>
+              ) : <><b>În așteptare.</b> Un dirijor trebuie s-o aprobe ca s-o vadă tot corul. Până atunci o poți modifica sau șterge.</>}
+            </div>
+          )}
           <div className="card">
             <div className="muted small">
               {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
             </div>
             {s.tags?.length > 0 && <div className="tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
             {s.pdf_path && <a className="btn primary block" href={'#/partitura/' + id}><FileText size={18} /> Deschide partitura</a>}
-            {!s.pdf_path && leader && <a className="btn block" href={`#/cantare/${id}/edit?scan=1`}><ScanLine size={18} /> Scanează partitura</a>}
+            {!s.pdf_path && canEdit && <a className="btn block" href={`#/cantare/${id}/edit?scan=1`}><ScanLine size={18} /> Scanează partitura</a>}
           </div>
           {Object.keys(s.start_notes || {}).length > 0 && (
             <>
@@ -189,7 +231,7 @@ function NotePick({ v, value, onChange }) {
 }
 
 function SongFormInner({ id, song, reload }) {
-  const { cid } = useSession()
+  const { cid, leader } = useSession()
   const [f, setF] = useState(() => song ? { ...song, tags: (song.tags || []).join(', ') } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: '', start_notes: {} })
   const [pdf, setPdf] = useState(null)
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
@@ -226,6 +268,7 @@ function SongFormInner({ id, song, reload }) {
         id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
         song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null, start_notes: notes,
         tags: (f.tags || '').split(',').map((t) => t.trim()).filter(Boolean), pdf_path: song?.pdf_path || null,
+        ...(leader ? {} : { approved: false }), // coristul doar propune; aprobă un dirijor
       }
       let saved = await api.saveSong(row)
       if (pdf) {
@@ -240,7 +283,7 @@ function SongFormInner({ id, song, reload }) {
         await api.setAudio(saved.id, v, await api.upload(cid, saved.id, file))
         await api.removeFile(old)
       }
-      toast('Salvat')
+      toast(leader ? 'Salvat' : 'Trimis dirijorilor spre aprobare')
       go('/cantare/' + saved.id)
     } catch (e) {
       setErr(e.message)
@@ -262,8 +305,9 @@ function SongFormInner({ id, song, reload }) {
 
   return (
     <>
-      <Header title={id ? 'Editează' : 'Cântare nouă'} back />
+      <Header title={id ? 'Editează' : leader ? 'Cântare nouă' : 'Propune o cântare'} back />
       <main>
+        {!leader && !id && <p className="card info small">Cântarea ta ajunge întâi la dirijori. După ce o aprobă, o vede tot corul.</p>}
         <form className="form two-col" onSubmit={save}>
           <div className="col form">
             <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
@@ -298,6 +342,8 @@ function SongFormInner({ id, song, reload }) {
                 />
               </Suspense>
             )}
+            {leader && (
+              <>
             <div className="label">Audio pe voci (MP3, M4A…)</div>
             <div className="card form">
               {Object.entries(AUDIO_VOICES).map(([v, n]) => {
@@ -313,6 +359,8 @@ function SongFormInner({ id, song, reload }) {
                 )
               })}
             </div>
+              </>
+            )}
           </div>
           <div className="col form">
             <label>Versuri<textarea rows={18} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
