@@ -219,8 +219,9 @@ export function YouTubeSection({ song, reload, edit }) {
   )
 }
 
-export function SongDetail({ id }) {
+export function SongDetail({ id, editing = false }) {
   const { leader, choir, me } = useSession()
+  const [ed, setEd] = useState(editing)
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
@@ -246,7 +247,11 @@ export function SongDetail({ id }) {
   return (
     <>
       <Header title={s.title} back="/cantari">
-        {canEdit && <a className="btn sm" href={`#/cantare/${id}/edit`} aria-label="Editează"><Pencil size={18} /></a>}
+        {canEdit && (
+          <button className={'btn sm' + (ed ? ' primary' : '')} onClick={() => setEd(!ed)}>
+            {ed ? <><Check size={16} /> Gata</> : <><Pencil size={16} /> Editează</>}
+          </button>
+        )}
       </Header>
       <main className="two-col">
         <div className="col">
@@ -263,6 +268,12 @@ export function SongDetail({ id }) {
               ) : <><b>În așteptare.</b> Un dirijor trebuie s-o aprobe ca s-o vadă tot corul. Până atunci o poți modifica sau șterge.</>}
             </div>
           )}
+          {ed && (
+            <div className="card info small">
+              Mod editare: urci audio pe fiecare voce și pui video YouTube mai jos.
+              <a className="btn block" href={`#/cantare/${id}/edit`} style={{ marginTop: 10 }}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
+            </div>
+          )}
           <div className="card">
             <div className="muted small">
               {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
@@ -277,16 +288,16 @@ export function SongDetail({ id }) {
               <StartTones notes={s.start_notes} myVoice={choir.voice} />
             </>
           )}
-          {(leader || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice)) && (
+          {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
             <>
               <h2>Audio pe voci</h2>
-              <AudioSection song={s} reload={r.reload} edit={leader} />
+              <AudioSection song={s} reload={r.reload} edit={leader && ed} />
             </>
           )}
-          {(canEdit || ytId(s.youtube_url)) && (
+          {((canEdit && ed) || ytId(s.youtube_url)) && (
             <>
               <h2>Video YouTube</h2>
-              <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit} /></div>
+              <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>
             </>
           )}
           {hist.length > 0 && (
