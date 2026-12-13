@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil } from 'lucide-react'
 import { api } from '../api'
-import { useSession, Header, Err, toast, confirmare, AsyncButton, go } from '../ui'
+import { useSession, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
-import { ROLES } from '../config'
+import { ROLES, VOICES } from '../config'
 
 export function Profile() {
   const { me, choir, choirs, cid, pick, refresh } = useSession()
   const [name, setName] = useState(choir.name)
   const [voice, setVoice] = useState(choir.voice)
   const [push, setPush] = useState(null)
+  const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => {
     pushActive().then(setPush)
@@ -19,6 +20,7 @@ export function Profile() {
   async function save() {
     await api.updateMe(cid, { name: name.trim(), voice })
     await refresh()
+    setEdit(false)
     toast('Salvat')
   }
   async function togglePush() {
@@ -40,13 +42,25 @@ export function Profile() {
     <>
       <Header title="Eu" />
       <main className="narrow">
-        <div className="card form">
-          <div className="muted small">{me.email} · {ROLES[choir.role]} în {choir.choir_name}</div>
-          <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <div className="label">Vocea</div>
-          <VoicePicker value={voice} onChange={setVoice} />
-          <AsyncButton className="btn primary" onClick={save}>Salvează</AsyncButton>
-        </div>
+        {edit ? (
+          <div className="card form">
+            <div className="muted small">{me.email} · {ROLES[choir.role]} în {choir.choir_name}</div>
+            <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <div className="label">Vocea</div>
+            <VoicePicker value={voice} onChange={setVoice} />
+            <AsyncButton className="btn primary" onClick={save}>Salvează</AsyncButton>
+            <button className="btn link" onClick={() => { setName(choir.name); setVoice(choir.voice); setEdit(false) }}>Anulează</button>
+          </div>
+        ) : (
+          <div className="card me-card">
+            <VoiceTag v={choir.voice} />
+            <div className="grow">
+              <b>{choir.name}</b>
+              <div className="muted small">{VOICES[choir.voice]} · {ROLES[choir.role]} · {me.email}</div>
+            </div>
+            <button className="btn sm" onClick={() => setEdit(true)}><Pencil size={16} /> Modifică</button>
+          </div>
+        )}
 
         <div className="card form">
           <div className="row"><b><Bell size={18} /> Notificări</b><span className={push ? 'ok' : 'muted'}>{push ? 'Active' : 'Oprite'}</span></div>

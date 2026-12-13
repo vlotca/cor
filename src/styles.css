@@ -249,3 +249,5 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
   .score-bar .tone { min-width: 32px; padding: 3px 6px; }
   .score-bar .tone.all b { font-size: 0.8rem; }
 }
+.me-card { display: flex; align-items: center; gap: 12px; }
+.me-card .voice { width: 40px; height: 40px; font-size: 1.1rem; border-radius: 10px; }
