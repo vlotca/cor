@@ -130,7 +130,7 @@ export function Admin() {
                 ))}
               </div>
 
-              <Invite />
+              <Invite owner={isOwner} />
             </>
           )}
         </div>

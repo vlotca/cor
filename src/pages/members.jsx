@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Copy, Share2, RefreshCw, Check, X, Crown } from 'lucide-react'
+import { Copy, Share2, RefreshCw, Check, X, Crown, Pencil } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
 
-export function Invite() {
+export function Invite({ owner }) {
   const { cid, admin, choir } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
@@ -19,11 +19,22 @@ export function Invite() {
           <div className="muted small">Codul corului</div>
           <div className="code">{k}</div>
         </div>
+        <div className="row gap4">
+        {owner && (
+          <AsyncButton className="icon-btn" title="Alege codul" aria-label="Alege codul" onClick={async () => {
+            const v = prompt('Codul corului (4–8 litere/cifre), ex. EMSMAD', k)
+            if (v && v.trim().toUpperCase() !== k) {
+              setCode(await api.setChoirCode(cid, v))
+              toast('Cod schimbat')
+            }
+          }}><Pencil size={18} /></AsyncButton>
+        )}
         {admin && (
           <AsyncButton className="icon-btn" title="Cod nou" onClick={async () => {
             if (await confirmare('Generez cod nou? Cel vechi nu va mai funcționa.')) setCode(await api.newChoirCode(cid))
           }}><RefreshCw size={18} /></AsyncButton>
         )}
+        </div>
       </div>
       <p className="muted small">Trimite linkul coriștilor. După ce intră, îi accepți aici.</p>
       <div className="row gap4">
@@ -58,7 +69,7 @@ export function Members() {
     <>
       <Header title="Membri" />
       <main>
-        {leader && <Invite />}
+        {leader && <Invite owner={isOwner} />}
         {isOwner && <p className="muted small">Ești admin principal: doar tu numești sau scoți admini. Adminii acceptă membri, pun dirijori și adaugă partituri. Cu 👑 predai rolul principal.</p>}
         <Err e={r.error} />
         {admin && pending.length > 0 && (

@@ -89,6 +89,7 @@ export const api = {
   joinChoir: async (code, myName, voice) => ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice })),
   choirCode: async (c) => ok(await sb.rpc('choir_code', { c })),
   newChoirCode: async (c) => ok(await sb.rpc('new_choir_code', { c })),
+  setChoirCode: async (c, code) => ok(await sb.rpc('set_choir_code', { c, code })),
   renameChoir: async (c, name) => ok(await sb.from('choirs').update({ name }).eq('id', c)),
   async listMembers(c) {
     return ok(await sb.from('members').select('user_id, name, voice, role, status, created_at').eq('choir_id', c).order('name'))
