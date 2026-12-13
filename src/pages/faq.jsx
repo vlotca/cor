@@ -14,7 +14,7 @@ const FAQ = [
   ]],
   ['Program și prezență', [
     ['Unde văd repetițiile și programul?', 'Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare.'],
-    ['Cum confirm că vin?', 'Deschide evenimentul și alege „Vin”, „Poate” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.'],
+    ['Cum confirm că vin?', 'Deschide evenimentul și alege „Vin” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.'],
     ['Cine pune programul și anunțurile?', 'Dirijorii, de pe prima pagină: creionul din colț sau „Adaugă” sub fiecare secțiune.'],
   ]],
   ['Cântări', [

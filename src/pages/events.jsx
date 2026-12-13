@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
 import { KINDS, ATT, VOICES, PRESETS } from '../config'
 
-// Butoanele Vin / Poate / Nu vin
+// Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
 // După ce ai răspuns, butoanele dispar; rămâne o etichetă mică sus în colț (lângă creion) ca să schimbi.
 export function Rsvp({ event, onChange, edit }) {
   const { me } = useSession()
@@ -31,7 +31,7 @@ export function Rsvp({ event, onChange, edit }) {
     )
   return (
     <div className="rsvp" role="group" aria-label="Vii?">
-      {Object.entries(ATT).map(([k, label]) => (
+      {['da', 'nu'].map((k) => [k, ATT[k]]).map(([k, label]) => (
         <button key={k} className={'r-' + k + (cur === k ? ' on' : '')} onClick={() => set(k)} aria-pressed={cur === k}>
           {label}
         </button>
@@ -45,7 +45,7 @@ function Counts({ da, poate, nu, total }) {
   return (
     <span className="counts">
       <span className="cnt da" title="Vin">{da}</span>
-      <span className="cnt poate" title="Poate">{poate}</span>
+      {poate > 0 && <span className="cnt poate" title="Poate">{poate}</span>}
       <span className="cnt nu" title="Nu vin">{nu}</span>
       {total != null && <span className="muted small">/ {total}</span>}
     </span>
@@ -177,7 +177,7 @@ export function EventDetail({ id }) {
               )
             })}
             {leader && <p className="muted small">Apasă pe o voce ca să vezi cine vine. Coriștii văd doar numerele.</p>}
-            {leader && openV && <p className="muted small legend"><span className="att da">vine</span> <span className="att poate">poate</span> <span className="att nu">nu vine</span> <span className="att none">fără răspuns</span></p>}
+            {leader && openV && <p className="muted small legend"><span className="att da">vine</span> <span className="att nu">nu vine</span> <span className="att none">fără răspuns</span></p>}
           </div>
         </div>
       </main>
