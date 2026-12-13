@@ -189,12 +189,19 @@ export function Score({ id }) {
   useEffect(() => {
     const path = song.data?.pdf_path
     if (!path) return
-    let doc
+    let task, dead = false
     api.fileUrl(path)
-      .then((url) => pdfjs.getDocument({ url }).promise)
-      .then((d) => setPdf((doc = d)))
-      .catch((e) => setErr('Nu pot deschide partitura: ' + e.message))
-    return () => doc?.destroy()
+      .then((url) => {
+        if (dead) return
+        task = pdfjs.getDocument({ url })
+        return task.promise.then(setPdf)
+      })
+      .catch((e) => dead || setErr('Nu pot deschide partitura: ' + e.message))
+    // în pdf.js 6 se închide prin loadingTask (documentul nu mai are destroy) — altfel React cădea la ieșire
+    return () => {
+      dead = true
+      task?.destroy?.().catch?.(() => {})
+    }
   }, [song.data?.pdf_path])
 
   useEffect(() => {
