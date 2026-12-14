@@ -6,6 +6,23 @@ import { EventCard } from './events'
 import { AnnouncementForm } from './announcements'
 import { VOICES } from '../config'
 
+// Verset de laudă (Cornilescu), altul în fiecare zi.
+const VERSETE = [
+  ['Tot ce are suflare să laude pe Domnul! Lăudați pe Domnul!', 'Psalmul 150:6'],
+  ['Strigați de bucurie către Domnul, toți locuitorii pământului! Slujiți Domnului cu bucurie, veniți cu cântări de veselie înaintea Lui!', 'Psalmul 100:1-2'],
+  ['Binecuvântează, suflete, pe Domnul, și tot ce este în mine să binecuvânteze Numele Lui cel sfânt!', 'Psalmul 103:1'],
+  ['Voi binecuvânta pe Domnul în orice vreme; lauda Lui va fi totdeauna în gura mea.', 'Psalmul 34:1'],
+  ['Cântați Domnului o cântare nouă! Cântați Domnului, toți locuitorii pământului!', 'Psalmul 96:1'],
+  ['Veniți să cântăm cu veselie Domnului și să strigăm de bucurie către Stânca mântuirii noastre.', 'Psalmul 95:1'],
+  ['Aceasta este ziua pe care a făcut-o Domnul: haideți să ne bucurăm și să ne veselim în ea!', 'Psalmul 118:24'],
+  ['Voi cânta Domnului câtă vreme voi trăi, voi lăuda pe Dumnezeul meu câtă vreme voi fi.', 'Psalmul 104:33'],
+  ['Lăudați pe Domnul! Căci este frumos să lăudăm pe Dumnezeul nostru, căci este plăcut și se cuvine să-L lăudăm.', 'Psalmul 147:1'],
+]
+const versetulZilei = () => {
+  const d = new Date()
+  return VERSETE[Math.floor((d - d.getTimezoneOffset() * 60000) / 86400000) % VERSETE.length]
+}
+
 // Prima pagină: sus anunțurile, jos programul (cu cântări).
 // Dirijorii: creion mic în dreapta sus pe fiecare (modifică), „Adaugă” sub fiecare secțiune.
 export function Home() {
@@ -22,6 +39,7 @@ export function Home() {
       <Header title={choir.choir_name} />
       <main className="home">
         <p className="muted mt0">Bună, {choir.name.split(' ')[0]}! · {VOICES[choir.voice]}</p>
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset">„{t}” <span className="muted small">{ref}</span></blockquote> })()}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
             <section>
