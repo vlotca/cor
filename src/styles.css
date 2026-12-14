@@ -339,3 +339,6 @@ details.more[open] summary { margin-bottom: 12px; }
 .rsvp { grid-template-columns: repeat(2, 1fr); }
 .add-chip { border-style: dashed !important; color: var(--pr) !important; background: transparent; }
 .song-pick { max-height: 50vh; overflow-y: auto; }
+
+.verset { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--gold); font-style: italic; line-height: 1.5; }
+.verset span { font-style: normal; white-space: nowrap; }
