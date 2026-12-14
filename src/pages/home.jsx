@@ -6,7 +6,7 @@ import { EventCard } from './events'
 import { AnnouncementForm } from './announcements'
 import { VOICES } from '../config'
 
-// Verset de laudă (Cornilescu), altul în fiecare zi.
+// Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
 const VERSETE = [
   ['Tot ce are suflare să laude pe Domnul! Lăudați pe Domnul!', 'Psalmul 150:6'],
   ['Strigați de bucurie către Domnul, toți locuitorii pământului! Slujiți Domnului cu bucurie, veniți cu cântări de veselie înaintea Lui!', 'Psalmul 100:1-2'],
@@ -20,7 +20,8 @@ const VERSETE = [
 ]
 const versetulZilei = () => {
   const d = new Date()
-  return VERSETE[Math.floor((d - d.getTimezoneOffset() * 60000) / 86400000) % VERSETE.length]
+  const zi = Math.floor((d - d.getTimezoneOffset() * 60000) / 86400000) // 4 ian. 1970 = zi 3, duminică
+  return VERSETE[Math.floor((zi - 3) / 7) % VERSETE.length]
 }
 
 // Prima pagină: sus anunțurile, jos programul (cu cântări).
