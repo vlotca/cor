@@ -1,3 +1,4 @@
+import { locale } from '../lib/i18n'
 import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
 import { api } from '../api'
@@ -66,8 +67,8 @@ export function EventCard({ ev, reload, edit }) {
       {edit && <a className="edit-corner" href={`#/eveniment/${ev.id}/edit`} aria-label="Editează programul"><Pencil size={16} /></a>}
       <a href={'#/eveniment/' + ev.id} className="event-head">
         <div className="date-box">
-          <b>{new Date(ev.starts_at).toLocaleDateString('ro-RO', { day: 'numeric', timeZone: 'Europe/Madrid' })}</b>
-          <span>{new Date(ev.starts_at).toLocaleDateString('ro-RO', { month: 'short', timeZone: 'Europe/Madrid' })}</span>
+          <b>{new Date(ev.starts_at).toLocaleDateString(locale(), { day: 'numeric', timeZone: 'Europe/Madrid' })}</b>
+          <span>{new Date(ev.starts_at).toLocaleDateString(locale(), { month: 'short', timeZone: 'Europe/Madrid' })}</span>
         </div>
         <div className="grow">
           <div className="kind">{KINDS[ev.kind]}</div>

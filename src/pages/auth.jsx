@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import { Err } from '../ui'
 import { APP_NAME } from '../config'
+import { LANGS, getLang, setLang } from '../lib/i18n'
 
 export function Login() {
   const [mode, setMode] = useState('in') // in | up | reset
@@ -65,6 +66,9 @@ export function Login() {
         {mode === 'in' && <button type="button" className="btn link" onClick={() => setMode('reset')}>Am uitat parola</button>}
         {mode === 'reset' && <button type="button" className="btn link" onClick={() => setMode('in')}>Înapoi</button>}
       </form>
+      <div className="row gap4" style={{ justifyContent: 'center' }}>
+        {LANGS.map(([k, l]) => <button key={k} className={'btn link' + (getLang() === k ? ' on' : '')} onClick={() => getLang() !== k && setLang(k)}>{l}</button>)}
+      </div>
     </main>
   )
 }
