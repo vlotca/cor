@@ -403,7 +403,7 @@ body { background: radial-gradient(1200px 400px at 50% -200px, color-mix(in srgb
 .card { border-color: transparent; box-shadow: var(--sh); }
 .card.warn, .card.info, .ann-card, .card.cereri { box-shadow: var(--sh); }
 .list.card .list-row { transition: background 0.15s; }
-header.top { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent); }
+header.top { background: var(--card); }
 header.top h1 { font-weight: 700; letter-spacing: -0.01em; }
 .nav { background: var(--card); }
 .nav a { transition: color 0.15s; }
