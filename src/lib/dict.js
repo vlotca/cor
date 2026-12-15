@@ -85,6 +85,7 @@ export const DICT = [
   ['nu vine', 'not coming', 'no viene'],
   ['fără răspuns', 'no answer', 'sin respuesta'],
   ['Nu a răspuns', 'No answer', 'Sin respuesta'],
+  ['Ai răspuns: {}. Schimbă', 'Your answer: {}. Change', 'Tu respuesta: {}. Cambiar'],
   ['Ai răspuns:', 'Your answer:', 'Tu respuesta:'],
   ['. Schimbă', '. Change', '. Cambiar'],
   ['Vii?', 'Coming?', '¿Vienes?'],

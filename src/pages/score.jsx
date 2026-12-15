@@ -367,7 +367,7 @@ export function Score({ id }) {
   const pages = two ? [page, page + 1].filter((p) => p <= total) : [page]
   const draw = annotate ? { tool, color, add, remove } : null
   const visible = show || annotate ? anns : []
-  const scopes = [['eu', 'Doar eu'], ['voce', 'Vocea mea (' + VOICES[choir.voice] + ')'], ...(leader ? [['toti', 'Tot corul']] : [])]
+  const scopes = [['eu', 'Doar eu'], ...(choir.voice ? [['voce', 'Vocea mea (' + VOICES[choir.voice] + ')']] : []), ...(leader ? [['toti', 'Tot corul']] : [])]
 
   return (
     <div className={'score' + (annotate ? ' annotating' : '')}>

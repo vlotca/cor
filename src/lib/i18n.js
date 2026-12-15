@@ -51,6 +51,8 @@ function walk(root) {
     return
   }
   if (root.nodeType !== 1) return
+  // Textul scris de oameni (anunțuri, note, chat, versuri, coduri) rămâne cum e
+  if (root.classList.contains('pre') || root.classList.contains('lyrics') || root.classList.contains('code')) return
   if (root.isContentEditable || root.tagName === 'TEXTAREA' || root.tagName === 'SCRIPT' || root.tagName === 'STYLE') return
   for (const a of ATTRS) {
     const v = root.getAttribute(a)
@@ -70,9 +72,9 @@ export function startI18n() {
   walk(document.body)
   new MutationObserver((ms) => {
     for (const m of ms) {
-      if (m.type === 'characterData') walk(m.target)
-      else if (m.type === 'attributes') walk(m.target.attributes[m.attributeName] ? m.target : m.target)
-      else m.addedNodes.forEach(walk)
+      if (m.type === 'characterData') { if (!m.target.parentElement?.closest('.pre, .lyrics, .code')) walk(m.target) }
+      else if (m.type === 'attributes') walk(m.target)
+      else m.addedNodes.forEach((n) => { if (!(n.parentElement || m.target).closest?.('.pre, .lyrics, .code')) walk(n) })
     }
   }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS })
 }
