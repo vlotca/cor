@@ -4,14 +4,14 @@ Aplicație web (PWA) pentru cor: program de repetiții cu confirmare de prezenț
 bibliotecă de cântări (versuri, partitură PDF pe tot ecranul, ton de start, audio pe voci S/A/T/B)
 și anunțuri cu notificări push. Merge pe telefon, tabletă (mod partitură pe pupitru) și PC (panou dirijor).
 
-**Aplicația:** https://cor.pages.dev/ (Cloudflare Pages; vechea adresă https://vlotca.github.io/cor/ rămâne activă în tranziție) (pe telefon: meniul browserului › „Adaugă pe ecranul principal”)
+**Aplicația:** https://cor-azs.pages.dev/ (Cloudflare Pages; vechea adresă https://cor-8m9.pages.dev/ rămâne activă în tranziție) (pe telefon: meniul browserului › „Adaugă pe ecranul principal”)
 
 ## Punere în funcțiune (o singură dată)
 
 ### 1. Baza de date (Supabase)
 1. Creează un proiect nou pe https://supabase.com (regiunea EU).
 2. SQL Editor › New query › lipește tot `supabase/schema.sql` › Run.
-3. Authentication › URL Configuration › Site URL = `https://cor.pages.dev/` (adresa exactă din Cloudflare); în Redirect URLs adaugă și `https://vlotca.github.io/cor/**`.
+3. Authentication › URL Configuration › Site URL = `https://cor-azs.pages.dev/` (adresa exactă din Cloudflare); în Redirect URLs adaugă și `https://cor-8m9.pages.dev/**`.
 4. Project Settings › API: copiază Project URL și cheia `publishable` (anon) în `.env.production`:
    ```
    VITE_SUPABASE_URL=https://xxxx.supabase.co
