@@ -13,9 +13,14 @@ self.addEventListener('activate', (e) =>
   )
 )
 const guardar = (req, res) => {
-  if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)) }
+  if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy).then(() => limpiar(c))) }
   return res
 }
+// Los archivos viejos de versiones anteriores se borran: como mucho 40 en caché (los más antiguos salen primero)
+const limpiar = (c) => c.keys().then((ks) => {
+  const assets = ks.filter((k) => k.url.includes('/assets/'))
+  return Promise.all(assets.slice(0, Math.max(0, assets.length - 40)).map((k) => c.delete(k)))
+})
 self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)

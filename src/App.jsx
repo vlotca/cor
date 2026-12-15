@@ -8,17 +8,17 @@ import { MfaChallenge } from './pages/mfa'
 import { Home } from './pages/home'
 import { Events, EventDetail, EventForm } from './pages/events'
 import { Songs, SongDetail, SongForm } from './pages/songs'
-import { Announcements } from './pages/announcements'
-import { Members } from './pages/members'
-import { Admin } from './pages/admin'
-import { Profile } from './pages/profile'
-import { Faq } from './pages/faq'
-import { Choirs } from './pages/choirs'
-import { Chat } from './pages/chat'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 
 // Partitura (pdf.js) e mare: se descarcă doar când o deschizi
+const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
+const Profile = lazy(() => import('./pages/profile').then((m) => ({ default: m.Profile })))
+const Faq = lazy(() => import('./pages/faq').then((m) => ({ default: m.Faq })))
+const Choirs = lazy(() => import('./pages/choirs').then((m) => ({ default: m.Choirs })))
+const Chat = lazy(() => import('./pages/chat').then((m) => ({ default: m.Chat })))
+const Members = lazy(() => import('./pages/members').then((m) => ({ default: m.Members })))
+const Announcements = lazy(() => import('./pages/announcements').then((m) => ({ default: m.Announcements })))
 const Score = lazy(() => import('./pages/score').then((m) => ({ default: m.Score })))
 
 export default function App() {

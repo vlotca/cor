@@ -49,9 +49,9 @@ export function useLoad(fn, deps = [], every = 0) {
   return { ...state, reload }
 }
 
-export function Header({ title, back, children }) {
+export function Header({ title, back, children, center }) {
   return (
-    <header className="top">
+    <header className={"top" + (center ? " center" : "")}>
       {back && (
         <button className="back" onClick={() => (history.length > 1 ? history.back() : go(back === true ? '/' : back))} aria-label="Înapoi">
           <ChevronLeft size={26} aria-hidden="true" />
