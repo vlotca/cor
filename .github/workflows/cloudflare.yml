@@ -24,6 +24,6 @@ jobs:
       - if: steps.chk.outputs.ok
         run: npm ci && npm run build
       - if: steps.chk.outputs.ok
-        run: npx --yes wrangler@4 pages project create cor --production-branch=main || true
+        run: npx --yes wrangler@4 pages project create cor-azs --production-branch=main || true
       - if: steps.chk.outputs.ok
-        run: npx --yes wrangler@4 pages deploy dist --project-name=cor --branch=main --commit-dirty=true
+        run: npx --yes wrangler@4 pages deploy dist --project-name=cor-azs --branch=main --commit-dirty=true
