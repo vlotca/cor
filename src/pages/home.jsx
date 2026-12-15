@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
 import { AnnouncementForm } from './announcements'
-import { VOICES } from '../config'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
 const VERSETE = [
@@ -27,10 +26,11 @@ const versetulZilei = () => {
 // Prima pagină: sus anunțurile, jos programul (cu cântări).
 // Dirijorii: creion mic în dreapta sus pe fiecare (modifică), „Adaugă” sub fiecare secțiune.
 export function Home() {
-  const { cid, choir, leader } = useSession()
+  const { cid, choir, leader, admin } = useSession()
   const [editAnn, setEditAnn] = useState(null) // 'nou' | id anunț
-  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5)]), [cid], 60000)
-  const [events, anns] = r.data || [[], []]
+  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
+  const [events, anns, mem] = r.data || [[], [], []]
+  const cereri = mem.filter((m) => m.status !== 'activ').length
   const done = () => {
     setEditAnn(null)
     r.reload()
@@ -39,8 +39,14 @@ export function Home() {
     <>
       <Header title={choir.choir_name} />
       <main className="home">
-        <p className="muted mt0">Bună, {choir.name.split(' ')[0]}! · {VOICES[choir.voice]}</p>
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset">„{t}” <span className="muted small">{ref}</span></blockquote> })()}
+        <p className="muted mt0">Bună, {choir.name.split(' ')[0]}!</p>
+        {cereri > 0 && (
+          <a className="card row cereri" href="#/membri">
+            <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
+            <ChevronRight size={18} />
+          </a>
+        )}
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">„{t}”</span><span className="verset-ref">{ref}</span></blockquote> })()}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
             <section>

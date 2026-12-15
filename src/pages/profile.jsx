@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users, Pencil } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil, Library } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, go, VoiceTag } from '../ui'
+import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
 import { ROLES, VOICES } from '../config'
 
 export function Profile() {
-  const { me, choir, choirs, cid, pick, refresh } = useSession()
+  const { me, choir, cid, refresh, sup } = useSession()
   const [name, setName] = useState(choir.name)
   const [voice, setVoice] = useState(choir.voice)
   const [push, setPush] = useState(null)
@@ -43,9 +43,14 @@ export function Profile() {
 
   return (
     <>
-      <Header title="Eu" />
+      <Header title="Profil" />
       <main className="narrow">
-        {edit ? (
+        {!choir.member ? (
+          <div className="card">
+            <b>Administrator general</b>
+            <div className="muted small">{me.email} · nu ești membru în {choir.choir_name}</div>
+          </div>
+        ) : edit ? (
           <div className="card form">
             <div className="muted small">{me.email}{rol ? ' · ' + rol : ''} · {choir.choir_name}</div>
             <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -77,17 +82,7 @@ export function Profile() {
         <MfaSettings />
 
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
-        {choirs.length > 1 && (
-          <div className="card form">
-            <b>Corurile mele</b>
-            {choirs.map((c) => (
-              <button key={c.choir_id} className={'btn' + (c.choir_id === cid ? ' primary' : '')} onClick={() => { pick(c.choir_id); go('/') }}>
-                {c.choir_name}{c.status !== 'activ' ? ' (în așteptare)' : ''}
-              </button>
-            ))}
-          </div>
-        )}
-        <button className="btn link" onClick={() => { sessionStorage.setItem('join', ''); refresh() }}>Intră în alt cor</button>
+        <a className="btn" href="#/coruri"><Library size={18} /> {sup ? 'Toate corurile' : 'Coruri'}</a>
         <button className="btn" onClick={() => api.signOut()}><LogOut size={18} /> Ieși din cont</button>
         <AsyncButton className="btn link danger-text" onClick={delAccount}>Șterge contul</AsyncButton>
       </main>

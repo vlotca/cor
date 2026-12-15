@@ -32,10 +32,10 @@ export function Invite({ owner }) {
 }
 
 export function Members() {
-  const { cid, leader, admin, me, refresh } = useSession()
+  const { cid, leader, admin, me, refresh, sup } = useSession()
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [all, owner] = r.data || [[], null]
-  const isOwner = owner === me.id
+  const isOwner = owner === me.id || sup
   // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
   const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role === 'corist')
   const roleOptions = [['admin', 'Dirijor'], ['corist', 'Corist']]
