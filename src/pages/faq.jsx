@@ -31,6 +31,7 @@ const FAQ = [
     ['Cum primesc notificări?', 'În „Profil” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],
     ['Nu primesc notificări. Ce fac?', 'Verifică să fie „Active” în „Profil”, iar în setările telefonului să fie permise pentru browser sau pentru aplicație. Oprește-le și pornește-le din nou dacă ai schimbat telefonul.'],
     ['Cum pun tema întunecată?', 'În „Profil” › Aspect: Automat (ca telefonul), Luminos sau Întunecat.'],
+    ['Cum schimb limba?', 'În „Profil” › Limba: română, engleză sau spaniolă.'],
     ['Mi-am uitat parola.', 'Pe ecranul de intrare apasă „Am uitat parola” și primești un email pentru parolă nouă.'],
     ['Ce e verificarea în doi pași?', 'Opțională, în „Profil”: pe lângă parolă ceri un cod din aplicația de autentificare (Google Authenticator etc.).'],
   ]],

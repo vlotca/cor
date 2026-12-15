@@ -46,7 +46,7 @@ export function Home() {
             <ChevronRight size={18} />
           </a>
         )}
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">„{t}”</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
             <section>

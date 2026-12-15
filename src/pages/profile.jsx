@@ -5,6 +5,7 @@ import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, Voice
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
 import { getTheme, applyTheme } from '../lib/theme'
+import { LANGS, getLang, setLang } from '../lib/i18n'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
 import { ROLES, VOICES } from '../config'
 
@@ -82,6 +83,13 @@ export function Profile() {
             {[['auto', 'Automat'], ['light', 'Luminos'], ['dark', 'Întunecat']].map(([k, l]) => (
               <button key={k} className={theme === k ? 'on' : ''} onClick={() => { applyTheme(k); setTheme(k) }}>{l}</button>
             ))}
+          </div>
+        </div>
+
+        <div className="card form">
+          <b>Limba</b>
+          <div className="seg">
+            {LANGS.map(([k, l]) => <button key={k} className={getLang() === k ? 'on' : ''} onClick={() => getLang() !== k && setLang(k)}>{l}</button>)}
           </div>
         </div>
 

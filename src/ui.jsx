@@ -82,7 +82,8 @@ export const VoiceTag = ({ v }) => <span className={'voice v' + v} title={VOICES
 export const norm = (s) => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 // ─── Date ───
-const L = 'ro-RO'
+import { locale } from './lib/i18n'
+const L = locale()
 const TZ = { timeZone: 'Europe/Madrid' }
 export const ziua = (iso) => new Date(iso).toLocaleDateString(L, { ...TZ, weekday: 'long', day: 'numeric', month: 'long' })
 export const ora = (iso) => new Date(iso).toLocaleTimeString(L, { ...TZ, hour: '2-digit', minute: '2-digit' })
