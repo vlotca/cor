@@ -7,7 +7,12 @@ import { KINDS, ATT, VOICES, PRESETS } from '../config'
 
 // Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
 // După ce ai răspuns, butoanele dispar; rămâne o etichetă mică sus în colț (lângă creion) ca să schimbi.
-export function Rsvp({ event, onChange, edit }) {
+// Administratorul general, când nu e membru în cor, nu confirmă prezența
+export function Rsvp(props) {
+  const { choir } = useSession()
+  return choir.member === false ? null : <RsvpInner {...props} />
+}
+function RsvpInner({ event, onChange, edit }) {
   const { me } = useSession()
   const mine = event.attendance?.find((a) => a.user_id === me.id)?.status
   const [cur, setCur] = useState(mine)
