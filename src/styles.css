@@ -424,3 +424,4 @@ h2 svg { color: var(--pr); }
 .voice { box-shadow: inset 0 -2px 0 #0002; }
 .empty { background: color-mix(in srgb, var(--card) 50%, transparent); }
 @media (prefers-reduced-motion: reduce) { .page { animation: none; } .btn, .nav a svg { transition: none; } }
+header.top.center h1 { text-align: center; }

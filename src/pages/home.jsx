@@ -37,7 +37,7 @@ export function Home() {
   }
   return (
     <>
-      <Header title={choir.choir_name} />
+      <Header title={choir.choir_name} center />
       <main className="home">
         <p className="muted mt0">Bună, {choir.name.split(' ')[0]}!</p>
         {cereri > 0 && (
