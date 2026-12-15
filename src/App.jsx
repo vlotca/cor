@@ -13,6 +13,7 @@ import { Members } from './pages/members'
 import { Admin } from './pages/admin'
 import { Profile } from './pages/profile'
 import { Faq } from './pages/faq'
+import { Choirs } from './pages/choirs'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 
@@ -82,6 +83,7 @@ function Main() {
     cid: choir.choir_id,
     leader: choir.role === 'admin' || choir.role === 'dirijor',
     admin: choir.role === 'admin',
+    sup: !!me.super,
   }
 
   let page
@@ -98,9 +100,10 @@ function Main() {
     case 'admin': page = <Admin />; break
     case 'profil': page = <Profile />; break
     case 'intrebari': page = <Faq />; break
+    case 'coruri': page = <Choirs />; break
     default: page = <Home />
   }
-  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', intrebari: 'q' }[seg[0]] || 'h'
+  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', coruri: 'u', intrebari: 'q' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
 
   return (
@@ -124,7 +127,7 @@ function Nav({ tab, choir, admin }) {
     ['m', '#/membri', Users, 'Membri'],
     admin && ['x', '#/admin', ShieldCheck, 'Admin'],
     ['q', '#/intrebari', HelpCircle, 'Q&A'],
-    ['u', '#/profil', User, 'Eu'],
+    ['u', '#/profil', User, 'Profil'],
   ].filter(Boolean)
   return (
     <nav className="nav">

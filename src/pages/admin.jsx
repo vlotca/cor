@@ -7,12 +7,12 @@ import { Invite } from './members'
 // Administrare. Adminul principal numește/scoate dirijori (= admini secundari, rolul „admin” în bază).
 // Dirijorii văd un panou limitat: cereri, invitație, scurtături și lista dirijorilor.
 export function Admin() {
-  const { cid, admin, me, refresh, choir } = useSession()
+  const { cid, admin, me, refresh, choir, sup } = useSession()
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [pick, setPick] = useState('')
   if (!admin) return <><Header title="Administrare" /><main><Empty>Doar administratorul și dirijorii văd această pagină.</Empty></main></>
   const [all, owner] = r.data || [[], null]
-  const isOwner = owner === me.id
+  const isOwner = owner === me.id || sup
   const active = all.filter((m) => m.status === 'activ')
   const pending = all.filter((m) => m.status !== 'activ')
   const ownerM = active.find((m) => m.user_id === owner)
@@ -35,6 +35,7 @@ export function Admin() {
       <main className="two-col">
         <div className="col">
           <Err e={r.error} />
+          {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
           {r.loading && !r.data ? <Loading /> : (
             <>
               <div className="card">

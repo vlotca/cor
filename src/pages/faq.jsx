@@ -4,13 +4,13 @@ import { Header } from '../ui'
 const FAQ = [
   ['Început', [
     ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. EMAUS-MAD) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
-    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Eu” › „Membrii corului” › „Arată codul”, de unde îl poți trimite și ca link.'],
-    ['Pot fi în mai multe coruri?', 'Da. Din „Eu” › „Intră în alt cor”. Când ai mai multe, alegi corul la „Corurile mele”.'],
+    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Arată codul”, de unde îl poți trimite și ca link.'],
+    ['Pot fi în mai multe coruri?', 'Da. Din „Profil” › „Coruri”: vezi toate corurile, ceri să intri cu codul și treci de la unul la altul.'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
   ]],
   ['Roluri', [
     ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările.'],
-    ['Cum îmi schimb numele sau vocea?', 'În „Eu” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
+    ['Cum îmi schimb numele sau vocea?', 'În „Profil” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
   ]],
   ['Program și prezență', [
     ['Unde văd repetițiile și programul?', 'Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare.'],
@@ -28,10 +28,10 @@ const FAQ = [
     ['Merge pe tabletă?', 'Da. Pe tabletă partitura se vede pe tot ecranul, bună pentru repetiție. Pe calculator dirijorul are un panou mai larg.'],
   ]],
   ['Notificări și cont', [
-    ['Cum primesc notificări?', 'În „Eu” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],
-    ['Nu primesc notificări. Ce fac?', 'Verifică să fie „Active” în „Eu”, iar în setările telefonului să fie permise pentru browser sau pentru aplicație. Oprește-le și pornește-le din nou dacă ai schimbat telefonul.'],
+    ['Cum primesc notificări?', 'În „Profil” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],
+    ['Nu primesc notificări. Ce fac?', 'Verifică să fie „Active” în „Profil”, iar în setările telefonului să fie permise pentru browser sau pentru aplicație. Oprește-le și pornește-le din nou dacă ai schimbat telefonul.'],
     ['Mi-am uitat parola.', 'Pe ecranul de intrare apasă „Am uitat parola” și primești un email pentru parolă nouă.'],
-    ['Ce e verificarea în doi pași?', 'Opțională, în „Eu”: pe lângă parolă ceri un cod din aplicația de autentificare (Google Authenticator etc.). Recomandat pentru dirijori.'],
+    ['Ce e verificarea în doi pași?', 'Opțională, în „Profil”: pe lângă parolă ceri un cod din aplicația de autentificare (Google Authenticator etc.). Recomandat pentru dirijori.'],
   ]],
 ]
 

@@ -35,8 +35,9 @@ export const api = {
     if (!user) return null
     const aal = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
     if (aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return { needsMfa: true }
-    const choirs = ok(await sb.rpc('my_choirs'))
-    return { id: user.id, email: user.email, choirs }
+    const choirs = ok(await sb.rpc('my_choirs')).map((c) => ({ member: true, ...c }))
+    const sup = await sb.rpc('is_super') // înainte de migrarea 012 nu există: false
+    return { id: user.id, email: user.email, choirs, super: sup.data === true }
   },
   async signUp({ email, password }) {
     const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } })
@@ -85,7 +86,11 @@ export const api = {
   },
 
   // ─── Cor și membri ───
-  createChoir: async (name, myName, voice) => ok(await sb.rpc('create_choir', { cname: name, my_name: myName, my_voice: voice })),
+  createChoir: async (name, code) => ok(await sb.rpc('create_choir', { cname: name, code })),
+  listChoirs: async () => ok(await sb.rpc('list_choirs')),
+  adminChoirs: async () => ok(await sb.rpc('admin_choirs')),
+  updateChoir: async (c, name, code) => ok(await sb.rpc('update_choir', { c, cname: name, code })),
+  superMembership: async (c, join, myName, voice) => ok(await sb.rpc('super_membership', { c, join_it: join, my_name: myName, my_voice: voice })),
   joinChoir: async (code, myName, voice) => ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice })),
   choirCode: async (c) => ok(await sb.rpc('choir_code', { c })),
   newChoirCode: async (c) => ok(await sb.rpc('new_choir_code', { c })),
