@@ -437,6 +437,14 @@ export const DICT = [
   ['Biblioteca e goală. Adaugă cântări din „Cântări”.', 'The library is empty. Add songs from “Songs”.', 'La biblioteca está vacía. Añade cantos desde «Cantos».'],
   ['Șterge evenimentul', 'Delete event', 'Borrar evento'],
 
+  // Chat
+  ['Chat', 'Chat', 'Chat'],
+  ['Niciun mesaj încă. Scrie primul!', 'No messages yet. Write the first one!', 'Aún no hay mensajes. ¡Escribe el primero!'],
+  ['Scrie un mesaj…', 'Write a message…', 'Escribe un mensaje…'],
+  ['Ștergi mesajul?', 'Delete the message?', '¿Borrar el mensaje?'],
+  ['Șterge mesajul', 'Delete message', 'Borrar mensaje'],
+  ['Chatul nu e activat încă (lipsește migrarea 013_chat.sql).', 'Chat is not enabled yet (migration 013_chat.sql missing).', 'El chat aún no está activado (falta la migración 013_chat.sql).'],
+
   // Anunțuri
   ['Anunț modificat', 'Announcement updated', 'Anuncio modificado'],
   ['Anunț trimis la tot corul', 'Announcement sent to the whole choir', 'Anuncio enviado a todo el coro'],
@@ -491,6 +499,8 @@ export const DICT = [
   ['În „Profil” › Aspect: Automat (ca telefonul), Luminos sau Întunecat.', 'In “Profile” › Appearance: Automatic (like the phone), Light or Dark.', 'En «Perfil» › Apariencia: Automático (como el teléfono), Claro u Oscuro.'],
   ['Cum schimb limba?', 'How do I change the language?', '¿Cómo cambio el idioma?'],
   ['În „Profil” › Limba: română, engleză sau spaniolă.', 'In “Profile” › Language: Romanian, English or Spanish.', 'En «Perfil» › Idioma: rumano, inglés o español.'],
+  ['Cum folosesc chatul?', 'How do I use the chat?', '¿Cómo uso el chat?'],
+  ['Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active.', 'From the “Chat” menu: “Whole choir” is for everyone, and your voice channel only for those in your voice. You get a notification for new messages if notifications are on.', 'Desde el menú «Chat»: «Todo el coro» es para todos y el canal de tu voz solo para los de tu voz. Recibes una notificación con cada mensaje nuevo si tienes las notificaciones activas.'],
   ['Mi-am uitat parola.', 'I forgot my password.', 'He olvidado la contraseña.'],
   ['Pe ecranul de intrare apasă „Am uitat parola” și primești un email pentru parolă nouă.', 'On the sign-in screen tap “Forgot password” and you get an email for a new password.', 'En la pantalla de entrada pulsa «He olvidado la contraseña» y recibirás un email para una contraseña nueva.'],
   ['Ce e verificarea în doi pași?', 'What is 2-step verification?', '¿Qué es la verificación en dos pasos?'],

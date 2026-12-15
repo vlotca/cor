@@ -203,6 +203,21 @@ export const api = {
   updateAnnouncement: async (id, title, body) => ok(await sb.from('announcements').update({ title, body }).eq('id', id)),
   deleteAnnouncement: async (id) => ok(await sb.from('announcements').delete().eq('id', id)),
 
+  // ─── Chat ───
+  async listMessages(c, channel) {
+    const rows = ok(await sb.from('messages').select('*').eq('choir_id', c).eq('channel', channel).order('created_at', { ascending: false }).limit(100))
+    return rows.reverse()
+  },
+  sendMessage: async (c, channel, body) => ok(await sb.from('messages').insert({ choir_id: c, channel, body })),
+  deleteMessage: async (id) => ok(await sb.from('messages').delete().eq('id', id)),
+  onMessages(c, cb) {
+    const ch = sb.channel('chat-' + c)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, (p) => cb(p))
+      .subscribe()
+    return () => sb.removeChannel(ch)
+  },
+  myId: uid,
+
   // ─── Notificări push ───
   async savePush(sub) {
     const j = sub.toJSON()

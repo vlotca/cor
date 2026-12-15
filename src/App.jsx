@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
-import { House, Music, User, Users, ShieldCheck, HelpCircle } from 'lucide-react'
+import { House, Music, User, Users, ShieldCheck, HelpCircle, MessageCircle } from 'lucide-react'
 import { api, configured } from './api'
 import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
 import { Login, NewPassword } from './pages/auth'
@@ -14,6 +14,7 @@ import { Admin } from './pages/admin'
 import { Profile } from './pages/profile'
 import { Faq } from './pages/faq'
 import { Choirs } from './pages/choirs'
+import { Chat } from './pages/chat'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 
@@ -101,14 +102,16 @@ function Main() {
     case 'profil': page = <Profile />; break
     case 'intrebari': page = <Faq />; break
     case 'coruri': page = <Choirs />; break
+    case 'chat': page = <Chat channel={seg[1]} />; break
     default: page = <Home />
   }
-  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', coruri: 'u', intrebari: 'q' }[seg[0]] || 'h'
+  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', coruri: 'u', intrebari: 'q', chat: 't' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
+  const chat = seg[0] === 'chat'
 
   return (
     <SessionCtx.Provider value={ctx}>
-      <div className={'shell' + (full ? ' full' : '')}>
+      <div className={'shell' + (full ? ' full' : '') + (chat ? ' chat-shell' : '')}>
         {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} />}
         <div className="page" key={path}>
           <Suspense fallback={<Loading />}>{page}</Suspense>
@@ -124,6 +127,7 @@ function Nav({ tab, choir, admin }) {
   const items = [
     ['h', '#/', House, 'Acasă'],
     ['c', '#/cantari', Music, 'Cântări'],
+    ['t', '#/chat', MessageCircle, 'Chat'],
     ['m', '#/membri', Users, 'Membri'],
     admin && ['x', '#/admin', ShieldCheck, 'Admin'],
     ['q', '#/intrebari', HelpCircle, 'Q&A'],
