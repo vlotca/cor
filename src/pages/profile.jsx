@@ -4,6 +4,7 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
+import { getTheme, applyTheme } from '../lib/theme'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
 import { ROLES, VOICES } from '../config'
 
@@ -36,10 +37,7 @@ export function Profile() {
       setErr(e.message)
     }
   }
-  async function delAccount() {
-    if (!(await confirmare('Ștergi contul definitiv? Se pierd confirmările tale.', { da: 'Șterge contul', pericol: true }))) return
-    await api.deleteAccount()
-  }
+  const [theme, setTheme] = useState(getTheme())
 
   return (
     <>
@@ -78,13 +76,22 @@ export function Profile() {
           <button className="btn" onClick={togglePush}>{push ? 'Oprește notificările' : 'Activează notificările'}</button>
         </div>
 
+        <div className="card form">
+          <b>Aspect</b>
+          <div className="seg">
+            {[['auto', 'Automat'], ['light', 'Luminos'], ['dark', 'Întunecat']].map(([k, l]) => (
+              <button key={k} className={theme === k ? 'on' : ''} onClick={() => { applyTheme(k); setTheme(k) }}>{l}</button>
+            ))}
+          </div>
+        </div>
+
         <ChangePassword />
         <MfaSettings />
 
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         <a className="btn" href="#/coruri"><Library size={18} /> {sup ? 'Toate corurile' : 'Coruri'}</a>
         <button className="btn" onClick={() => api.signOut()}><LogOut size={18} /> Ieși din cont</button>
-        <AsyncButton className="btn link danger-text" onClick={delAccount}>Șterge contul</AsyncButton>
+        <DeleteAccount />
       </main>
     </>
   )
@@ -104,6 +111,25 @@ function ChangePassword() {
         setOpen(false)
         setP('')
       }}>Salvează parola</AsyncButton>
+    </div>
+  )
+}
+
+function DeleteAccount() {
+  const [open, setOpen] = useState(false)
+  const [p, setP] = useState('')
+  if (!open) return <button className="btn link danger-text" onClick={() => setOpen(true)}>Șterge contul</button>
+  return (
+    <div className="card form">
+      <b>Ștergi contul definitiv?</b>
+      <p className="muted small mt0">Se pierd confirmările tale. Scrie parola ca să confirmi.</p>
+      <label>Parola<input type="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
+      <AsyncButton className="btn danger" onClick={async () => {
+        await api.checkPassword(p)
+        if (!(await confirmare('Ultima confirmare: ștergi contul?', { da: 'Șterge contul', pericol: true }))) return
+        await api.deleteAccount()
+      }}>Șterge contul</AsyncButton>
+      <button className="btn link" onClick={() => { setOpen(false); setP('') }}>Anulează</button>
     </div>
   )
 }

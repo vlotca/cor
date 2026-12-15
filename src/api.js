@@ -54,6 +54,14 @@ export const api = {
   async updatePassword(password) {
     ok(await sb.auth.updateUser({ password }))
   },
+  async checkPassword(password) {
+    // Client separat, fără sesiune salvată: verifică parola fără să atingă sesiunea curentă
+    const { data } = await sb.auth.getSession()
+    const tmp = createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'verif' } })
+    const { error } = await tmp.auth.signInWithPassword({ email: data.session?.user?.email, password })
+    if (error) throw new Error('Parolă greșită')
+    await tmp.auth.signOut({ scope: 'local' }).catch(() => {})
+  },
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
     await sb.auth.signOut({ scope: 'local' })
