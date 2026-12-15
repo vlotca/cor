@@ -27,6 +27,9 @@ const FAQ = [
     ['Cine vede ce am scris?', 'Alegi pentru cine e nota: doar pentru tine, sau pentru vocea ta.'],
     ['Merge pe tabletă?', 'Da. Pe tabletă partitura se vede pe tot ecranul, bună pentru repetiție.'],
   ]],
+  ['Chat', [
+    ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active.'],
+  ]],
   ['Notificări și cont', [
     ['Cum primesc notificări?', 'În „Profil” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],
     ['Nu primesc notificări. Ce fac?', 'Verifică să fie „Active” în „Profil”, iar în setările telefonului să fie permise pentru browser sau pentru aplicație. Oprește-le și pornește-le din nou dacă ai schimbat telefonul.'],
