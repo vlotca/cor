@@ -99,7 +99,11 @@ export const api = {
   adminChoirs: async () => ok(await sb.rpc('admin_choirs')),
   updateChoir: async (c, name, code) => ok(await sb.rpc('update_choir', { c, cname: name, code })),
   superMembership: async (c, join, myName, voice) => ok(await sb.rpc('super_membership', { c, join_it: join, my_name: myName, my_voice: voice })),
-  joinChoir: async (code, myName, voice) => ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice })),
+  async joinChoir(code, myName, voice) {
+    const id = ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice }))
+    if (!id) throw new Error('Cod greșit. Cere-l din nou dirijorului.')
+    return id
+  },
   choirCode: async (c) => ok(await sb.rpc('choir_code', { c })),
   newChoirCode: async (c) => ok(await sb.rpc('new_choir_code', { c })),
   setChoirCode: async (c, code) => ok(await sb.rpc('set_choir_code', { c, code })),
