@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUnread } from '../lib/unread'
-import { Send, Trash2 } from 'lucide-react'
+import { Send, Trash2, Pencil, X } from 'lucide-react'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
 import { VOICES } from '../config'
@@ -14,6 +14,7 @@ export function Chat({ channel }) {
   const [msgs, setMsgs] = useState(null)
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
+  const [editing, setEditing] = useState(null)
   const [me, setMe] = useState(null)
   const end = useRef(null)
 
@@ -23,10 +24,12 @@ export function Chat({ channel }) {
   useEffect(() => {
     let alive = true
     setMsgs(null)
+    setEditing(null)
     setErr('')
     api.listMessages(cid, ch).then((m) => alive && setMsgs(m)).catch((e) => alive && setErr(/messages/.test(e.message) ? 'Chatul nu e activat încă (lipsește migrarea 013_chat.sql).' : e.message))
     const off = api.onMessages(cid, ({ eventType, new: n, old }) => {
       if (eventType === 'INSERT' && n.channel === ch) setMsgs((m) => (m && !m.some((x) => x.id === n.id) ? [...m, n] : m))
+      if (eventType === 'UPDATE' && n.channel === ch) setMsgs((m) => m && m.map((x) => (x.id === n.id ? n : x)))
       if (eventType === 'DELETE') setMsgs((m) => m && m.filter((x) => x.id !== old.id))
     })
     return () => {
@@ -43,11 +46,15 @@ export function Chat({ channel }) {
     const body = text.trim()
     if (!body) return
     setText('')
+    const ed = editing
+    setEditing(null)
     try {
-      await api.sendMessage(cid, ch, body)
+      if (ed) await api.editMessage(ed.id, body)
+      else await api.sendMessage(cid, ch, body)
       setMsgs(await api.listMessages(cid, ch))
     } catch (e) {
       setText(body)
+      setEditing(ed)
       toast(e.message, 'error')
     }
   }
@@ -79,7 +86,8 @@ export function Chat({ channel }) {
                 {!mine && <b className="small">{m.name}</b>}
                 <div className="pre">{m.body}</div>
                 <div className="msg-foot">
-                  <span className="muted small">{dataOra(m.created_at)}</span>
+                  <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
+                  {mine && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
                   {(mine || leader) && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
@@ -87,6 +95,12 @@ export function Chat({ channel }) {
           })}
           <div ref={end} />
         </div>
+        {editing && (
+          <div className="row small muted" style={{ padding: '4px 8px' }}>
+            <span><Pencil size={14} /> Editezi mesajul</span>
+            <button className="icon-btn" aria-label="Renunță" onClick={() => { setEditing(null); setText('') }}><X size={16} /></button>
+          </div>
+        )}
         <form className="chat-input" onSubmit={send}>
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
