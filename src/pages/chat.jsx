@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useUnread } from '../lib/unread'
 import { Send, Trash2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
@@ -9,6 +10,7 @@ export function Chat({ channel }) {
   const { cid, choir, leader } = useSession()
   const channels = [['cor', 'Tot corul'], ...Object.entries(VOICES).filter(([v]) => leader || v === choir.voice)]
   const ch = channels.some(([k]) => k === channel) ? channel : 'cor'
+  const unread = useUnread(cid, ch)
   const [msgs, setMsgs] = useState(null)
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
@@ -65,7 +67,7 @@ export function Chat({ channel }) {
       <main className="chat">
         {channels.length > 1 && (
           <div className="seg">
-            {channels.map(([k, l]) => <button key={k} className={ch === k ? 'on' : ''} onClick={() => go('/chat/' + k)}>{l}</button>)}
+            {channels.map(([k, l]) => <button key={k} className={ch === k ? 'on' : ''} onClick={() => go('/chat/' + k)}>{l}{unread[k] > 0 && <i className="seg-dot">{unread[k] > 99 ? '99+' : unread[k]}</i>}</button>)}
           </div>
         )}
         <Err e={err} />

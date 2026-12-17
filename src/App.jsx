@@ -10,6 +10,7 @@ import { Events, EventDetail, EventForm } from './pages/events'
 import { Songs, SongDetail, SongForm } from './pages/songs'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
+import { useUnread } from './lib/unread'
 
 // Partitura (pdf.js) e mare: se descarcă doar când o deschizi
 const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
@@ -112,7 +113,7 @@ function Main() {
   return (
     <SessionCtx.Provider value={ctx}>
       <div className={'shell' + (full ? ' full' : '') + (chat ? ' chat-shell' : '')}>
-        {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} cid={ctx.cid} />}
+        {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} cid={ctx.cid} openCh={chat ? seg[1] || 'cor' : null} />}
         <div className="page" key={path}>
           <Suspense fallback={<Loading />}>{page}</Suspense>
         </div>
@@ -123,8 +124,8 @@ function Main() {
 }
 
 // Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
-function Nav({ tab, choir, admin, cid }) {
-  const unread = useUnread(cid, tab === 't')
+function Nav({ choir, admin, cid, tab, openCh }) {
+  const unread = Object.values(useUnread(cid, openCh)).reduce((a, b) => a + b, 0)
   const items = [
     ['h', '#/', House, 'Acasă'],
     ['c', '#/cantari', Music, 'Cântări'],
@@ -151,25 +152,6 @@ function Nav({ tab, choir, admin, cid }) {
       ))}
     </nav>
   )
-}
-
-// Câte mesaje noi au apărut în chat de la ultima vizită (ținut local pe dispozitiv)
-function useUnread(cid, inChat) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    const key = 'chatSeen-' + cid
-    if (inChat || !localStorage.getItem(key)) localStorage.setItem(key, new Date().toISOString())
-    if (inChat) { setN(0); return }
-    const load = () => api.unreadCount(cid, localStorage.getItem(key)).then(setN).catch(() => {})
-    load()
-    const off = api.onNewMessage(cid, load)
-    return off
-  }, [cid, inChat])
-  useEffect(() => {
-    if (!inChat) return
-    return () => localStorage.setItem('chatSeen-' + cid, new Date().toISOString())
-  }, [cid, inChat])
-  return n
 }
 
 function NotConfigured() {
