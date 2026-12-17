@@ -213,6 +213,7 @@ export const api = {
     return rows.reverse()
   },
   sendMessage: async (c, channel, body) => ok(await sb.from('messages').insert({ choir_id: c, channel, body })),
+  editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
   deleteMessage: async (id) => ok(await sb.from('messages').delete().eq('id', id)),
   onMessages(c, cb) {
     const ch = sb.channel('chat-' + c)
