@@ -221,14 +221,12 @@ export const api = {
     return () => sb.removeChannel(ch)
   },
   myId: uid,
-  // Mesaje necitite (de la alții) după momentul `since`, pentru bulina din meniu
-  async unreadCount(c, since) {
-    const { count, error } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('choir_id', c).gt('created_at', since).neq('user_id', await uid())
-    if (error) throw error
-    return count || 0
+  // Mesaje de la alții după `since` (canal + dată), pentru bulinele de necitite
+  async unreadSince(c, since) {
+    return ok(await sb.from('messages').select('channel, created_at').eq('choir_id', c).gt('created_at', since).neq('user_id', await uid()).limit(500))
   },
   onNewMessage(c, cb) {
-    const ch = sb.channel('unread-' + c)
+    const ch = sb.channel('unread-' + c + '-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, cb)
       .subscribe()
     return () => sb.removeChannel(ch)
