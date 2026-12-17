@@ -221,6 +221,18 @@ export const api = {
     return () => sb.removeChannel(ch)
   },
   myId: uid,
+  // Mesaje necitite (de la alții) după momentul `since`, pentru bulina din meniu
+  async unreadCount(c, since) {
+    const { count, error } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('choir_id', c).gt('created_at', since).neq('user_id', await uid())
+    if (error) throw error
+    return count || 0
+  },
+  onNewMessage(c, cb) {
+    const ch = sb.channel('unread-' + c)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, cb)
+      .subscribe()
+    return () => sb.removeChannel(ch)
+  },
 
   // ─── Notificări push ───
   async savePush(sub) {
