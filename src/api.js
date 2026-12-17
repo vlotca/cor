@@ -150,6 +150,11 @@ export const api = {
   },
 
   // ─── Cântări ───
+  // Câte cântări propuse de coriști așteaptă aprobarea (0 dacă nu se poate afla)
+  async pendingSongs(c) {
+    const r = await sb.from('songs').select('id', { count: 'exact', head: true }).eq('choir_id', c).eq('approved', false)
+    return r.error ? 0 : r.count || 0
+  },
   async listSongs(c) {
     const cols = 'id, title, number, author, song_key, tags, pdf_path, song_audio(voice)'
     const r = await sb.from('songs').select(cols + ', approved, created_by').eq('choir_id', c).order('title')

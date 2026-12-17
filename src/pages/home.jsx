@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Music } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
@@ -29,8 +29,8 @@ const versetulZilei = () => {
 export function Home() {
   const { cid, choir, leader, admin } = useSession()
   const [editAnn, setEditAnn] = useState(null) // 'nou' | id anunț
-  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
-  const [events, anns, mem] = r.data || [[], [], []]
+  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5), admin ? api.listMembers(cid).catch(() => []) : [], leader ? api.pendingSongs(cid).catch(() => 0) : 0]), [cid], 60000)
+  const [events, anns, mem, propuse] = r.data || [[], [], [], 0]
   const cereri = mem.filter((m) => m.status !== 'activ').length
   const done = () => {
     setEditAnn(null)
@@ -48,6 +48,12 @@ export function Home() {
         {cereri > 0 && (
           <a className="card row cereri" href="#/membri">
             <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
+            <ChevronRight size={18} />
+          </a>
+        )}
+        {propuse > 0 && (
+          <a className="card row cereri" href="#/cantari">
+            <span><Music size={18} /> <b>{propuse}</b> {propuse === 1 ? 'cântare propusă' : 'cântări propuse'} de aprobat</span>
             <ChevronRight size={18} />
           </a>
         )}
