@@ -85,6 +85,14 @@ export function StartTones({ notes, myVoice }) {
   )
 }
 
+let lastPlay = 0
+function played(label) {
+  if (Date.now() - lastPlay < 60e3) return
+  lastPlay = Date.now()
+  const id = location.hash.split('/')[2]
+  api.logActivity(localStorage.getItem('choir'), 'audio', /^[0-9a-f-]{36}$/.test(id || '') ? id : null, label)
+}
+
 function Player({ path, label, mine }) {
   const [url, setUrl] = useState(null)
   const [rate, setRate] = useState(1)
@@ -108,7 +116,7 @@ function Player({ path, label, mine }) {
           <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
         </div>
       </div>
-      {url ? <audio ref={setEl} src={url} controls loop={loop} preload="none" /> : <div className="muted small">…</div>}
+      {url ? <audio ref={setEl} src={url} onPlay={() => played(label)} controls loop={loop} preload="none" /> : <div className="muted small">…</div>}
     </div>
   )
 }
