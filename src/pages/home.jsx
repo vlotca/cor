@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Empty, dataOra } from '../ui'
+import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
 import { AnnouncementForm } from './announcements'
 
@@ -37,16 +37,18 @@ export function Home() {
   }
   return (
     <>
-      <Header title={choir.choir_name} center />
+      <div className="hero">
+        <span>Bună, {choir.name.split(' ')[0]}!</span>
+        <h1>{choir.choir_name}</h1>
+      </div>
       <main className="home">
-        <p className="muted mt0">Bună, {choir.name.split(' ')[0]}!</p>
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         {cereri > 0 && (
           <a className="card row cereri" href="#/membri">
             <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
             <ChevronRight size={18} />
           </a>
         )}
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
             <section>
