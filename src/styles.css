@@ -513,3 +513,9 @@ main.home { margin-top: -62px; position: relative; }
 .install-ios svg { vertical-align: -3px; color: var(--pr); }
 .install-later { align-self: center; padding: 4px; margin-top: -4px; }
 .install-card .btn.block { margin-top: 4px; }
+/* Glisare între pagini */
+.page.from-right { animation: dinDreapta 0.22s ease-out; }
+.page.from-left { animation: dinStanga 0.22s ease-out; }
+@keyframes dinDreapta { from { opacity: 0; transform: translateX(40px); } }
+@keyframes dinStanga { from { opacity: 0; transform: translateX(-40px); } }
+@media (prefers-reduced-motion: reduce) { .page.from-right, .page.from-left { animation: none; } }
