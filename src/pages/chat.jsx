@@ -50,7 +50,10 @@ export function Chat({ channel }) {
     setEditing(null)
     try {
       if (ed) await api.editMessage(ed.id, body)
-      else await api.sendMessage(cid, ch, body)
+      else {
+        await api.sendMessage(cid, ch, body)
+        api.logActivity(cid, 'mesaj', null, ch)
+      }
       setMsgs(await api.listMessages(cid, ch))
     } catch (e) {
       setText(body)

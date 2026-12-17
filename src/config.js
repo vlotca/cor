@@ -3,6 +3,9 @@ export const APP_NAME = 'Cor'
 // Cheia publică VAPID pentru notificări push (se generează o dată; vezi README)
 export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || ''
 
+// Jurnal de activitate (temporar, până la lansare): pune false ca să nu se mai înregistreze nimic
+export const ACTIVITY_LOG = true
+
 export const VOICES = { S: 'Sopran', A: 'Alto', T: 'Tenor', B: 'Bas' }
 // Dirijorii sunt adminii secundari (rolul „admin” în baza de date); „dirijor” vechi = la fel, fără acceptare membri
 export const ROLES = { admin: 'Dirijor', dirijor: 'Dirijor', corist: 'Corist' }

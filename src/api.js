@@ -1,5 +1,6 @@
 // Legătura cu Supabase (conturi, bază de date, fișiere, notificări).
 import { createClient } from '@supabase/supabase-js'
+import { ACTIVITY_LOG } from './config'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -219,6 +220,13 @@ export const api = {
   },
   hideMessage: async (id) => ok(await sb.from('message_hidden').insert({ message_id: id })),
   sendMessage: async (c, channel, body) => ok(await sb.from('messages').insert({ choir_id: c, channel, body })),
+
+  // ─── Jurnal activitate (SQL 018): scrierea nu blochează niciodată aplicația ───
+  logActivity: (c, a, r = null, d = null) => {
+    if (!ACTIVITY_LOG || !c) return
+    sb.rpc('log_activity', { c, a, r, d }).then(() => {}, () => {})
+  },
+  adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
   editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
   deleteMessage: async (id) => ok(await sb.from('messages').delete().eq('id', id)),
   onMessages(c, cb) {

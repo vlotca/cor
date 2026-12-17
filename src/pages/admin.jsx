@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone } from 'lucide-react'
+import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone, Activity } from 'lucide-react'
+import { ACTIVITY_LOG } from '../config'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { Invite } from './members'
@@ -36,6 +37,7 @@ export function Admin() {
         <div className="col">
           <Err e={r.error} />
           {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
+          {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b> · cine intră și ce deschide</span><ChevronRight size={18} /></a>}
           {r.loading && !r.data ? <Loading /> : (
             <>
               {isOwner ? (

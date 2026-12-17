@@ -20,6 +20,7 @@ const Choirs = lazy(() => import('./pages/choirs').then((m) => ({ default: m.Cho
 const Chat = lazy(() => import('./pages/chat').then((m) => ({ default: m.Chat })))
 const Members = lazy(() => import('./pages/members').then((m) => ({ default: m.Members })))
 const Announcements = lazy(() => import('./pages/announcements').then((m) => ({ default: m.Announcements })))
+const Activity = lazy(() => import('./pages/activity').then((m) => ({ default: m.Activity })))
 const Score = lazy(() => import('./pages/score').then((m) => ({ default: m.Score })))
 
 export default function App() {
@@ -60,6 +61,11 @@ function Main() {
   useEffect(() => {
     if (me?.id) refreshPush()
   }, [me?.id])
+
+  const activeCid = me?.choirs?.find((c) => c.choir_id === choirId && c.status === 'activ')?.choir_id || me?.choirs?.find((c) => c.status === 'activ')?.choir_id
+  useEffect(() => {
+    if (me?.id && !me.super && activeCid) track(activeCid, seg)
+  }, [me?.id, activeCid, path]) // eslint-disable-line
 
   if (me === undefined) return <Loading />
   if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
@@ -103,6 +109,7 @@ function Main() {
     case 'profil': page = <Profile />; break
     case 'intrebari': page = <Faq />; break
     case 'coruri': page = <Choirs />; break
+    case 'activitate': page = <Activity />; break
     case 'chat': page = <Chat channel={seg[1]} />; break
     default: page = <Home />
   }
@@ -121,6 +128,23 @@ function Main() {
       <Avisos />
     </SessionCtx.Provider>
   )
+}
+
+// Jurnal activitate: „intrare” după 30 min de pauză, apoi paginile deschise (aceeași pagină o dată la 2 min)
+const PAGES = { '': 'acasa', program: 'program', eveniment: 'eveniment', cantari: 'cantari', cantare: 'cantare', partitura: 'partitura', anunturi: 'anunturi', membri: 'membri', admin: 'admin', profil: 'profil', intrebari: 'intrebari', chat: 'chat' }
+const seen = {}
+function track(cid, seg) {
+  const now = Date.now()
+  const last = +localStorage.getItem('lastAct') || 0
+  localStorage.setItem('lastAct', now)
+  if (now - last > 30 * 60e3) api.logActivity(cid, 'intrare')
+  const page = PAGES[seg[0] || '']
+  if (!page || seg[2] === 'edit') return
+  const key = seg.join('/')
+  if (now - (seen[key] || 0) < 120e3) return
+  seen[key] = now
+  const id = /^[0-9a-f-]{36}$/.test(seg[1] || '') ? seg[1] : null
+  api.logActivity(cid, page, id, page === 'chat' ? seg[1] || 'cor' : null)
 }
 
 // Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
