@@ -4,6 +4,7 @@ import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
 import { AnnouncementForm } from './announcements'
+import { InstallCard } from '../lib/install'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
 const VERSETE = [
@@ -43,6 +44,7 @@ export function Home() {
       </div>
       <main className="home">
         {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        <InstallCard />
         {cereri > 0 && (
           <a className="card row cereri" href="#/membri">
             <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
