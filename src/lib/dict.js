@@ -253,6 +253,8 @@ export const DICT = [
   ['Ești dirijor în {}: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor in {}: you accept members and manage the schedule, songs and announcements.', 'Eres director en {}: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor: you accept members and manage the schedule, songs and announcements.', 'Eres director: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Editezi mesajul', 'Editing message', 'Editando el mensaje'],
+  ['Ștergi mesajul pentru toți?', 'Delete the message for everyone?', '¿Borrar el mensaje para todos?'],
+  ['Ștergi mesajul doar pentru tine?', 'Delete the message just for you?', '¿Borrar el mensaje solo para ti?'],
   ['Numește dirijor', 'Appoint conductor', 'Nombrar director'],
   ['Nu sunt coriști activi. Invită-i cu linkul de mai jos.', 'No active singers. Invite them with the link below.', 'No hay coristas activos. Invítalos con el enlace de abajo.'],
   ['Alege un corist…', 'Choose a singer…', 'Elige un corista…'],

@@ -59,9 +59,11 @@ export function Chat({ channel }) {
     }
   }
   async function del(m) {
-    if (!(await confirmare('Ștergi mesajul?', { da: 'Șterge', pericol: true }))) return
+    const mine = m.user_id === me
+    if (!(await confirmare(mine ? 'Ștergi mesajul pentru toți?' : 'Ștergi mesajul doar pentru tine?', { da: 'Șterge', pericol: true }))) return
     try {
-      await api.deleteMessage(m.id)
+      if (mine) await api.deleteMessage(m.id)
+      else await api.hideMessage(m.id)
       setMsgs((x) => x.filter((y) => y.id !== m.id))
     } catch (e) {
       toast(e.message, 'error')
@@ -88,7 +90,7 @@ export function Chat({ channel }) {
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
                   {mine && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
-                  {(mine || leader) && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
+                  <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>
                 </div>
               </div>
             )

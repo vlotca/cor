@@ -210,8 +210,12 @@ export const api = {
   // ─── Chat ───
   async listMessages(c, channel) {
     const rows = ok(await sb.from('messages').select('*').eq('choir_id', c).eq('channel', channel).order('created_at', { ascending: false }).limit(100))
-    return rows.reverse()
+    // fără mesajele ascunse de mine (înainte de migrarea 016 tabelul lipsește: nu ascunde nimic)
+    const { data: h } = rows.length ? await sb.from('message_hidden').select('message_id').in('message_id', rows.map((r) => r.id)) : { data: [] }
+    const hid = new Set((h || []).map((x) => x.message_id))
+    return rows.filter((r) => !hid.has(r.id)).reverse()
   },
+  hideMessage: async (id) => ok(await sb.from('message_hidden').insert({ message_id: id })),
   sendMessage: async (c, channel, body) => ok(await sb.from('messages').insert({ choir_id: c, channel, body })),
   editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
   deleteMessage: async (id) => ok(await sb.from('messages').delete().eq('id', id)),
