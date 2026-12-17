@@ -115,13 +115,16 @@ function Main() {
   }
   const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', coruri: 'u', intrebari: 'q', chat: 't' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
+  const tabs = ['', 'cantari', 'chat', ctx.admin && 'admin', 'intrebari', 'profil'].filter((t) => t !== false)
+  const swipeAt = seg.length <= (seg[0] === 'chat' ? 2 : 1) ? tabs.indexOf(seg[0] || '') : -1
   const chat = seg[0] === 'chat'
 
   return (
     <SessionCtx.Provider value={ctx}>
       <div className={'shell' + (full ? ' full' : '') + (chat ? ' chat-shell' : '')}>
         {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} cid={ctx.cid} openCh={chat ? seg[1] || 'cor' : null} />}
-        <div className="page" key={path}>
+        <Swipe at={swipeAt} tabs={tabs} />
+        <div className={'page' + (swipeDir ? ' from-' + swipeDir : '')} key={path}>
           <Suspense fallback={<Loading />}>{page}</Suspense>
         </div>
       </div>
@@ -145,6 +148,43 @@ function track(cid, seg) {
   seen[key] = now
   const id = /^[0-9a-f-]{36}$/.test(seg[1] || '') ? seg[1] : null
   api.logActivity(cid, page, id, page === 'chat' ? seg[1] || 'cor' : null)
+}
+
+// Glisare cu degetul stânga/dreapta între paginile din meniul de jos (doar pe telefon)
+let swipeDir = null
+function Swipe({ at, tabs }) {
+  useEffect(() => {
+    if (at < 0) return
+    let x0, y0, t0, ok
+    const start = (e) => {
+      const t = e.touches[0]
+      ok = e.touches.length === 1 && innerWidth < 900 && !blocat(e.target)
+      x0 = t.clientX; y0 = t.clientY; t0 = Date.now()
+    }
+    const end = (e) => {
+      if (!ok) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - x0, dy = t.clientY - y0
+      if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 700) return
+      const i = at + (dx < 0 ? 1 : -1)
+      if (i < 0 || i >= tabs.length) return
+      swipeDir = dx < 0 ? 'right' : 'left'
+      setTimeout(() => (swipeDir = null), 400)
+      go('/' + tabs[i])
+    }
+    addEventListener('touchstart', start, { passive: true })
+    addEventListener('touchend', end, { passive: true })
+    return () => { removeEventListener('touchstart', start); removeEventListener('touchend', end) }
+  }, [at, tabs.join()])
+  return null
+}
+// Nu schimbăm pagina când degetul e pe un câmp de scris, un dialog sau ceva care se derulează pe orizontală
+function blocat(el) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.matches('input, textarea, select, audio, video, iframe, .modal-bg, .score, .scan, [contenteditable]')) return true
+    if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true
+  }
+  return false
 }
 
 // Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
