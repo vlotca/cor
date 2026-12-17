@@ -251,6 +251,7 @@ export const DICT = [
   ['· creează, redenumește, schimbă codul', '· create, rename, change code', '· crear, renombrar, cambiar código'],
   ['Doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează programul, cântările, partiturile și anunțurile.', 'Only you appoint or remove conductors. Conductors accept members and manage the schedule, songs, scores and announcements.', 'Solo tú nombras o quitas directores. Los directores aceptan miembros y gestionan el programa, los cantos, las partituras y los anuncios.'],
   ['Ești dirijor în {}: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor in {}: you accept members and manage the schedule, songs and announcements.', 'Eres director en {}: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
+  ['Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor: you accept members and manage the schedule, songs and announcements.', 'Eres director: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Numește dirijor', 'Appoint conductor', 'Nombrar director'],
   ['Nu sunt coriști activi. Invită-i cu linkul de mai jos.', 'No active singers. Invite them with the link below.', 'No hay coristas activos. Invítalos con el enlace de abajo.'],
   ['Alege un corist…', 'Choose a singer…', 'Elige un corista…'],

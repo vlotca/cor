@@ -38,15 +38,18 @@ export function Admin() {
           {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
           {r.loading && !r.data ? <Loading /> : (
             <>
-              <div className="card">
-                <div className="label"><Crown size={18} /> Administrator</div>
-                <p className="mt0">{ownerM ? <b>{ownerM.name}{isOwner ? ' (tu)' : ''}</b> : <span className="muted">—</span>}</p>
-                <p className="muted small mt0">
-                  {isOwner
-                    ? 'Doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează programul, cântările, partiturile și anunțurile.'
-                    : `Ești dirijor în ${choir.choir_name}: accepți membri și gestionezi programul, cântările și anunțurile.`}
-                </p>
-              </div>
+              {isOwner ? (
+                <div className="card">
+                  <div className="label"><Crown size={18} /> Administrator</div>
+                  <p className="mt0">{ownerM ? <b>{ownerM.name} (tu)</b> : <span className="muted">—</span>}</p>
+                  <p className="muted small mt0">Doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează programul, cântările, partiturile și anunțurile.</p>
+                </div>
+              ) : (
+                <div className="card">
+                  <div className="label"><Music2 size={18} /> {choir.choir_name}</div>
+                  <p className="muted small mt0">Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.</p>
+                </div>
+              )}
 
               {pending.length > 0 && (
                 <a className="card row" href="#/membri" style={{ textDecoration: 'none', color: 'inherit' }}>
