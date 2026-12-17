@@ -207,6 +207,8 @@ export const api = {
   updateAnnouncement: async (id, title, body) => ok(await sb.from('announcements').update({ title, body }).eq('id', id)),
   deleteAnnouncement: async (id) => ok(await sb.from('announcements').delete().eq('id', id)),
 
+  adminSetPassword: async (uid, pw) => ok(await sb.rpc('admin_set_password', { uid, pw })),
+
   // ─── Chat ───
   async listMessages(c, channel) {
     const rows = ok(await sb.from('messages').select('*').eq('choir_id', c).eq('channel', channel).order('created_at', { ascending: false }).limit(100))

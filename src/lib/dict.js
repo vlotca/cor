@@ -253,6 +253,8 @@ export const DICT = [
   ['Ești dirijor în {}: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor in {}: you accept members and manage the schedule, songs and announcements.', 'Eres director en {}: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor: you accept members and manage the schedule, songs and announcements.', 'Eres director: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Editezi mesajul', 'Editing message', 'Editando el mensaje'],
+  ['Parolă nouă pentru {}', 'New password for {}', 'Nueva contraseña para {}'],
+  ['Trimite-i-o; după ce intră, își poate schimba parola din Profil.', 'Send it to them; once logged in they can change it in Profile.', 'Envíasela; al entrar puede cambiarla en Perfil.'],
   ['Ștergi mesajul pentru toți?', 'Delete the message for everyone?', '¿Borrar el mensaje para todos?'],
   ['Ștergi mesajul doar pentru tine?', 'Delete the message just for you?', '¿Borrar el mensaje solo para ti?'],
   ['Numește dirijor', 'Appoint conductor', 'Nombrar director'],
