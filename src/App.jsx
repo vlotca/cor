@@ -112,7 +112,7 @@ function Main() {
   return (
     <SessionCtx.Provider value={ctx}>
       <div className={'shell' + (full ? ' full' : '') + (chat ? ' chat-shell' : '')}>
-        {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} />}
+        {!full && <Nav tab={tab} choir={choir} admin={ctx.admin} cid={ctx.cid} />}
         <div className="page" key={path}>
           <Suspense fallback={<Loading />}>{page}</Suspense>
         </div>
@@ -123,7 +123,8 @@ function Main() {
 }
 
 // Pe telefon: bară jos. Pe tabletă mare / PC: meniu în stânga.
-function Nav({ tab, choir, admin }) {
+function Nav({ tab, choir, admin, cid }) {
+  const unread = useUnread(cid, tab === 't')
   const items = [
     ['h', '#/', House, 'Acasă'],
     ['c', '#/cantari', Music, 'Cântări'],
@@ -144,12 +145,31 @@ function Nav({ tab, choir, admin }) {
       </div>
       {items.map(([k, href, Icon, label]) => (
         <a key={k} href={href} className={(tab === k ? 'on ' : '') + (k === 'm' ? 'wide-only' : '')}>
-          <Icon size={22} aria-hidden="true" />
+          <span className="nav-ico"><Icon size={22} aria-hidden="true" />{k === 't' && unread > 0 && <i className="nav-dot" aria-label={unread + ' necitite'}>{unread > 99 ? '99+' : unread}</i>}</span>
           <span>{label}</span>
         </a>
       ))}
     </nav>
   )
+}
+
+// Câte mesaje noi au apărut în chat de la ultima vizită (ținut local pe dispozitiv)
+function useUnread(cid, inChat) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const key = 'chatSeen-' + cid
+    if (inChat || !localStorage.getItem(key)) localStorage.setItem(key, new Date().toISOString())
+    if (inChat) { setN(0); return }
+    const load = () => api.unreadCount(cid, localStorage.getItem(key)).then(setN).catch(() => {})
+    load()
+    const off = api.onNewMessage(cid, load)
+    return off
+  }, [cid, inChat])
+  useEffect(() => {
+    if (!inChat) return
+    return () => localStorage.setItem('chatSeen-' + cid, new Date().toISOString())
+  }, [cid, inChat])
+  return n
 }
 
 function NotConfigured() {

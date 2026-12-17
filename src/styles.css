@@ -425,3 +425,6 @@ h2 svg { color: var(--pr); }
 .empty { background: color-mix(in srgb, var(--card) 50%, transparent); }
 @media (prefers-reduced-motion: reduce) { .page { animation: none; } .btn, .nav a svg { transition: none; } }
 header.top.center h1 { text-align: center; }
+/* Bulina cu mesaje necitite pe iconul Chat */
+.nav-ico { position: relative; display: inline-flex; }
+.nav-dot { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg, #fff); }
