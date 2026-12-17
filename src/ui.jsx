@@ -50,6 +50,7 @@ export function useLoad(fn, deps = [], every = 0) {
 }
 
 export function Header({ title, back, children, center }) {
+  const cor = useSession()?.choir?.choir_name
   return (
     <header className={"top" + (center ? " center" : "")}>
       {back && (
@@ -57,7 +58,10 @@ export function Header({ title, back, children, center }) {
           <ChevronLeft size={26} aria-hidden="true" />
         </button>
       )}
-      <h1>{title}</h1>
+      <div className="top-title">
+        {cor && <span className="top-choir">{cor}</span>}
+        <h1>{title}</h1>
+      </div>
       {children && <div className="top-actions">{children}</div>}
     </header>
   )

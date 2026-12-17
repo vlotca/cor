@@ -513,3 +513,18 @@ main.home { margin-top: -62px; position: relative; }
 .install-ios svg { vertical-align: -3px; color: var(--pr); }
 .install-later { align-self: center; padding: 4px; margin-top: -4px; }
 .install-card .btn.block { margin-top: 4px; }
+/* Antet compact pe fiecare pagină: corul sus, titlul dedesubt */
+header.top { background: var(--hero); color: #fff; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; min-height: 0; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 10px; box-shadow: 0 4px 16px rgba(30, 50, 100, 0.18); }
+.top-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.top-choir { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: #e6c56e; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top h1 { flex: none; font-size: 1.15rem; line-height: 1.25; }
+header.top.center h1, header.top.center .top-choir { text-align: center; }
+header.top .back, header.top .icon-btn { color: #fff; }
+header.top .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
+header.top .btn { background: rgba(255, 255, 255, 0.95); color: #34507a; border-color: transparent; box-shadow: none; }
+header.top .btn.primary { background: #e6c56e; color: #1d2740; }
+:root[data-theme='dark'] header.top .btn { background: rgba(255, 255, 255, 0.12); color: #fff; }
+:root[data-theme='dark'] header.top .btn.primary { background: #c9a24b; color: #10141d; }
+@media (min-width: 900px) { header.top { margin: 0 28px; border-radius: 0 0 20px 20px; } }
+.hero span { display: block; margin-top: 4px; font-size: 0.95rem; opacity: 0.95; }
+.hero span b { color: #e6c56e; font-weight: 700; }

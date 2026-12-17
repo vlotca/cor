@@ -39,8 +39,8 @@ export function Home() {
   return (
     <>
       <div className="hero">
-        <span>Bună, {choir.name.split(' ')[0]}!</span>
-        <h1>{choir.choir_name}</h1>
+        <h1>Bună, {choir.name.split(' ')[0]}!</h1>
+        <span>Ești în {/^cor/i.test(choir.choir_name) ? '' : 'corul '}<b>{choir.choir_name}</b></span>
       </div>
       <main className="home">
         {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
