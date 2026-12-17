@@ -502,3 +502,14 @@ main.home { margin-top: -62px; position: relative; }
   .nav a.on { background: var(--pr2); color: var(--pr); }
 }
 @media (max-width: 899px) { .nav a .nav-dot { top: -4px; right: 4px; } }
+/* Card instalare / notificări */
+.install-card { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--gold); padding-right: 40px; }
+.install-x { position: absolute; top: 8px; right: 8px; }
+.install-head { display: flex; gap: 12px; align-items: center; }
+.install-head img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+.install-head div { display: flex; flex-direction: column; gap: 2px; }
+.install-bell { width: 48px; height: 48px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--pr2); color: var(--gold); }
+.install-ios { margin: 4px 0 0; line-height: 1.6; }
+.install-ios svg { vertical-align: -3px; color: var(--pr); }
+.install-later { align-self: center; padding: 4px; margin-top: -4px; }
+.install-card .btn.block { margin-top: 4px; }

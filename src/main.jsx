@@ -4,6 +4,7 @@ applyTheme()
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import './lib/install'
 import '@fontsource/playfair-display/latin-700.css'
 import '@fontsource/playfair-display/latin-ext-700.css'
 import './styles.css'
