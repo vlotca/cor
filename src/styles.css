@@ -429,3 +429,76 @@ header.top.center h1 { text-align: center; }
 .nav-ico { position: relative; display: inline-flex; }
 .nav-dot { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg, #fff); }
 .seg-dot { display: inline-block; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+
+/* ─── Design premium (17 dic): albastru-gri cu auriu, titluri Playfair, meniu plutitor ─── */
+:root {
+  --pr: #3d5c88; --pr2: #edf1f7; --gold: #c9a24b; --ink: #16203a; --mut: #6b7285;
+  --bg: #f6f7fb; --card: #fff; --line: #e6eaf2;
+  --r: 18px; --serif: 'Playfair Display', Georgia, serif;
+  --hero: linear-gradient(135deg, #34507a, #5b7aa6);
+  --grad: linear-gradient(135deg, #34507a, #4f6f9c);
+  --sh: 0 1px 2px rgba(30, 50, 100, 0.04), 0 6px 20px rgba(30, 50, 100, 0.08);
+  --navbg: rgba(255, 255, 255, 0.95);
+}
+:root[data-theme='dark'] {
+  --pr: #9fb8dc; --pr2: #222c3e; --ink: #e9edf5; --mut: #9aa4b8;
+  --bg: #10141d; --card: #1a2130; --line: #2a3346;
+  --hero: linear-gradient(135deg, #253a5a, #3f5b84);
+  --grad: linear-gradient(135deg, #8fabd6, #b4c8e6);
+  --sh: 0 1px 2px #0006, 0 6px 20px #0005;
+  --navbg: rgba(26, 33, 48, 0.95);
+}
+body { background: var(--bg); }
+header.top h1, h2, .hero h1, .brand h1, .modal h3 { font-family: var(--serif); letter-spacing: 0; }
+h2 { font-size: 1.22rem; }
+h2 svg { color: var(--gold); }
+header.top { background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+/* Antetul primei pagini */
+.hero { position: relative; overflow: hidden; color: #fff; background: var(--hero); border-radius: 0 0 28px 28px; padding: calc(28px + env(safe-area-inset-top)) 22px 78px; }
+.hero span { font-size: 0.85rem; opacity: 0.85; letter-spacing: 0.03em; }
+.hero h1 { margin: 2px 0 0; font-size: 1.9rem; line-height: 1.15; }
+.hero::after { content: '♪'; position: absolute; right: 10px; bottom: -10px; font-size: 120px; opacity: 0.12; font-family: Georgia, serif; }
+main.home { margin-top: -62px; position: relative; }
+.verset { background: var(--card); color: var(--ink); box-shadow: var(--sh); border-radius: 20px; padding: 18px 20px 16px; margin: 0 0 14px; }
+.verset::before { content: none; }
+.verset-t { font-family: var(--serif); font-style: normal; font-size: 1.12em; line-height: 1.45; }
+.verset-ref { background: none; padding: 0; margin-top: 10px; color: var(--gold); font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
+:root[data-theme='dark'] .verset { box-shadow: var(--sh); }
+@media (min-width: 900px) { .hero { border-radius: 0 0 28px 28px; margin: 0 28px; padding: 34px 32px 84px; } main.home { margin-top: -66px; padding-left: 44px; padding-right: 44px; } }
+
+/* Carduri și elemente */
+.date-box { background: var(--grad); color: #fff; border-radius: 14px; }
+:root[data-theme='dark'] .date-box { color: #10141d; }
+.event { border-left: 0; }
+.event.k-serviciu .date-box { background: linear-gradient(135deg, #b8913f, #d6b25e); color: #fff; }
+.ann-card { background: var(--card); border: 0; border-left: 4px solid var(--gold); }
+:root[data-theme='dark'] .ann-card { background: var(--card); }
+.badge, .num { background: var(--pr2); color: var(--pr); }
+.tabs, .seg { background: var(--pr2); }
+:root[data-theme='dark'] .tabs, :root[data-theme='dark'] .seg { background: #222c3e; }
+.chip.on { background: var(--grad); border-color: transparent; }
+.btn.primary { box-shadow: 0 4px 14px color-mix(in srgb, var(--pr) 28%, transparent); }
+:root[data-theme='dark'] .btn.primary, :root[data-theme='dark'] .chip.on { color: #10141d; }
+.card.info { border-color: transparent; }
+.skel { background: linear-gradient(90deg, #edf0f6 25%, #f6f8fc 50%, #edf0f6 75%); background-size: 200% 100%; }
+:root[data-theme='dark'] .skel { background: linear-gradient(90deg, #212a3b 25%, #2a3448 50%, #212a3b 75%); background-size: 200% 100%; }
+:root[data-theme='dark'] a.list-row:hover, :root[data-theme='dark'] button.list-row:hover { background: #222c3e; }
+:root[data-theme='dark'] .toast { background: #2a3346; }
+:root[data-theme='dark'] .card.cereri { background: var(--card); }
+
+/* Meniu jos plutitor pe telefon */
+@media (max-width: 899px) {
+  .nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 4px 0; border: 1px solid var(--line); border-radius: 22px; background: var(--navbg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--sh); }
+  .nav a.on::before { content: none; }
+  .nav a .nav-ico { padding: 3px 14px; border-radius: 14px; transition: background 0.2s; }
+  .nav a.on .nav-ico { background: var(--pr2); }
+  .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .chat-input { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) {
+  .nav { background: var(--card); }
+  .nav a.on { background: var(--pr2); color: var(--pr); }
+}
+@media (max-width: 899px) { .nav a .nav-dot { top: -4px; right: 4px; } }
