@@ -14,3 +14,12 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
 }
 startI18n()
+
+// După o publicare nouă, fișierele vechi nu mai există: se reîncarcă o singură dată cu versiunea nouă
+addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem('reincarcat')) return
+  e.preventDefault()
+  sessionStorage.setItem('reincarcat', '1')
+  location.reload()
+})
+addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('reincarcat'), 10000))
