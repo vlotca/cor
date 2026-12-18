@@ -123,7 +123,7 @@ function Player({ path, label, mine }) {
 }
 
 // MIDI: dirijorul urcă un .mid, toți îl ascultă în browser (tempo, piste separate)
-export function MidiSection({ song, row, reload, edit }) {
+export function MidiSection({ song, row, reload, edit, onPlaying }) {
   const { cid, choir } = useSession()
   const [busy, setBusy] = useState(false)
   async function upload(file) {
@@ -151,7 +151,7 @@ export function MidiSection({ song, row, reload, edit }) {
     <div className="audio-section">
       {row ? (
         <Suspense fallback={<div className="player muted small">Se încarcă MIDI…</div>}>
-          <MidiPlayer key={row.path} path={row.path} myVoice={choir.voice} onPlay={() => played('MIDI')} />
+          <MidiPlayer key={row.path} path={row.path} myVoice={choir.voice} onPlay={() => played('MIDI')} onPlaying={onPlaying} />
         </Suspense>
       ) : <div className="player empty-slot"><b><Music size={16} /> MIDI</b> <span className="muted small">fără fișier</span></div>}
       {edit && (
