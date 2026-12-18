@@ -1,7 +1,7 @@
 // Player MIDI în browser: citește .mid cu @tonejs/midi și cântă cu Web Audio (sunet sintetizat, fără fișiere)
 import { useEffect, useRef, useState } from 'react'
 import { Midi } from '@tonejs/midi'
-import { Play, Square, Repeat } from 'lucide-react'
+import { Play, Square, Repeat, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 
 const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
@@ -70,6 +70,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
   const [vols, setVols] = useState({})
   const [inst, setInst] = useState(() => (INSTR[localStorage.getItem('midiInst')] ? localStorage.getItem('midiInst') : 'pian'))
   const [loading, setLoading] = useState(false)
+  const [open, setOpen] = useState(false)
   const st = useRef({})
   useEffect(() => onPlaying?.(playing), [playing])
 
@@ -157,6 +158,9 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
             {loading ? 'Se încarcă…' : playing ? <><Square size={14} /> Stop</> : <><Play size={14} /> Play</>}
           </button>
           <span className="muted small">{fmt(pos)} / {fmt(song.duration)}</span>
+          {song.tracks.length > 1 && (
+            <button className={'chip' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+          )}
         </div>
         <div className="row gap4">
           <select className="chip" value={inst} aria-label="Instrument" onChange={(e) => { const v = e.target.value; setInst(v); localStorage.setItem('midiInst', v); if (playing) start(pos, rate, v) }}>
@@ -168,7 +172,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
       </div>
       <input type="range" min="0" max={song.duration} step="0.1" value={pos} aria-label="Poziție"
         onChange={(e) => { const p = +e.target.value; setPos(p); if (playing) start(p) }} />
-      {song.tracks.length > 1 && song.tracks.map((t, i) => (
+      {open && song.tracks.length > 1 && song.tracks.map((t, i) => (
         <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
           <button className={'chip' + (vols[i] ? ' on' : '')} onClick={() => setVols({ ...vols, [i]: vols[i] ? 0 : 1 })} aria-pressed={!!vols[i]}>{t.name}</button>
           <button className="chip" title="Doar asta" onClick={() => setVols(Object.fromEntries(song.tracks.map((_, j) => [j, j === i ? 1 : 0])))}>Solo</button>
