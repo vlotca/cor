@@ -219,7 +219,20 @@ export const api = {
     return rows.filter((r) => !hid.has(r.id)).reverse()
   },
   hideMessage: async (id) => ok(await sb.from('message_hidden').insert({ message_id: id })),
-  sendMessage: async (c, channel, body) => ok(await sb.from('messages').insert({ choir_id: c, channel, body })),
+  async sendMessage(c, channel, body, file) {
+    const row = { choir_id: c, channel, body }
+    if (file) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin'
+      const path = `${c}/${channel}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
+      ok(await sb.storage.from('chat').upload(path, file, { contentType: file.type || 'application/octet-stream' }))
+      Object.assign(row, { file_path: path, file_name: file.name.slice(0, 200), file_size: file.size, file_type: (file.type || '').slice(0, 100) })
+      const r = await sb.from('messages').insert(row)
+      if (r.error) await sb.storage.from('chat').remove([path])
+      return ok(r)
+    }
+    return ok(await sb.from('messages').insert(row))
+  },
+  chatFileUrl: async (path, download) => ok(await sb.storage.from('chat').createSignedUrl(path, 3600, download ? { download } : undefined)).signedUrl,
 
   // ─── Jurnal activitate (SQL 018): scrierea nu blochează niciodată aplicația ───
   logActivity: (c, a, r = null, d = null) => {
@@ -228,7 +241,10 @@ export const api = {
   },
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
   editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
-  deleteMessage: async (id) => ok(await sb.from('messages').delete().eq('id', id)),
+  async deleteMessage(id, path) {
+    ok(await sb.from('messages').delete().eq('id', id))
+    if (path) await sb.storage.from('chat').remove([path])
+  },
   onMessages(c, cb) {
     const ch = sb.channel('chat-' + c)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, (p) => cb(p))
