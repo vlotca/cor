@@ -559,3 +559,7 @@ main.home { margin-top: -62px; position: relative; }
 .poll-bar i { display: block; height: 100%; background: var(--pr); border-radius: 4px; transition: width 0.3s; }
 .poll-opt .grow { display: flex; flex-direction: column; }
 .poll-form { display: flex; flex-direction: column; gap: 6px; }
+input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; margin: 0; accent-color: var(--pr); }
+.form label.check, label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9rem; cursor: pointer; }
+.form textarea { min-height: 84px; flex-shrink: 0; }
+.form input { flex-shrink: 0; }

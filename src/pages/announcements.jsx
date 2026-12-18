@@ -43,7 +43,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titlu, ex. Sâmbătă venim la 9:00" required minLength={2} maxLength={120} />
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalii (opțional)" maxLength={3000} />
       {!ann && (
-        <label className="row gap4 small" style={{ justifyContent: 'flex-start' }}>
+        <label className="check">
           <input type="checkbox" checked={poll} onChange={(e) => setPoll(e.target.checked)} /> <Vote size={16} /> Adaugă vot
         </label>
       )}
@@ -58,7 +58,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
           ))}
           <div className="row">
             {opts.length < 6 ? <button type="button" className="btn sm" onClick={() => setOpts([...opts, ''])}><Plus size={14} /> Opțiune</button> : <span />}
-            <label className="row gap4 small"><input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} /> Se pot alege mai multe</label>
+            <label className="check"><input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} /> Se pot alege mai multe</label>
           </div>
         </div>
       )}
