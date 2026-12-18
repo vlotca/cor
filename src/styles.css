@@ -519,3 +519,8 @@ main.home { margin-top: -62px; position: relative; }
 @keyframes dinDreapta { from { opacity: 0; transform: translateX(40px); } }
 @keyframes dinStanga { from { opacity: 0; transform: translateX(-40px); } }
 @media (prefers-reduced-motion: reduce) { .page.from-right, .page.from-left { animation: none; } }
+.player.midi input[type='range'] { width: 100%; accent-color: var(--pr); }
+.midi-track { display: flex; align-items: center; gap: 6px; }
+.midi-track input[type='range'] { flex: 1; min-width: 60px; }
+.midi-track .chip:first-child { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.midi-track.mine .chip:first-child { box-shadow: 0 0 0 2px var(--gold); }

@@ -1,11 +1,12 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay } from 'lucide-react'
+import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
 import { play, notesFor, solfege } from '../lib/tone'
 
 const Scanner = lazy(() => import('./scanner'))
+const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 
 const AUDIO_VOICES = { ...VOICES, toate: 'Toate vocile' }
 
@@ -117,6 +118,51 @@ function Player({ path, label, mine }) {
         </div>
       </div>
       {url ? <audio ref={setEl} src={url} onPlay={() => played(label)} controls loop={loop} preload="none" /> : <div className="muted small">…</div>}
+    </div>
+  )
+}
+
+// MIDI: dirijorul urcă un .mid, toți îl ascultă în browser (tempo, piste separate)
+export function MidiSection({ song, row, reload, edit }) {
+  const { cid, choir } = useSession()
+  const [busy, setBusy] = useState(false)
+  async function upload(file) {
+    if (!file) return
+    if (!/\.(mid|midi)$/i.test(file.name)) return toast('Alege un fișier .mid', 'error')
+    if (file.size > 5 * 1024 * 1024) return toast(`„${file.name}” are peste 5 MB`, 'error')
+    setBusy(true)
+    try {
+      await api.setAudio(song.id, 'midi', await api.upload(cid, song.id, file))
+      await api.removeFile(row?.path)
+      toast('MIDI salvat')
+      reload()
+    } catch (e) {
+      toast(/voice_check/.test(e.message) ? 'Lipsește migrarea 019_midi.sql în Supabase' : e.message, 'error')
+    }
+    setBusy(false)
+  }
+  async function del() {
+    if (!(await confirmare('Ștergi fișierul MIDI?', { da: 'Șterge', pericol: true }))) return
+    await api.deleteAudio(row.id)
+    await api.removeFile(row.path)
+    reload()
+  }
+  return (
+    <div className="audio-section">
+      {row ? (
+        <Suspense fallback={<div className="player muted small">Se încarcă MIDI…</div>}>
+          <MidiPlayer key={row.path} path={row.path} myVoice={choir.voice} onPlay={() => played('MIDI')} />
+        </Suspense>
+      ) : <div className="player empty-slot"><b><Music size={16} /> MIDI</b> <span className="muted small">fără fișier</span></div>}
+      {edit && (
+        <div className="row gap4 audio-actions">
+          <label className="btn sm">
+            {busy ? 'Se încarcă…' : row ? 'Înlocuiește' : <><Plus size={14} /> Urcă MIDI</>}
+            <input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden disabled={busy} onChange={(e) => { upload(e.target.files[0]); e.target.value = '' }} />
+          </label>
+          {row && <button className="icon-btn" onClick={del} aria-label="Șterge MIDI"><Trash2 size={16} /></button>}
+        </div>
+      )}
     </div>
   )
 }
@@ -237,7 +283,8 @@ export function SongDetail({ id, editing = false }) {
   const [s, hist] = r.data || []
   if (!s) return <><Header title="Cântare" back="/cantari" /><main><Err e={r.error || 'Cântarea nu mai există.'} /></main></>
   const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
-  const audio = [...s.song_audio].sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
+  const midiRow = s.song_audio.find((a) => a.voice === 'midi')
+  const audio = s.song_audio.filter((a) => a.voice !== 'midi').sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
   const proposal = s.approved === false
   const canEdit = leader
   async function approve() {
@@ -278,7 +325,7 @@ export function SongDetail({ id, editing = false }) {
           )}
           {ed && (
             <div className="card info small">
-              Mod editare: urci audio pe fiecare voce și pui video YouTube mai jos.
+              Mod editare: urci audio pe fiecare voce, un fișier MIDI și pui video YouTube mai jos.
               <a className="btn block" href={`#/cantare/${id}/edit`} style={{ marginTop: 10 }}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
             </div>
           )}
@@ -300,6 +347,12 @@ export function SongDetail({ id, editing = false }) {
             <>
               <h2>Audio pe voci</h2>
               <AudioSection song={s} reload={r.reload} edit={leader && ed} />
+            </>
+          )}
+          {((leader && ed) || midiRow) && (
+            <>
+              <h2>MIDI</h2>
+              <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} />
             </>
           )}
           {((canEdit && ed) || ytId(s.youtube_url)) && (
