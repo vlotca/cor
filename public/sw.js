@@ -1,5 +1,5 @@
 // Service worker: instalar la app, abrirla sin conexión y recibir avisos.
-const CACHE = 'cor-v2'
+const CACHE = 'cor-v3'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './logo.svg']
 self.addEventListener('install', (e) => {
   self.skipWaiting()
