@@ -565,3 +565,7 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .form input { flex-shrink: 0; }
 .ann-scroll { max-height: 8.4em; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px; margin: 6px 0 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
 .ann-scroll:not(:hover):not(:focus) { scrollbar-width: thin; }
+.ann-head { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; }
+.ann-head .muted { display: inline-flex; align-items: center; gap: 4px; }
+.ann-card.nou { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 22%, var(--card)), var(--card)); border-left-width: 6px; }
+.ann-card.nou b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; margin-right: 7px; vertical-align: 2px; }
