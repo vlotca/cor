@@ -8,7 +8,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay, Settings2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
-import { StartTones, AudioSection, YouTubeSection, ytId } from './songs'
+import { StartTones, AudioSection, MidiSection, YouTubeSection, ytId } from './songs'
 import { VOICES } from '../config'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
@@ -398,6 +398,7 @@ export function Score({ id }) {
       {audioOpen && !annotate && (
         <div className="score-audio" onClick={(e) => e.stopPropagation()}>
           <AudioSection song={song.data} reload={song.reload} />
+          {song.data.song_audio?.find((a) => a.voice === 'midi') && <MidiSection song={song.data} row={song.data.song_audio.find((a) => a.voice === 'midi')} reload={song.reload} />}
         </div>
       )}
       {ytOpen && !annotate && (

@@ -1,0 +1,143 @@
+// Player MIDI în browser: citește .mid cu @tonejs/midi și cântă cu Web Audio (sunet sintetizat, fără fișiere)
+import { useEffect, useRef, useState } from 'react'
+import { Midi } from '@tonejs/midi'
+import { Play, Square, Repeat } from 'lucide-react'
+import { api } from '../api'
+
+const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+let ctx
+const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
+
+// O notă: triunghi + armonică, atac scurt și stingere ca la pian
+function note(ac, out, n, t, dur, vel) {
+  const f = 440 * 2 ** ((n - 69) / 12)
+  const g = ac.createGain()
+  const v = 0.22 * (0.4 + vel * 0.6)
+  const end = t + Math.max(0.12, dur)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(v, t + 0.012)
+  g.gain.exponentialRampToValueAtTime(v * 0.45, t + Math.min(0.6, dur * 0.8 + 0.05))
+  g.gain.setValueAtTime(v * 0.45, end)
+  g.gain.exponentialRampToValueAtTime(0.0001, end + 0.25)
+  g.connect(out)
+  for (const [type, mul, vol] of [['triangle', 1, 1], ['sine', 2, 0.3], ['sine', 3, 0.08]]) {
+    const o = ac.createOscillator()
+    const og = ac.createGain()
+    o.type = type
+    o.frequency.value = f * mul
+    og.gain.value = vol
+    o.connect(og).connect(g)
+    o.start(t)
+    o.stop(end + 0.3)
+  }
+}
+
+export default function MidiPlayer({ path, myVoice, onPlay }) {
+  const [song, setSong] = useState(null)
+  const [err, setErr] = useState('')
+  const [playing, setPlaying] = useState(false)
+  const [pos, setPos] = useState(0)
+  const [rate, setRate] = useState(1)
+  const [loop, setLoop] = useState(false)
+  const [vols, setVols] = useState({})
+  const st = useRef({})
+
+  useEffect(() => {
+    let off = false
+    api.fileUrl(path).then((u) => fetch(u)).then((r) => r.arrayBuffer()).then((buf) => {
+      if (off) return
+      const m = new Midi(buf)
+      const tracks = m.tracks.filter((t) => t.notes.length && t.channel !== 9).map((t, i) => {
+        const name = t.name || t.instrument?.name || 'Pista ' + (i + 1)
+        const voice = Object.keys(VOICE_RX).find((v) => VOICE_RX[v].test(name))
+        return { name, voice, notes: t.notes }
+      })
+      setSong({ tracks, duration: m.duration })
+      setVols(Object.fromEntries(tracks.map((_, i) => [i, 1])))
+    }).catch(() => !off && setErr('Fișierul MIDI nu se poate citi.'))
+    return () => { off = true; stop() }
+  }, [path])
+
+  useEffect(() => {
+    const g = st.current.gains
+    if (g) g.forEach((n, i) => n.gain.setTargetAtTime(vols[i] ?? 1, n.context.currentTime, 0.03))
+  }, [vols])
+
+  function stop(keep) {
+    const s = st.current
+    clearInterval(s.timer)
+    if (s.out) { try { s.out.gain.setTargetAtTime(0, s.out.context.currentTime, 0.02) } catch {} ; const o = s.out; setTimeout(() => o.disconnect(), 300) }
+    st.current = {}
+    setPlaying(false)
+    if (!keep) setPos(0)
+  }
+
+  function start(from = 0, r = rate) {
+    stop(true)
+    const ac = audio()
+    if (ac.state === 'suspended') ac.resume()
+    const out = ac.createGain()
+    out.connect(ac.destination)
+    const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
+    const t0 = ac.currentTime + 0.08
+    const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
+    const s = { out, gains, timer: 0 }
+    st.current = s
+    const tick = () => {
+      const songNow = from + (ac.currentTime - t0) * r
+      const ahead = songNow + 0.6 * r
+      song.tracks.forEach((t, k) => {
+        let i = idx[k]
+        while (i >= 0 && i < t.notes.length && t.notes[i].time < ahead) {
+          const n = t.notes[i]
+          note(ac, gains[k], n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
+          i++
+        }
+        idx[k] = i
+      })
+      setPos(Math.max(from, Math.min(songNow, song.duration)))
+      if (songNow >= song.duration + 0.5) {
+        if (s.loop) start(0, r)
+        else stop()
+      }
+    }
+    s.loop = loop
+    tick()
+    s.timer = setInterval(tick, 150)
+    setPlaying(true)
+    onPlay?.()
+  }
+
+  useEffect(() => { if (st.current.out) st.current.loop = loop }, [loop])
+
+  if (err) return <div className="player"><span className="muted small">{err}</span></div>
+  if (!song) return <div className="player"><span className="muted small">Se încarcă MIDI…</span></div>
+  const nextRate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : rate === 0.5 ? 1.25 : 1
+  return (
+    <div className="player midi">
+      <div className="row">
+        <div className="row gap4">
+          <button className="btn sm primary" onClick={() => (playing ? stop() : start(pos >= song.duration ? 0 : pos))}>
+            {playing ? <><Square size={14} /> Stop</> : <><Play size={14} /> Play</>}
+          </button>
+          <span className="muted small">{fmt(pos)} / {fmt(song.duration)}</span>
+        </div>
+        <div className="row gap4">
+          <button className="chip" title="Tempo" onClick={() => { setRate(nextRate); if (playing) start(pos, nextRate) }}>{rate === 1 ? '1×' : rate + '×'}</button>
+          <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
+        </div>
+      </div>
+      <input type="range" min="0" max={song.duration} step="0.1" value={pos} aria-label="Poziție"
+        onChange={(e) => { const p = +e.target.value; setPos(p); if (playing) start(p) }} />
+      {song.tracks.length > 1 && song.tracks.map((t, i) => (
+        <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
+          <button className={'chip' + (vols[i] ? ' on' : '')} onClick={() => setVols({ ...vols, [i]: vols[i] ? 0 : 1 })} aria-pressed={!!vols[i]}>{t.name}</button>
+          <button className="chip" title="Doar asta" onClick={() => setVols(Object.fromEntries(song.tracks.map((_, j) => [j, j === i ? 1 : 0])))}>Solo</button>
+          <input type="range" min="0" max="1.5" step="0.05" value={vols[i] ?? 1} aria-label={'Volum ' + t.name}
+            onChange={(e) => setVols({ ...vols, [i]: +e.target.value })} />
+        </div>
+      ))}
+    </div>
+  )
+}
