@@ -112,8 +112,13 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
     setLoading(true)
     try { bank = await loadBank(ac, ins) } catch {}
     setLoading(false)
+    // Volum mai tare implicit (slider-ele pornesc de la maxim); compresorul evită distorsiunea
     const out = ac.createGain()
-    out.connect(ac.destination)
+    out.gain.value = 1.6
+    const comp = ac.createDynamicsCompressor()
+    comp.threshold.value = -10
+    comp.ratio.value = 6
+    out.connect(comp).connect(ac.destination)
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
     const t0 = ac.currentTime + 0.08
     const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
@@ -180,7 +185,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
         <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
           <button className={'chip' + (vols[i] ? ' on' : '')} onClick={() => setVols({ ...vols, [i]: vols[i] ? 0 : 1 })} aria-pressed={!!vols[i]}>{t.name}</button>
           <button className="chip" title="Doar asta" onClick={() => setVols(Object.fromEntries(song.tracks.map((_, j) => [j, j === i ? 1 : 0])))}>Solo</button>
-          <input type="range" min="0" max="1.5" step="0.05" value={vols[i] ?? 1} aria-label={'Volum ' + t.name}
+          <input type="range" min="0" max="1" step="0.05" value={vols[i] ?? 1} aria-label={'Volum ' + t.name}
             onChange={(e) => setVols({ ...vols, [i]: +e.target.value })} />
         </div>
       ))}
