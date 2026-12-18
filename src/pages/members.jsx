@@ -68,7 +68,6 @@ export function Members() {
       <Header title="Membri" back="/profil" />
       <main>
         <Invite owner={isOwner} />
-        {isOwner && <p className="muted small">Ești administratorul aplicației: doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează program, cântări și anunțuri.</p>}
         <Err e={r.error} />
         {reset && (
           <div className="card">
