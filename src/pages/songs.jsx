@@ -365,7 +365,7 @@ export function SongDetail({ id, editing = false }) {
           )}
           {hist.length > 0 && (
             <>
-              <h2>Cântată la</h2>
+              <h2>Programată la</h2>
               <div className="list card">
                 {hist.slice(0, 6).map((e) => (
                   <a key={e.id} href={'#/eveniment/' + e.id} className="list-row"><span className="grow">{e.title}</span><span className="muted small">{scurt(e.starts_at)}</span></a>
