@@ -550,3 +550,12 @@ main.home { margin-top: -62px; position: relative; }
 }
 @media (max-width: 340px) { .chat-seg button { padding: 4px 6px; min-width: 0; } }
 .usage-card { display: block; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.poll { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.poll-opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 6px 2px; color: var(--ink); font: inherit; cursor: pointer; }
+.poll-opt:disabled { cursor: default; }
+.poll-check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--mut); display: grid; place-items: center; margin-top: 1px; }
+.poll-opt.on .poll-check { background: var(--pr); border-color: var(--pr); color: #fff; }
+.poll-bar { display: block; height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 5px 0 2px; }
+.poll-bar i { display: block; height: 100%; background: var(--pr); border-radius: 4px; transition: width 0.3s; }
+.poll-opt .grow { display: flex; flex-direction: column; }
+.poll-form { display: flex; flex-direction: column; gap: 6px; }
