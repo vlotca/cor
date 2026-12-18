@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
@@ -278,6 +278,7 @@ export function SongDetail({ id, editing = false }) {
   const [ed, setEd] = useState(editing)
   const [sec, setSec] = useState(null) // o singură secțiune deschisă
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
+  const [sing, setSing] = useState(false)
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
@@ -384,7 +385,9 @@ export function SongDetail({ id, editing = false }) {
                   <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
                 </div>
               </div>
+              <button className="btn primary block" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>
               <div className="card lyrics" style={{ fontSize: size }}>{s.lyrics}</div>
+              {sing && <Sing title={s.title} text={s.lyrics} onClose={() => setSing(false)} />}
             </>
           ) : (
             !s.pdf_path && <Empty>Încă nu are versuri sau partitură.</Empty>
@@ -392,6 +395,63 @@ export function SongDetail({ id, editing = false }) {
         </div>
       </main>
     </>
+  )
+}
+
+// Versurile împărțite pe strofe (blocuri separate de un rând gol)
+function strofe(text) {
+  let n = 0
+  return text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => {
+    const lines = b.split('\n')
+    const m = lines[0].match(/^\s*(refren|ref\.?|r\.|cor)\s*[:.]?\s*(.*)$/i)
+    if (m) return { label: 'Refren', ref: true, text: [m[2], ...lines.slice(1)].filter((l) => l.trim()).join('\n') }
+    const k = lines[0].match(/^\s*(?:strofa\s*)?(\d+)\s*[.:)]\s*(.*)$/i)
+    if (k) { n = +k[1]; return { label: 'Strofa ' + n, text: [k[2], ...lines.slice(1)].filter((l) => l.trim()).join('\n') } }
+    return { label: 'Strofa ' + ++n, text: b }
+  })
+}
+
+function Sing({ title, text, onClose }) {
+  const parts = strofe(text)
+  const [i, setI] = useState(0)
+  const [size, setSize] = useState(() => +localStorage.getItem('singSize') || 28)
+  useEffect(() => localStorage.setItem('singSize', size), [size])
+  const mergi = (d) => setI((x) => Math.max(0, Math.min(parts.length - 1, x + d)))
+  useEffect(() => {
+    let lock
+    const get = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {})
+    get()
+    const vis = () => document.visibilityState === 'visible' && get()
+    const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') mergi(1); else if (e.key === 'ArrowLeft') mergi(-1); else if (e.key === 'Escape') onClose() }
+    document.addEventListener('visibilitychange', vis)
+    addEventListener('keydown', key)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('visibilitychange', vis); removeEventListener('keydown', key); lock?.release(); document.body.style.overflow = '' }
+  }, [])
+  let x0, y0
+  const p = parts[i]
+  return (
+    <div className="sing" onTouchStart={(e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }}
+      onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) mergi(dx < 0 ? 1 : -1) }}>
+      <div className="sing-top">
+        <button className="sing-chip" onClick={onClose} aria-label="Închide"><X size={18} /></button>
+        <span className="sing-title">{title}</span>
+        <span className="row gap4">
+          <button className="sing-chip" onClick={() => setSize(Math.max(18, size - 3))} aria-label="Litere mai mici"><Minus size={16} /></button>
+          <button className="sing-chip" onClick={() => setSize(Math.min(56, size + 3))} aria-label="Litere mai mari"><Plus size={16} /></button>
+        </span>
+      </div>
+      <div className="sing-body" onClick={(e) => mergi(e.clientX > innerWidth / 2 ? 1 : -1)}>
+        <div className="sing-label">{p.label}</div>
+        <div className={'sing-text' + (p.ref ? ' ref' : '')} style={{ fontSize: size }}>{p.text}</div>
+        {parts.length > 1 && <div className="sing-dots">{parts.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>}
+        {parts[i + 1] && <div className="sing-next">{parts[i + 1].label} · {parts[i + 1].text.split('\n')[0]}</div>}
+      </div>
+      <div className="sing-bot">
+        <button className="sing-chip" disabled={i === 0} onClick={() => mergi(-1)}><ChevronLeft size={18} /> Înapoi</button>
+        <button className="sing-chip gold" disabled={i === parts.length - 1} onClick={() => mergi(1)}>Următoarea <ChevronRight size={18} /></button>
+      </div>
+    </div>
   )
 }
 
