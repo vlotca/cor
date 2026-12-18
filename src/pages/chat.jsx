@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUnread } from '../lib/unread'
-import { Send, Trash2, Pencil, X } from 'lucide-react'
+import { Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
+import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
 import { VOICES } from '../config'
@@ -17,6 +18,9 @@ export function Chat({ channel }) {
   const [editing, setEditing] = useState(null)
   const [me, setMe] = useState(null)
   const end = useRef(null)
+  const input = useRef(null)
+  const [file, setFile] = useState(null)
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     api.myId().then(setMe).catch(() => {})
@@ -44,28 +48,38 @@ export function Chat({ channel }) {
   async function send(e) {
     e.preventDefault()
     const body = text.trim()
-    if (!body) return
+    const f = editing ? null : file
+    if ((!body && !f) || sending || (editing && !body && !editing.file_path)) return
     setText('')
+    setFile(null)
     const ed = editing
     setEditing(null)
+    setSending(true)
     try {
       if (ed) await api.editMessage(ed.id, body)
       else {
-        await api.sendMessage(cid, ch, body)
+        await api.sendMessage(cid, ch, body, f)
         api.logActivity(cid, 'mesaj', null, ch)
       }
       setMsgs(await api.listMessages(cid, ch))
     } catch (e) {
       setText(body)
+      setFile(f)
       setEditing(ed)
-      toast(e.message, 'error')
+      toast(/file_path|file_name|body_check|Bucket not found/.test(e.message) ? 'Lipsește migrarea 021_chat_fisiere.sql în Supabase' : e.message, 'error')
     }
+    setSending(false)
+  }
+  function pick(f) {
+    if (!f) return
+    if (f.size > 25 * 1024 * 1024) return toast(`„${f.name}” are peste 25 MB`, 'error')
+    setFile(f)
   }
   async function del(m) {
     const mine = m.user_id === me
     if (!(await confirmare(mine ? 'Ștergi mesajul pentru toți?' : 'Ștergi mesajul doar pentru tine?', { da: 'Șterge', pericol: true }))) return
     try {
-      if (mine) await api.deleteMessage(m.id)
+      if (mine) await api.deleteMessage(m.id, m.file_path)
       else await api.hideMessage(m.id)
       setMsgs((x) => x.filter((y) => y.id !== m.id))
     } catch (e) {
@@ -89,7 +103,8 @@ export function Chat({ channel }) {
             return (
               <div key={m.id} className={'msg' + (mine ? ' mine' : '')}>
                 {!mine && <b className="small">{m.name}</b>}
-                <div className="pre">{m.body}</div>
+                {m.file_path && <Attachment m={m} />}
+                {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
                   {mine && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
@@ -107,11 +122,54 @@ export function Chat({ channel }) {
           </div>
         )}
         <form className="chat-input" onSubmit={send}>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
+        {file && (
+          <div className="row small chat-file-pick">
+            <span className="ellipsis"><Paperclip size={14} /> {file.name} · {size(file.size)}</span>
+            <button type="button" className="icon-btn" aria-label="Scoate fișierul" onClick={() => setFile(null)}><X size={16} /></button>
+          </div>
+        )}
+        <div className="chat-tools">
+          <button type="button" className="icon-btn" title="Negrită" aria-label="Negrită" onClick={() => wrap(input.current, '*', text, setText)}><b>B</b></button>
+          <button type="button" className="icon-btn" title="Cursivă" aria-label="Cursivă" onClick={() => wrap(input.current, '_', text, setText)}><i>I</i></button>
+          <button type="button" className="icon-btn" title="Tăiat" aria-label="Tăiat" onClick={() => wrap(input.current, '~', text, setText)}><s>S</s></button>
+          {!editing && (
+            <label className="icon-btn" title="Trimite un fișier" aria-label="Trimite un fișier">
+              <Paperclip size={18} />
+              <input type="file" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
+            </label>
+          )}
+        </div>
+          <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
-          <button className="btn primary" aria-label="Trimite" disabled={!text.trim()}><Send size={18} /></button>
+          <button className="btn primary" aria-label="Trimite" disabled={sending || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
         </form>
       </main>
     </>
+  )
+}
+
+const size = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
+
+// Fișier din mesaj: pozele se văd direct, restul se descarcă
+function Attachment({ m }) {
+  const img = /^image\//.test(m.file_type || '')
+  const [url, setUrl] = useState(null)
+  useEffect(() => {
+    if (img) api.chatFileUrl(m.file_path).then(setUrl, () => {})
+  }, [m.file_path])
+  async function open() {
+    try {
+      location.href = await api.chatFileUrl(m.file_path, m.file_name || true)
+    } catch (e) {
+      toast(e.message, 'error')
+    }
+  }
+  if (img) return url ? <a href={url} target="_blank" rel="noopener noreferrer"><img className="msg-img" src={url} alt={m.file_name || 'poză'} /></a> : <div className="msg-img muted small">…</div>
+  return (
+    <button className="msg-file" onClick={open}>
+      <FileText size={22} />
+      <span className="grow ellipsis"><b>{m.file_name || 'fișier'}</b><br /><span className="muted small">{m.file_size ? size(m.file_size) : ''}</span></span>
+      <Download size={18} />
+    </button>
   )
 }
