@@ -123,7 +123,7 @@ function Player({ path, label, mine }) {
 }
 
 // MIDI: dirijorul urcă un .mid, toți îl ascultă în browser (tempo, piste separate)
-export function MidiSection({ song, row, reload, edit, onPlaying }) {
+export function MidiSection({ song, row, reload, edit, onPlaying, voicesOpen, onVoices }) {
   const { cid, choir } = useSession()
   const [busy, setBusy] = useState(false)
   async function upload(file) {
@@ -151,7 +151,7 @@ export function MidiSection({ song, row, reload, edit, onPlaying }) {
     <div className="audio-section">
       {row ? (
         <Suspense fallback={<div className="player muted small">Se încarcă MIDI…</div>}>
-          <MidiPlayer key={row.path} path={row.path} myVoice={choir.voice} onPlay={() => played('MIDI')} onPlaying={onPlaying} />
+          <MidiPlayer key={row.path} path={row.path} myVoice={choir.voice} onPlay={() => played('MIDI')} onPlaying={onPlaying} voicesOpen={voicesOpen} onVoices={onVoices} />
         </Suspense>
       ) : <div className="player empty-slot"><b><Music size={16} /> MIDI</b> <span className="muted small">fără fișier</span></div>}
       {edit && (
@@ -352,7 +352,7 @@ export function SongDetail({ id, editing = false }) {
           {((leader && ed) || midiRow) && (
             <>
               <h2>MIDI</h2>
-              <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} />
+              <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} voicesOpen={sec === 'midi'} onVoices={() => setSec(sec === 'midi' ? null : 'midi')} />
             </>
           )}
           {((canEdit && ed) || ytId(s.youtube_url)) && (
