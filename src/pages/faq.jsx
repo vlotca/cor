@@ -51,7 +51,7 @@ export function Faq() {
           <section key={sec} className="faq">
             <h3>{sec}</h3>
             {items.map(([q, a]) => (
-              <details key={q} className="more">
+              <details key={q} className="more" name="faq">
                 <summary>{q}</summary>
                 <p>{a}</p>
               </details>
