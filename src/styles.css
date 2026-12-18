@@ -531,3 +531,6 @@ main.home { margin-top: -62px; position: relative; }
 .midi-track input[type='range'] { flex: 1; min-width: 60px; }
 .midi-track .chip:first-child { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .midi-track.mine .chip:first-child { box-shadow: 0 0 0 2px var(--gold); }
+.nowrap { white-space: nowrap; }
+.midi-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.midi-voci { align-self: flex-start; }

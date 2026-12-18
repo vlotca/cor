@@ -157,21 +157,25 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
           <button className="btn sm primary" onClick={() => (playing ? stop() : start(pos >= song.duration ? 0 : pos))}>
             {loading ? 'Se încarcă…' : playing ? <><Square size={14} /> Stop</> : <><Play size={14} /> Play</>}
           </button>
-          <span className="muted small">{fmt(pos)} / {fmt(song.duration)}</span>
-          {song.tracks.length > 1 && (
-            <button className={'chip' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
-          )}
+          <span className="muted small nowrap">{fmt(pos)} / {fmt(song.duration)}</span>
         </div>
         <div className="row gap4">
-          <select className="chip" value={inst} aria-label="Instrument" onChange={(e) => { const v = e.target.value; setInst(v); localStorage.setItem('midiInst', v); if (playing) start(pos, rate, v) }}>
-            {Object.entries(INSTR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
           <button className="chip" title="Tempo" onClick={() => { setRate(nextRate); if (playing) start(pos, nextRate) }}>{rate === 1 ? '1×' : rate + '×'}</button>
           <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
         </div>
       </div>
       <input type="range" min="0" max={song.duration} step="0.1" value={pos} aria-label="Poziție"
         onChange={(e) => { const p = +e.target.value; setPos(p); if (playing) start(p) }} />
+      <div className="midi-inst" role="group" aria-label="Instrument">
+        <span className="muted small">Sunet:</span>
+        {Object.entries(INSTR).map(([k, l]) => (
+          <button key={k} className={'chip' + (inst === k ? ' on' : '')} aria-pressed={inst === k}
+            onClick={() => { setInst(k); localStorage.setItem('midiInst', k); if (playing) start(pos, rate, k) }}>{l}</button>
+        ))}
+      </div>
+      {song.tracks.length > 1 && (
+        <button className={'chip midi-voci' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+      )}
       {open && song.tracks.length > 1 && song.tracks.map((t, i) => (
         <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
           <button className={'chip' + (vols[i] ? ' on' : '')} onClick={() => setVols({ ...vols, [i]: vols[i] ? 0 : 1 })} aria-pressed={!!vols[i]}>{t.name}</button>
