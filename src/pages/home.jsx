@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database } from 'lucide-react'
+import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
@@ -27,7 +28,9 @@ const versetulZilei = () => {
 // Prima pagină: sus anunțurile, jos programul (cu cântări).
 // Dirijorii: creion mic în dreapta sus pe fiecare (modifică), „Adaugă” sub fiecare secțiune.
 export function Home() {
-  const { cid, choir, leader, admin } = useSession()
+  const { cid, choir, leader, admin, sup } = useSession()
+  const us = useLoad(() => (sup ? api.adminUsage().catch(() => null) : Promise.resolve(null)), [sup])
+  const plin = us.data ? usageMax(us.data) : 0
   const [editAnn, setEditAnn] = useState(null) // 'nou' | id anunț
   const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
   const [events, anns, mem] = r.data || [[], [], []]
@@ -45,6 +48,12 @@ export function Home() {
       <main className="home">
         {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
+        {plin >= 80 && (
+          <a className="card row cereri" href="#/admin" style={{ borderColor: '#d92d20' }}>
+            <span><Database size={18} /> Supabase e plin <b>{Math.round(plin)}%</b> din limita gratuită</span>
+            <ChevronRight size={18} />
+          </a>
+        )}
         {cereri > 0 && (
           <a className="card row cereri" href="#/membri">
             <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
