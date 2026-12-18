@@ -60,7 +60,7 @@ function note(ac, out, n, t, dur, vel) {
   }
 }
 
-export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
+export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpen, onVoices }) {
   const [song, setSong] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(false)
@@ -70,7 +70,9 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying }) {
   const [vols, setVols] = useState({})
   const [inst, setInst] = useState(() => (INSTR[localStorage.getItem('midiInst')] ? localStorage.getItem('midiInst') : 'pian'))
   const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = onVoices ? !!voicesOpen : ownOpen
+  const setOpen = onVoices ? () => onVoices() : setOwnOpen
   const st = useRef({})
   useEffect(() => onPlaying?.(playing), [playing])
 
