@@ -183,6 +183,7 @@ export const DICT = [
   ['Vocea ta în acest cor', 'Your voice in this choir', 'Tu voz en este coro'],
   ['Ești membru', 'You are a member', 'Eres miembro'],
   ['Intră ca membru', 'Join as member', 'Entrar como miembro'],
+  ['Devino membru', 'Become a member', 'Hazte miembro'],
   ['Ieși', 'Leave', 'Salir'],
   ['Ieși ca membru', 'Leave as member', 'Salir como miembro'],
   ['Ieși ca membru din {}? Rămâi administrator.', 'Leave {} as a member? You stay administrator.', '¿Salir de {} como miembro? Sigues siendo administrador.'],

@@ -30,7 +30,7 @@ function ChoirList() {
           <div className="row">
             <span><b>{c.name}</b> <span className="muted small">· {c.members} membri</span></span>
             {c.my_status === 'activ' ? (
-              c.id === cid ? <span className="ok small"><Check size={14} /> deschis</span> : <button className="btn sm" onClick={() => { pick(c.id); go('/') }}>Deschide</button>
+              c.id === cid ? <span className="ok small"><Check size={14} /> deschis</span> : <button className="btn sm" onClick={() => { pick(c.id); go('/') }}>Intră</button>
             ) : c.my_status ? <span className="muted small">în așteptare</span> : (
               <button className="btn sm" onClick={() => { setOpen(c.id); setCode('') }}>Cere să intri</button>
             )}
@@ -92,18 +92,18 @@ function SuperChoirs() {
                 <>
                   <div className="label">Vocea ta în acest cor</div>
                   <VoicePicker value={voice} onChange={setVoice} />
-                  <AsyncButton className="btn primary" onClick={async () => { await api.superMembership(c.id, true, choir.name, voice); toast('Ești membru'); await done() }}>Intră ca membru</AsyncButton>
+                  <AsyncButton className="btn primary" onClick={async () => { await api.superMembership(c.id, true, choir.name, voice); toast('Ești membru'); await done() }}>Devino membru</AsyncButton>
                 </>
               ) : (
                 <div className="row gap4">
-                  {c.id !== cid && <button className="btn sm grow" onClick={() => { pick(c.id); go('/') }}>Deschide</button>}
+                  {c.id !== cid && <button className="btn sm grow" onClick={() => { pick(c.id); go('/') }}>Intră</button>}
                   {c.me_member ? (
                     <AsyncButton className="btn sm grow" onClick={async () => {
                       if (!(await confirmare(`Ieși ca membru din ${c.name}? Rămâi administrator.`, { da: 'Ieși' }))) return
                       await api.superMembership(c.id, false, '', null)
                       await done()
                     }}><LogOut size={16} /> Ieși ca membru</AsyncButton>
-                  ) : <button className="btn sm grow" onClick={() => setJoining(c.id)}><LogIn size={16} /> Intră ca membru</button>}
+                  ) : <button className="btn sm grow" onClick={() => setJoining(c.id)}><LogIn size={16} /> Devino membru</button>}
                 </div>
               )}
             </>
