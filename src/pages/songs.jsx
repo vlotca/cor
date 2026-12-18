@@ -273,6 +273,21 @@ export function YouTubeSection({ song, reload, edit }) {
   )
 }
 
+// Meniu: o singură secțiune deschisă; audio/MIDI rămân montate (nu se oprește sunetul la închidere)
+function Sec({ k, icon: I, label, note, keep, children, sec, setSec, ed }) {
+  const open = sec === k || ed
+  return (
+    <>
+      <button className="list-row" onClick={() => setSec(sec === k ? null : k)} aria-expanded={open}>
+        <I size={18} className="menu-ic" /><span className="grow">{label}</span>
+        {note && <span className="muted small">{note}</span>}
+        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+      </button>
+      {(open || keep) && <div className="menu-body" style={open ? undefined : { display: 'none' }}>{children}</div>}
+    </>
+  )
+}
+
 export function SongDetail({ id, editing = false }) {
   const { leader, choir, me } = useSession()
   const [ed, setEd] = useState(editing)
@@ -280,6 +295,8 @@ export function SongDetail({ id, editing = false }) {
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const [sing, setSing] = useState(false)
   const [lyr, setLyr] = useState(null) // versuri în editare
+  const [midiVoices, setMidiVoices] = useState(false)
+  const m = { sec, setSec, ed }
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
@@ -317,8 +334,8 @@ export function SongDetail({ id, editing = false }) {
           </button>
         )}
       </Header>
-      <main className="two-col">
-        <div className="col">
+      <main>
+        <div>
           {proposal && (
             <div className="card warn">
               {leader ? (
@@ -342,83 +359,67 @@ export function SongDetail({ id, editing = false }) {
               {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
             </div>
             {s.tags?.length > 0 && <div className="tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
-            {s.pdf_path && <a className="btn primary block" href={'#/partitura/' + id}><FileText size={18} /> Deschide partitura</a>}
+            <div className="row" style={{ marginTop: 10 }}>
+              {s.pdf_path && <a className="btn primary grow" href={'#/partitura/' + id}><FileText size={18} /> Partitura</a>}
+              {s.lyrics && <button className="btn primary grow" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>}
+            </div>
             {!s.pdf_path && canEdit && <a className="btn block" href={`#/cantare/${id}/edit?scan=1`}><ScanLine size={18} /> Scanează partitura</a>}
           </div>
-          {Object.keys(s.start_notes || {}).length > 0 && (
-            <>
-              <h2>Ton de start</h2>
-              <StartTones notes={s.start_notes} myVoice={choir.voice} />
-            </>
-          )}
-          {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
-            <>
-              <h2>Audio pe voci</h2>
-              <AudioSection song={s} reload={r.reload} edit={leader && ed} />
-            </>
-          )}
-          {((leader && ed) || midiRow) && (
-            <>
-              <h2>MIDI</h2>
-              <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} voicesOpen={sec === 'midi'} onVoices={() => setSec(sec === 'midi' ? null : 'midi')} />
-            </>
-          )}
-          {((canEdit && ed) || ytId(s.youtube_url)) && (
-            <>
-              <button className="chip" style={{ marginTop: 14 }} onClick={() => setSec(sec === 'yt' ? null : 'yt')} aria-expanded={sec === 'yt' || ed}>
-                <MonitorPlay size={16} /> Video YouTube {sec === 'yt' || ed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
-              {(sec === 'yt' || ed) && <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>}
-            </>
-          )}
-          {hist.length > 0 && (
-            <>
-              <h2>Programată la</h2>
-              <div className="list card">
+          {sing && <Sing song={s} reload={r.reload} onClose={() => setSing(false)} />}
+          <div className="card list menu">
+            {Object.keys(s.start_notes || {}).length > 0 && (
+              <Sec {...m} k="ton" icon={Music} label="Ton de start">
+                <StartTones notes={s.start_notes} myVoice={choir.voice} />
+              </Sec>
+            )}
+            {(s.lyrics || canEdit) && (
+              <Sec {...m} k="lyr" icon={BookOpen} label="Versuri" note={!s.lyrics && 'adaugă'}>
+                {lyr !== null ? (
+                  <>
+                    <textarea rows={16} value={lyr} onChange={(e) => setLyr(e.target.value)} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} autoFocus />
+                    <div className="row" style={{ marginTop: 10 }}>
+                      <button className="btn" onClick={() => setLyr(null)}><X size={16} /> Anulează</button>
+                      <AsyncButton className="btn primary grow" onClick={saveLyrics}><Check size={16} /> Salvează</AsyncButton>
+                    </div>
+                  </>
+                ) : s.lyrics ? (
+                  <>
+                    <div className="row gap4" style={{ justifyContent: 'flex-end' }}>
+                      {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
+                      <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
+                      <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
+                    </div>
+                    <div className="lyrics" style={{ fontSize: size, marginTop: 8 }}>{s.lyrics}</div>
+                  </>
+                ) : (
+                  <button className="btn block" onClick={() => setLyr('')}><Plus size={16} /> Adaugă versuri</button>
+                )}
+              </Sec>
+            )}
+            {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
+              <Sec {...m} k="audio" icon={Volume2} label="Audio pe voci" keep>
+                <AudioSection song={s} reload={r.reload} edit={leader && ed} />
+              </Sec>
+            )}
+            {((leader && ed) || midiRow) && (
+              <Sec {...m} k="midi" icon={Music} label="MIDI" keep>
+                <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} voicesOpen={midiVoices} onVoices={() => setMidiVoices(!midiVoices)} />
+              </Sec>
+            )}
+            {((canEdit && ed) || ytId(s.youtube_url)) && (
+              <Sec {...m} k="yt" icon={MonitorPlay} label="Video YouTube">
+                <YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} />
+              </Sec>
+            )}
+            {hist.length > 0 && (
+              <Sec {...m} k="hist" icon={Repeat} label="Programată la">
                 {hist.slice(0, 6).map((e) => (
                   <a key={e.id} href={'#/eveniment/' + e.id} className="list-row"><span className="grow">{e.title}</span><span className="muted small">{scurt(e.starts_at)}</span></a>
                 ))}
-              </div>
-            </>
-          )}
-        </div>
-        <div className="col">
-          {lyr !== null ? (
-            <>
-              <h2>Versuri</h2>
-              <div className="card">
-                <textarea rows={16} value={lyr} onChange={(e) => setLyr(e.target.value)} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} autoFocus />
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button className="btn" onClick={() => setLyr(null)}><X size={16} /> Anulează</button>
-                  <AsyncButton className="btn primary grow" onClick={saveLyrics}><Check size={16} /> Salvează</AsyncButton>
-                </div>
-              </div>
-            </>
-          ) : s.lyrics ? (
-            <>
-              <div className="row gap4" style={{ marginTop: 14 }}>
-                <button className="chip" onClick={() => setSec(sec === 'lyr' ? null : 'lyr')} aria-expanded={sec === 'lyr'}>
-                  <BookOpen size={16} /> Versuri {sec === 'lyr' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </button>
-                <button className="chip" onClick={() => setSing(true)}><Maximize2 size={14} /> Cântă</button>
-              </div>
-              {sec === 'lyr' && (
-                <div className="card">
-                  <div className="row gap4" style={{ justifyContent: 'flex-end' }}>
-                    {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
-                    <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
-                    <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
-                  </div>
-                  <div className="lyrics" style={{ fontSize: size, marginTop: 8 }}>{s.lyrics}</div>
-                </div>
-              )}
-              {sing && <Sing song={s} reload={r.reload} onClose={() => setSing(false)} />}
-            </>
-          ) : canEdit ? (
-            <button className="btn block" style={{ marginTop: 14 }} onClick={() => setLyr('')}><Plus size={16} /> Adaugă versuri</button>
-          ) : (
-            !s.pdf_path && <Empty>Încă nu are versuri sau partitură.</Empty>
-          )}
+              </Sec>
+            )}
+          </div>
+          {!s.lyrics && !s.pdf_path && !canEdit && <Empty>Încă nu are versuri sau partitură.</Empty>}
         </div>
       </main>
     </>
