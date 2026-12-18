@@ -202,10 +202,18 @@ export const api = {
   async listAnnouncements(c, limit = 30) {
     return ok(await sb.from('announcements').select('*').eq('choir_id', c).order('created_at', { ascending: false }).limit(limit))
   },
-  async addAnnouncement(c, title, body) {
-    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid() }))
+  async addAnnouncement(c, title, body, poll = null) {
+    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid(), ...(poll ? { poll } : {}) }))
   },
   updateAnnouncement: async (id, title, body) => ok(await sb.from('announcements').update({ title, body }).eq('id', id)),
+  pollResults: async (a) => ok(await sb.rpc('poll_results', { a })),
+  async vote(a, option, multi, mine) {
+    const me = await uid()
+    if (mine.includes(option)) return ok(await sb.from('poll_votes').delete().eq('announcement_id', a).eq('user_id', me).eq('option', option))
+    if (!multi && mine.length) ok(await sb.from('poll_votes').delete().eq('announcement_id', a).eq('user_id', me))
+    ok(await sb.from('poll_votes').insert({ announcement_id: a, option }))
+  },
+  closePoll: async (id, closed) => ok(await sb.from('announcements').update({ poll_closed: closed }).eq('id', id)),
   deleteAnnouncement: async (id) => ok(await sb.from('announcements').delete().eq('id', id)),
 
   adminSetPassword: async (uid, pw) => ok(await sb.rpc('admin_set_password', { uid, pw })),
