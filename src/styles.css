@@ -549,3 +549,4 @@ main.home { margin-top: -62px; position: relative; }
   .chat-seg button { padding: 5px 8px; min-width: 30px; }
 }
 @media (max-width: 340px) { .chat-seg button { padding: 4px 6px; min-width: 0; } }
+.usage-card { display: block; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone, Activity, Database } from 'lucide-react'
+import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone, Activity, Database, ChevronDown, ChevronUp } from 'lucide-react'
 import { ACTIVITY_LOG } from '../config'
+import { usageBars } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { Invite } from './members'
@@ -125,31 +126,34 @@ export function Admin() {
 }
 
 // Consum Supabase față de limitele planului gratuit (doar administratorul general, SQL 022)
-const MB = 1024 * 1024
-const marime = (b) => (b >= 1024 * MB ? (b / 1024 / MB).toFixed(2) + ' GB' : (b / MB).toFixed(1) + ' MB')
+const culoare = (p) => (p >= 80 ? '#d92d20' : p > 50 ? 'var(--gold)' : 'var(--pr)')
+const Bar = ({ p }) => <div className="usage-bar"><i style={{ width: Math.max(1, p) + '%', background: culoare(p) }} /></div>
+
 function Usage() {
   const r = useLoad(() => api.adminUsage(), [])
+  const [open, setOpen] = useState(false)
   if (r.error) return <div className="card small muted"><Database size={16} /> Consum: {/admin_usage/.test(r.error.message || r.error) ? 'lipsește migrarea 022_consum.sql' : String(r.error.message || r.error)}</div>
   if (!r.data) return null
-  const u = r.data
-  const bars = [
-    ['Fișiere (partituri, audio, chat)', u.storage_bytes, 1024 * MB, marime],
-    ['Baza de date', u.db_bytes, 500 * MB, marime],
-    ['Utilizatori activi (30 zile)', u.active_30, 50000, (n) => n + ' (' + u.users + ' conturi)'],
-  ]
+  const bars = usageBars(r.data)
+  const max = Math.max(...bars.map((b) => b.p))
   return (
-    <div className="card">
-      <div className="label"><Database size={18} /> Consum Supabase (plan gratuit)</div>
-      {bars.map(([l, v, max, f]) => {
-        const p = Math.min(100, (v / max) * 100)
-        return (
-          <div key={l} className="usage">
-            <div className="row small"><span>{l}</span><span className="muted">{f(v)} din {typeof max === 'number' && max > 100000 ? marime(max) : max.toLocaleString('ro')}</span></div>
-            <div className="usage-bar"><i style={{ width: Math.max(1, p) + '%', background: p > 80 ? '#d92d20' : p > 50 ? 'var(--gold)' : 'var(--pr)' }} /></div>
-          </div>
-        )
-      })}
-      <div className="muted small">{u.files} fișiere. Traficul lunar (5 GB) îl vezi în panoul Supabase.</div>
-    </div>
+    <button className="card usage-card" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <div className="row small">
+        <span><Database size={16} /> Consum Supabase{max >= 80 ? ' · aproape de limită!' : ''}</span>
+        <span className="muted">{Math.round(max)}% {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+      </div>
+      <Bar p={max} />
+      {open && (
+        <>
+          {bars.map((b) => (
+            <div key={b.l} className="usage">
+              <div className="row small"><span>{b.l}</span><span className="muted">{b.t}</span></div>
+              <Bar p={b.p} />
+            </div>
+          ))}
+          <div className="muted small">{r.data.files} fișiere. Traficul lunar (5 GB) îl vezi în panoul Supabase.</div>
+        </>
+      )}
+    </button>
   )
 }
