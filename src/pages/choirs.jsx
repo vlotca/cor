@@ -72,7 +72,6 @@ function SuperChoirs() {
   return (
     <>
       <Err e={r.error} />
-      <p className="muted small mt0">Ești administratorul general: gestionezi toate corurile fără să fii membru. Doar tu creezi coruri și schimbi codul. Intri sau ieși ca membru când vrei.</p>
       {list.map((c) => (
         <div key={c.id} className="card form">
           {edit === c.id ? (
