@@ -381,7 +381,6 @@ details.more[open] summary { margin-bottom: 12px; }
 
 /* ─── Chat ─── */
 .chat { display: flex; flex-direction: column; gap: 10px; }
-.chat .seg { position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4; background: var(--card); box-shadow: 0 6px 12px -8px #0006; }
 .chat-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 150px; }
 .msg { align-self: flex-start; max-width: 82%; background: var(--card); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
 .msg.mine { align-self: flex-end; background: var(--pr2); border-color: transparent; border-radius: 14px 14px 4px 14px; }
@@ -539,4 +538,14 @@ main.home { margin-top: -62px; position: relative; }
 .usage-bar i { display: block; height: 100%; border-radius: 4px; }
 
 .chat-input { box-shadow: 0 -6px 12px -8px #0006; }
-@media (min-width: 900px) { .chat .seg { top: 70px; } }
+.top-actions:has(.chat-seg) { min-width: 0; flex: 0 1 auto; }
+.chat-seg { padding: 2px; gap: 2px; max-width: 100%; }
+.chat-seg button { flex: none; padding: 5px 9px; font-size: 0.82rem; white-space: nowrap; }
+.chat-seg .seg-dot { margin-left: 3px; min-width: 15px; height: 15px; line-height: 15px; font-size: 0.6rem; padding: 0 4px; }
+.chat-seg .sm { display: none; }
+@media (max-width: 560px) {
+  .chat-seg .lg { display: none; }
+  .chat-seg .sm { display: inline; }
+  .chat-seg button { padding: 5px 8px; min-width: 30px; }
+}
+@media (max-width: 340px) { .chat-seg button { padding: 4px 6px; min-width: 0; } }

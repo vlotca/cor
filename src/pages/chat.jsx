@@ -89,13 +89,19 @@ export function Chat({ channel }) {
 
   return (
     <>
-      <Header title="Chat" />
-      <main className="chat">
+      <Header title="Chat">
         {channels.length > 1 && (
-          <div className="seg">
-            {channels.map(([k, l]) => <button key={k} className={ch === k ? 'on' : ''} onClick={() => go('/chat/' + k)}>{l}{unread[k] > 0 && <i className="seg-dot">{unread[k] > 99 ? '99+' : unread[k]}</i>}</button>)}
+          <div className="seg chat-seg">
+            {channels.map(([k, l]) => (
+              <button key={k} className={ch === k ? 'on' : ''} onClick={() => go('/chat/' + k)} title={l}>
+                <span className="lg">{l}</span><span className="sm">{k === 'cor' ? 'Tot' : k}</span>
+                {unread[k] > 0 && <i className="seg-dot">{unread[k] > 99 ? '99+' : unread[k]}</i>}
+              </button>
+            ))}
           </div>
         )}
+      </Header>
+      <main className="chat">
         <Err e={err} />
         <div className="chat-list">
           {!msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
