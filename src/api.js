@@ -175,7 +175,7 @@ export const api = {
   async upload(choirId, songId, file) {
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
     const path = `${choirId}/${songId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
-    ok(await sb.storage.from('cor').upload(path, file, { contentType: file.type || undefined }))
+    ok(await sb.storage.from('cor').upload(path, file, { contentType: /^midi?$/.test(ext) ? 'audio/midi' : file.type || undefined }))
     return path
   },
   async removeFile(path) {
