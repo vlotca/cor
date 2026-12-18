@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Share2, RefreshCw, Check, X, Pencil, KeyRound } from 'lucide-react'
+import { Copy, Share2, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -9,12 +9,18 @@ export function Invite({ owner }) {
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
   const [show, setShow] = useState(false)
+  const [open, setOpen] = useState(false)
   const k = code || r.data
   if (!k) return null
   const link = location.origin + location.pathname + '#/intra/' + k
   const text = `Intră în ${choir.choir_name} din aplicația corului: ${link}`
   return (
     <div className="card invite">
+      <button className="fold-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <b><UserPlus size={18} /> Invită în cor</b>
+        <span className="muted">{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
+      </button>
+      {open && <>
       <div className="row">
         <div>
           <div className="muted small">Codul corului</div>
@@ -27,6 +33,7 @@ export function Invite({ owner }) {
         {navigator.share && <button className="btn sm grow" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} /> Trimite</button>}
         <a className="btn sm grow" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
+      </>}
     </div>
   )
 }
@@ -36,6 +43,7 @@ export function Members() {
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [all, owner] = r.data || [[], null]
   const isOwner = owner === me.id || sup
+  const [openV, setOpenV] = useState({})
   // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
   const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role === 'corist')
   const roleOptions = [['admin', 'Dirijor'], ['corist', 'Corist']]
@@ -97,8 +105,11 @@ export function Members() {
               const ms = active.filter((m) => m.voice === v)
               return (
                 <div key={v} className="card">
-                  <div className="row"><b><VoiceTag v={v} /> {n}</b><span className="muted">{ms.length}</span></div>
-                  {ms.map((m) => (
+                  <button className="fold-head" onClick={() => setOpenV({ ...openV, [v]: !openV[v] })} aria-expanded={!!openV[v]} disabled={!ms.length}>
+                    <b><VoiceTag v={v} /> {n}</b>
+                    <span className="muted">{ms.length} {ms.length > 0 && (openV[v] ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}</span>
+                  </button>
+                  {openV[v] && ms.map((m) => (
                     <div key={m.user_id} className="member">
                       <span className="grow">
                         {m.name}{m.user_id === me.id ? ' (tu)' : ''}
