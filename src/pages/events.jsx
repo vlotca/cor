@@ -190,7 +190,6 @@ export function EventDetail({ id }) {
                 </div>
               )
             })}
-            {leader && <p className="muted small">Apasă pe o voce ca să vezi cine vine. Coriștii văd doar numerele.</p>}
             {leader && openV && <p className="muted small legend"><span className="att da">vine</span> <span className="att nu">nu vine</span> <span className="att none">fără răspuns</span></p>}
           </div>
         </div>

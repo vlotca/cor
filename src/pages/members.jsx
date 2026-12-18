@@ -21,7 +21,7 @@ export function Invite({ owner }) {
           {show ? <div className="code">{k}</div> : <button className="btn sm" onClick={() => setShow(true)}>Arată codul</button>}
         </div>
       </div>
-      <p className="muted small">{leader ? 'Trimite linkul coriștilor. După ce intră, îi accepți aici.' : 'Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.'}</p>
+      {!leader && <p className="muted small">Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.</p>}
       <div className="row gap4">
         <button className="btn sm grow" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Link copiat'))}><Copy size={16} /> Copiază linkul</button>
         {navigator.share && <button className="btn sm grow" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} /> Trimite</button>}
@@ -73,7 +73,6 @@ export function Members() {
           <div className="card">
             <div className="row"><b>Parolă nouă pentru {reset.name}</b><button className="icon-btn" aria-label="Închide" onClick={() => setReset(null)}><X size={16} /></button></div>
             <p className="mt0" style={{ fontSize: '1.3rem', fontFamily: 'monospace', userSelect: 'all' }}>{reset.pw}</p>
-            <p className="muted small mt0">Trimite-i-o; după ce intră, își poate schimba parola din Profil.</p>
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(reset.pw); toast('Copiat') }}><Copy size={16} /> Copiază</button>
           </div>
         )}
