@@ -12,6 +12,7 @@ export function Admin() {
   const { cid, admin, me, refresh, choir, sup } = useSession()
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [pick, setPick] = useState('')
+  const [sec, setSec] = useState(null) // o singură secțiune deschisă
   if (!admin) return <><Header title="Administrare" /><main><Empty>Doar administratorul și dirijorii văd această pagină.</Empty></main></>
   const [all, owner] = r.data || [[], null]
   const isOwner = owner === me.id || sup
@@ -39,7 +40,7 @@ export function Admin() {
           <Err e={r.error} />
           {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
           {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b> · cine intră și ce deschide</span><ChevronRight size={18} /></a>}
-          {sup && <Usage />}
+          {sup && <Usage open={sec === 'consum'} onToggle={() => setSec(sec === 'consum' ? null : 'consum')} />}
           {r.loading && !r.data ? <Loading /> : (
             <>
               {!isOwner && (
@@ -109,7 +110,7 @@ export function Admin() {
                   </div>
                 ))}
               </div>
-              <Invite owner={isOwner} />
+              <Invite owner={isOwner} open={sec === 'inv'} onToggle={() => setSec(sec === 'inv' ? null : 'inv')} />
             </>
           )}
         </div>
@@ -122,15 +123,14 @@ export function Admin() {
 const culoare = (p) => (p >= 80 ? '#d92d20' : p > 50 ? 'var(--gold)' : 'var(--pr)')
 const Bar = ({ p }) => <div className="usage-bar"><i style={{ width: Math.max(1, p) + '%', background: culoare(p) }} /></div>
 
-function Usage() {
+function Usage({ open, onToggle }) {
   const r = useLoad(() => api.adminUsage(), [])
-  const [open, setOpen] = useState(false)
   if (r.error) return <div className="card small muted"><Database size={16} /> Consum: {/admin_usage/.test(r.error.message || r.error) ? 'lipsește migrarea 022_consum.sql' : String(r.error.message || r.error)}</div>
   if (!r.data) return null
   const bars = usageBars(r.data)
   const max = Math.max(...bars.map((b) => b.p))
   return (
-    <button className="card usage-card" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <button className="card usage-card" onClick={onToggle} aria-expanded={open}>
       <div className="row small">
         <span><Database size={16} /> Consum Supabase{max >= 80 ? ' · aproape de limită!' : ''}</span>
         <span className="muted">{Math.round(max)}% {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>

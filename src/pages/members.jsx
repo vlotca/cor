@@ -4,12 +4,14 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
 
-export function Invite({ owner }) {
+export function Invite({ owner, open: o, onToggle }) {
   const { cid, choir, leader } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
   const [show, setShow] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [own, setOwn] = useState(false)
+  const open = onToggle ? o : own
+  const setOpen = onToggle ? () => onToggle() : setOwn
   const k = code || r.data
   if (!k) return null
   const link = location.origin + location.pathname + '#/intra/' + k
@@ -75,7 +77,7 @@ export function Members() {
     <>
       <Header title="Membri" back="/profil" />
       <main>
-        <Invite owner={isOwner} />
+        <Invite owner={isOwner} open={openV === 'inv'} onToggle={() => setOpenV(openV === 'inv' ? null : 'inv')} />
         <Err e={r.error} />
         {reset && (
           <div className="card">

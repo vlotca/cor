@@ -573,3 +573,6 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .fold-head b { display: inline-flex; align-items: center; gap: 6px; }
 .fold-head .muted { display: inline-flex; align-items: center; gap: 4px; }
 .fold .card { box-shadow: none; }
+.sec { margin-top: 10px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+.sec-head span { display: inline-flex; align-items: center; gap: 8px; }
