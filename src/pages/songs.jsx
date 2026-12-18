@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp, Maximize2, ChevronLeft, ChevronRight, BookOpen, Headphones } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
@@ -396,17 +396,23 @@ export function SongDetail({ id, editing = false }) {
             </>
           ) : s.lyrics ? (
             <>
-              <div className="row">
-                <h2>Versuri</h2>
-                <div className="row gap4">
-                  {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
-                  <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
-                  <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
-                </div>
+              <div className="row gap4" style={{ marginTop: 14 }}>
+                <button className="chip" onClick={() => setSec(sec === 'lyr' ? null : 'lyr')} aria-expanded={sec === 'lyr'}>
+                  <BookOpen size={16} /> Versuri {sec === 'lyr' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                </button>
+                <button className="chip" onClick={() => setSing(true)}><Maximize2 size={14} /> Cântă</button>
               </div>
-              <button className="btn primary block" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>
-              <div className="card lyrics" style={{ fontSize: size }}>{s.lyrics}</div>
-              {sing && <Sing title={s.title} text={s.lyrics} onClose={() => setSing(false)} />}
+              {sec === 'lyr' && (
+                <div className="card">
+                  <div className="row gap4" style={{ justifyContent: 'flex-end' }}>
+                    {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
+                    <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
+                    <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
+                  </div>
+                  <div className="lyrics" style={{ fontSize: size, marginTop: 8 }}>{s.lyrics}</div>
+                </div>
+              )}
+              {sing && <Sing song={s} reload={r.reload} onClose={() => setSing(false)} />}
             </>
           ) : canEdit ? (
             <button className="btn block" style={{ marginTop: 14 }} onClick={() => setLyr('')}><Plus size={16} /> Adaugă versuri</button>
@@ -432,9 +438,17 @@ function strofe(text) {
   })
 }
 
-function Sing({ title, text, onClose }) {
-  const parts = strofe(text)
+function Sing({ song, reload, onClose }) {
+  const { leader, choir } = useSession()
+  const title = song.title
+  const parts = strofe(song.lyrics)
+  const midi = song.song_audio?.find((a) => a.voice === 'midi')
+  const hasAudio = song.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice)
   const [i, setI] = useState(0)
+  const [ui, setUi] = useState(true) // bara de sus/jos; atingerea pe mijloc o ascunde
+  const [audio, setAudio] = useState(false)
+  const [audioSeen, setAudioSeen] = useState(false)
+  const [midiOn, setMidiOn] = useState(false)
   const [size, setSize] = useState(() => +localStorage.getItem('singSize') || 28)
   useEffect(() => localStorage.setItem('singSize', size), [size])
   const mergi = (d) => setI((x) => Math.max(0, Math.min(parts.length - 1, x + d)))
@@ -454,24 +468,37 @@ function Sing({ title, text, onClose }) {
   return (
     <div className="sing" onTouchStart={(e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }}
       onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) mergi(dx < 0 ? 1 : -1) }}>
-      <div className="sing-top">
+      {ui && <div className="sing-top">
         <button className="sing-chip" onClick={onClose} aria-label="Închide"><X size={18} /></button>
         <span className="sing-title">{title}</span>
         <span className="row gap4">
+          {hasAudio && <button className={'sing-chip' + (audio || midiOn ? ' gold' : '')} onClick={() => { setAudio(!audio); setAudioSeen(true) }} aria-label="Audio și MIDI"><Headphones size={16} /></button>}
           <button className="sing-chip" onClick={() => setSize(Math.max(18, size - 3))} aria-label="Litere mai mici"><Minus size={16} /></button>
           <button className="sing-chip" onClick={() => setSize(Math.min(56, size + 3))} aria-label="Litere mai mari"><Plus size={16} /></button>
         </span>
-      </div>
-      <div className="sing-body" onClick={(e) => mergi(e.clientX > innerWidth / 2 ? 1 : -1)}>
+      </div>}
+      {audioSeen && (
+        <div className="score-audio" style={audio ? undefined : { display: 'none' }} onClick={(e) => e.stopPropagation()}>
+          <AudioSection song={song} reload={reload} />
+          {midi && <MidiSection song={song} row={midi} reload={reload} onPlaying={setMidiOn} />}
+        </div>
+      )}
+      <div className="sing-body" onClick={(e) => {
+        if (audio) return setAudio(false) // panoul se retrage, MIDI-ul cântă mai departe
+        const x = e.clientX / innerWidth
+        if (x > 0.66) mergi(1)
+        else if (x < 0.33) mergi(-1)
+        else setUi(!ui)
+      }}>
         <div className="sing-label">{p.label}</div>
         <div className={'sing-text' + (p.ref ? ' ref' : '')} style={{ fontSize: size }}>{p.text}</div>
         {parts.length > 1 && <div className="sing-dots">{parts.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>}
         {parts[i + 1] && <div className="sing-next">{parts[i + 1].label} · {parts[i + 1].text.split('\n')[0]}</div>}
       </div>
-      <div className="sing-bot">
+      {ui && <div className="sing-bot">
         <button className="sing-chip" disabled={i === 0} onClick={() => mergi(-1)}><ChevronLeft size={18} /> Înapoi</button>
         <button className="sing-chip gold" disabled={i === parts.length - 1} onClick={() => mergi(1)}>Următoarea <ChevronRight size={18} /></button>
-      </div>
+      </div>}
     </div>
   )
 }
