@@ -14,6 +14,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Plasă de siguranță: dacă după 8 s pagina e tot albă (fișiere vechi din cache), golește cache-ul și reîncarcă o dată
+      setTimeout(function () {
+        var r = document.getElementById('root')
+        if (r && r.childElementCount) return
+        if (sessionStorage.getItem('alb')) return
+        sessionStorage.setItem('alb', '1')
+        var gata = function () { location.reload() }
+        var p = []
+        if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x) })) }))
+        if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (x) { return x.unregister() })) }))
+        Promise.all(p).then(gata, gata)
+      }, 8000)
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
