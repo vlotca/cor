@@ -239,6 +239,7 @@ export const api = {
     if (!ACTIVITY_LOG || !c) return
     sb.rpc('log_activity', { c, a, r, d }).then(() => {}, () => {})
   },
+  adminUsage: async () => ok(await sb.rpc('admin_usage')),
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
   editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
   async deleteMessage(id, path) {
