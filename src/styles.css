@@ -592,3 +592,11 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .sing-dots span { width: 8px; height: 8px; border-radius: 5px; background: #3a4560; transition: width 0.2s; }
 .sing-dots span.on { width: 22px; background: #c9a24b; }
 .sing-next { color: #5d6780; font-size: 15px; text-align: center; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Pagina cântării: meniu cu secțiuni care se deschid la atingere */
+.menu { padding: 0; overflow: hidden; }
+.menu .list-row { font-weight: 600; font-size: 16px; padding: 15px 16px; }
+.menu .menu-ic { color: var(--pr); }
+.menu .list-row[aria-expanded='true'] { background: var(--pr2, #edf1f7); }
+.menu-body { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.menu-body .list-row { font-weight: 400; padding: 10px 2px; }
