@@ -43,7 +43,7 @@ export function Members() {
   const r = useLoad(() => Promise.all([api.listMembers(cid), api.choirOwner(cid).catch(() => null)]), [cid])
   const [all, owner] = r.data || [[], null]
   const isOwner = owner === me.id || sup
-  const [openV, setOpenV] = useState({})
+  const [openV, setOpenV] = useState(null)
   // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
   const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role === 'corist')
   const roleOptions = [['admin', 'Dirijor'], ['corist', 'Corist']]
@@ -105,11 +105,11 @@ export function Members() {
               const ms = active.filter((m) => m.voice === v)
               return (
                 <div key={v} className="card">
-                  <button className="fold-head" onClick={() => setOpenV({ ...openV, [v]: !openV[v] })} aria-expanded={!!openV[v]} disabled={!ms.length}>
+                  <button className="fold-head" onClick={() => setOpenV(openV === v ? null : v)} aria-expanded={openV === v} disabled={!ms.length}>
                     <b><VoiceTag v={v} /> {n}</b>
-                    <span className="muted">{ms.length} {ms.length > 0 && (openV[v] ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}</span>
+                    <span className="muted">{ms.length} {ms.length > 0 && (openV === v ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}</span>
                   </button>
-                  {openV[v] && ms.map((m) => (
+                  {openV === v && ms.map((m) => (
                     <div key={m.user_id} className="member">
                       <span className="grow">
                         {m.name}{m.user_id === me.id ? ' (tu)' : ''}
