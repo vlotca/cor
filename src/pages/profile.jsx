@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users, Pencil, Library } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
@@ -69,32 +69,31 @@ export function Profile() {
           </div>
         )}
 
-        <div className="card form">
-          <div className="row"><b><Bell size={18} /> Notificări</b><span className={push ? 'ok' : 'muted'}>{push ? 'Active' : 'Oprite'}</span></div>
+        <Fold icon={<Bell size={18} />} title="Notificări" info={<span className={push ? 'ok' : 'muted'}>{push ? 'Active' : 'Oprite'}</span>}>
           <p className="muted small">Primești anunțurile și repetițiile noi pe acest dispozitiv.</p>
           {isIOS() && !isStandalone() && <p className="small card warn">Pe iPhone: apasă Partajează › „Adaugă pe ecranul principal”, apoi deschide aplicația de acolo și activează notificările.</p>}
           <Err e={err} />
           <button className="btn" onClick={togglePush}>{push ? 'Oprește notificările' : 'Activează notificările'}</button>
-        </div>
+        </Fold>
 
-        <div className="card form">
-          <b>Aspect</b>
+        <Fold icon={<Palette size={18} />} title="Aspect" info={{ auto: 'Automat', light: 'Luminos', dark: 'Întunecat' }[theme]}>
           <div className="seg">
             {[['auto', 'Automat'], ['light', 'Luminos'], ['dark', 'Întunecat']].map(([k, l]) => (
               <button key={k} className={theme === k ? 'on' : ''} onClick={() => { applyTheme(k); setTheme(k) }}>{l}</button>
             ))}
           </div>
-        </div>
+        </Fold>
 
-        <div className="card form">
-          <b>Limba</b>
+        <Fold icon={<Languages size={18} />} title="Limba" info={LANGS.find(([k]) => k === getLang())?.[1]}>
           <div className="seg">
             {LANGS.map(([k, l]) => <button key={k} className={getLang() === k ? 'on' : ''} onClick={() => getLang() !== k && setLang(k)}>{l}</button>)}
           </div>
-        </div>
+        </Fold>
 
-        <ChangePassword />
-        <MfaSettings />
+        <Fold icon={<Lock size={18} />} title="Securitate" info="Parolă, verificare în 2 pași">
+          <ChangePassword />
+          <MfaSettings />
+        </Fold>
 
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         <a className="btn" href="#/coruri"><Library size={18} /> {sup ? 'Toate corurile' : 'Coruri'}</a>
@@ -138,6 +137,20 @@ function DeleteAccount() {
         await api.deleteAccount()
       }}>Șterge contul</AsyncButton>
       <button className="btn link" onClick={() => { setOpen(false); setP('') }}>Anulează</button>
+    </div>
+  )
+}
+
+// Secțiune strânsă: se vede doar titlul (și starea), atingi ca să se deschidă
+function Fold({ icon, title, info, children }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="card form fold">
+      <button className="fold-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <b>{icon} {title}</b>
+        <span className="muted small">{info} {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
+      </button>
+      {open && children}
     </div>
   )
 }
