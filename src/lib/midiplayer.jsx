@@ -9,6 +9,33 @@ const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 let ctx
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
 
+// Instrumente reale (FluidR3 GM, CC BY 3.0): o mostră la fiecare 3 semitonuri, restul prin transpunere
+export const INSTR = { pian: 'Pian', cor: 'Cor (aaa)', orga: 'Orgă', flaut: 'Flaut' }
+const SAMPLES = Array.from({ length: 17 }, (_, i) => 36 + i * 3)
+const banks = {}
+function loadBank(ac, inst) {
+  return (banks[inst] ||= Promise.all(SAMPLES.map((m) =>
+    fetch(`${import.meta.env.BASE_URL}sf/${inst}/${m}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((buf) => [m, buf])
+  )).then(Object.fromEntries).catch((e) => { delete banks[inst]; throw e }))
+}
+function sample(ac, out, bank, inst, n, t, dur, vel) {
+  const s = SAMPLES.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a))
+  const src = ac.createBufferSource()
+  src.buffer = bank[s]
+  src.playbackRate.value = 2 ** ((n - s) / 12)
+  const g = ac.createGain()
+  const v = 0.9 * (0.35 + vel * 0.65)
+  const end = t + Math.max(0.1, dur)
+  const rel = inst === 'pian' ? 0.35 : 0.15
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(v, t + (inst === 'pian' ? 0.005 : 0.03))
+  g.gain.setValueAtTime(v, end)
+  g.gain.exponentialRampToValueAtTime(0.0001, end + rel)
+  src.connect(g).connect(out)
+  src.start(t)
+  src.stop(end + rel + 0.05)
+}
+
 // O notă: triunghi + armonică, atac scurt și stingere ca la pian
 function note(ac, out, n, t, dur, vel) {
   const f = 440 * 2 ** ((n - 69) / 12)
@@ -41,6 +68,8 @@ export default function MidiPlayer({ path, myVoice, onPlay }) {
   const [rate, setRate] = useState(1)
   const [loop, setLoop] = useState(false)
   const [vols, setVols] = useState({})
+  const [inst, setInst] = useState(() => (INSTR[localStorage.getItem('midiInst')] ? localStorage.getItem('midiInst') : 'pian'))
+  const [loading, setLoading] = useState(false)
   const st = useRef({})
 
   useEffect(() => {
@@ -73,10 +102,14 @@ export default function MidiPlayer({ path, myVoice, onPlay }) {
     if (!keep) setPos(0)
   }
 
-  function start(from = 0, r = rate) {
+  async function start(from = 0, r = rate, ins = inst) {
     stop(true)
     const ac = audio()
     if (ac.state === 'suspended') ac.resume()
+    let bank = null
+    setLoading(true)
+    try { bank = await loadBank(ac, ins) } catch {}
+    setLoading(false)
     const out = ac.createGain()
     out.connect(ac.destination)
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
@@ -91,14 +124,15 @@ export default function MidiPlayer({ path, myVoice, onPlay }) {
         let i = idx[k]
         while (i >= 0 && i < t.notes.length && t.notes[i].time < ahead) {
           const n = t.notes[i]
-          note(ac, gains[k], n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
+          if (bank) sample(ac, gains[k], bank, ins, n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
+          else note(ac, gains[k], n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
           i++
         }
         idx[k] = i
       })
       setPos(Math.max(from, Math.min(songNow, song.duration)))
       if (songNow >= song.duration + 0.5) {
-        if (s.loop) start(0, r)
+        if (s.loop) start(0, r, ins)
         else stop()
       }
     }
@@ -119,11 +153,14 @@ export default function MidiPlayer({ path, myVoice, onPlay }) {
       <div className="row">
         <div className="row gap4">
           <button className="btn sm primary" onClick={() => (playing ? stop() : start(pos >= song.duration ? 0 : pos))}>
-            {playing ? <><Square size={14} /> Stop</> : <><Play size={14} /> Play</>}
+            {loading ? 'Se încarcă…' : playing ? <><Square size={14} /> Stop</> : <><Play size={14} /> Play</>}
           </button>
           <span className="muted small">{fmt(pos)} / {fmt(song.duration)}</span>
         </div>
         <div className="row gap4">
+          <select className="chip" value={inst} aria-label="Instrument" onChange={(e) => { const v = e.target.value; setInst(v); localStorage.setItem('midiInst', v); if (playing) start(pos, rate, v) }}>
+            {Object.entries(INSTR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
           <button className="chip" title="Tempo" onClick={() => { setRate(nextRate); if (playing) start(pos, nextRate) }}>{rate === 1 ? '1×' : rate + '×'}</button>
           <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
         </div>
