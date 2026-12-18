@@ -569,3 +569,7 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .ann-head .muted { display: inline-flex; align-items: center; gap: 4px; }
 .ann-card.nou { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 22%, var(--card)), var(--card)); border-left-width: 6px; }
 .ann-card.nou b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; margin-right: 7px; vertical-align: 2px; }
+.fold-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.fold-head b { display: inline-flex; align-items: center; gap: 6px; }
+.fold-head .muted { display: inline-flex; align-items: center; gap: 4px; }
+.fold .card { box-shadow: none; }
