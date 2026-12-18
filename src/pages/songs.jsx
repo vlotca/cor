@@ -344,19 +344,24 @@ export function SongDetail({ id, editing = false }) {
             </>
           )}
           {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
-            <Sec id="audio" title="Audio pe voci" icon={<Volume2 size={18} />} cur={sec} set={setSec} force={ed}>
+            <>
+              <h2>Audio pe voci</h2>
               <AudioSection song={s} reload={r.reload} edit={leader && ed} />
-            </Sec>
+            </>
           )}
           {((leader && ed) || midiRow) && (
-            <Sec id="midi" title="MIDI" icon={<Music size={18} />} cur={sec} set={setSec} force={ed}>
+            <>
+              <h2>MIDI</h2>
               <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} />
-            </Sec>
+            </>
           )}
           {((canEdit && ed) || ytId(s.youtube_url)) && (
-            <Sec id="yt" title="Video YouTube" icon={<MonitorPlay size={18} />} cur={sec} set={setSec} force={ed}>
-              <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>
-            </Sec>
+            <>
+              <button className="chip" style={{ marginTop: 14 }} onClick={() => setSec(sec === 'yt' ? null : 'yt')} aria-expanded={sec === 'yt' || ed}>
+                <MonitorPlay size={16} /> Video YouTube {sec === 'yt' || ed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+              {(sec === 'yt' || ed) && <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>}
+            </>
           )}
           {hist.length > 0 && (
             <>
@@ -543,15 +548,3 @@ function SongFormInner({ id, song, reload }) {
   )
 }
 
-// Secțiune strânsă pe pagina cântării. Conținutul rămâne montat (ascuns), ca audio/MIDI să nu se oprească.
-function Sec({ id, title, icon, cur, set, force, children }) {
-  const open = force || cur === id
-  return (
-    <div className="sec">
-      <button className="sec-head" onClick={() => set(cur === id ? null : id)} aria-expanded={open}>
-        <span>{icon} {title}</span>{open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-      </button>
-      <div hidden={!open}>{children}</div>
-    </div>
-  )
-}
