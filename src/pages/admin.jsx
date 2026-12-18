@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone, Activity } from 'lucide-react'
+import { Crown, Music2, UserMinus, Users, ChevronRight, Plus, Music, CalendarDays, Megaphone, Activity, Database } from 'lucide-react'
 import { ACTIVITY_LOG } from '../config'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
@@ -38,6 +38,7 @@ export function Admin() {
           <Err e={r.error} />
           {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
           {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b> · cine intră și ce deschide</span><ChevronRight size={18} /></a>}
+          {sup && <Usage />}
           {r.loading && !r.data ? <Loading /> : (
             <>
               {isOwner ? (
@@ -120,5 +121,35 @@ export function Admin() {
         </div>
       </main>
     </>
+  )
+}
+
+// Consum Supabase față de limitele planului gratuit (doar administratorul general, SQL 022)
+const MB = 1024 * 1024
+const marime = (b) => (b >= 1024 * MB ? (b / 1024 / MB).toFixed(2) + ' GB' : (b / MB).toFixed(1) + ' MB')
+function Usage() {
+  const r = useLoad(() => api.adminUsage(), [])
+  if (r.error) return <div className="card small muted"><Database size={16} /> Consum: {/admin_usage/.test(r.error.message || r.error) ? 'lipsește migrarea 022_consum.sql' : String(r.error.message || r.error)}</div>
+  if (!r.data) return null
+  const u = r.data
+  const bars = [
+    ['Fișiere (partituri, audio, chat)', u.storage_bytes, 1024 * MB, marime],
+    ['Baza de date', u.db_bytes, 500 * MB, marime],
+    ['Utilizatori activi (30 zile)', u.active_30, 50000, (n) => n + ' (' + u.users + ' conturi)'],
+  ]
+  return (
+    <div className="card">
+      <div className="label"><Database size={18} /> Consum Supabase (plan gratuit)</div>
+      {bars.map(([l, v, max, f]) => {
+        const p = Math.min(100, (v / max) * 100)
+        return (
+          <div key={l} className="usage">
+            <div className="row small"><span>{l}</span><span className="muted">{f(v)} din {typeof max === 'number' && max > 100000 ? marime(max) : max.toLocaleString('ro')}</span></div>
+            <div className="usage-bar"><i style={{ width: Math.max(1, p) + '%', background: p > 80 ? '#d92d20' : p > 50 ? 'var(--gold)' : 'var(--pr)' }} /></div>
+          </div>
+        )
+      })}
+      <div className="muted small">{u.files} fișiere. Traficul lunar (5 GB) îl vezi în panoul Supabase.</div>
+    </div>
   )
 }

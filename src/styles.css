@@ -534,3 +534,6 @@ main.home { margin-top: -62px; position: relative; }
 .nowrap { white-space: nowrap; }
 .midi-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .midi-voci { align-self: flex-start; }
+.usage { margin: 8px 0; }
+.usage-bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.usage-bar i { display: block; height: 100%; border-radius: 4px; }
