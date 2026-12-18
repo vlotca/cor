@@ -381,7 +381,7 @@ export const DICT = [
   ['Fără detalii', 'No details', 'Sin detalles'],
   ['Deschide partitura', 'Open score', 'Abrir partitura'],
   ['Ton de start', 'Starting note', 'Nota inicial'],
-  ['Cântată la', 'Sung at', 'Cantado en'],
+  ['Programată la', 'Scheduled for', 'Programado en'],
   ['Versuri', 'Lyrics', 'Letra'],
   ['Litere mai mici', 'Smaller text', 'Letra más pequeña'],
   ['Litere mai mari', 'Larger text', 'Letra más grande'],
