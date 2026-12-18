@@ -319,6 +319,7 @@ export function Score({ id }) {
   }
   const onClick = (e) => {
     if (annotate || Date.now() - gestured.current < 400) return
+    if (audioOpen) return setAudioOpen(false) // panoul audio se retrage, MIDI-ul cântă mai departe
     if (zr.current.s > 1) return setUi(!ui)
     const x = e.clientX / innerWidth
     if (x > 0.66) next()
