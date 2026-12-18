@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, Vote, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
 import { api } from '../api'
+import { Formatted } from '../lib/format'
 import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare } from '../ui'
 
 // Formularul de anunț (dirijorii), folosit și pe prima pagină
@@ -96,7 +97,7 @@ export function Announcements() {
               <b>{a.title}</b>
               {leader && <button className="icon-btn" onClick={() => del(a.id)} aria-label="Șterge"><Trash2 size={16} /></button>}
             </div>
-            {a.body && <p className="pre">{a.body}</p>}
+            {a.body && <p className="pre"><Formatted text={a.body} /></p>}
             {a.poll && <Poll ann={a} reload={r.reload} />}
             <div className="muted small">{dataOra(a.created_at)}</div>
           </div>

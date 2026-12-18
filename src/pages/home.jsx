@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
 import { AnnouncementForm, Poll } from './announcements'
+import { Formatted } from '../lib/format'
 import { InstallCard } from '../lib/install'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
@@ -71,7 +72,7 @@ export function Home() {
                 <div key={a.id} className="card ann-card">
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
                   <b>{a.title}</b>
-                  {a.body && <p className="pre">{a.body}</p>}
+                  {a.body && <p className="pre ann-scroll"><Formatted text={a.body} /></p>}
                   {a.poll && <Poll ann={a} reload={r.reload} />}
                   <div className="muted small">{dataOra(a.created_at)}</div>
                 </div>

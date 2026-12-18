@@ -563,3 +563,5 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .form label.check, label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9rem; cursor: pointer; }
 .form textarea { min-height: 84px; flex-shrink: 0; }
 .form input { flex-shrink: 0; }
+.ann-scroll { max-height: 7.5em; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; mask-image: linear-gradient(to bottom, #000 85%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+.ann-scroll:not(:hover):not(:focus) { scrollbar-width: thin; }
