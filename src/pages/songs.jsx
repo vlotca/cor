@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
-import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay } from 'lucide-react'
+import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
@@ -276,6 +276,7 @@ export function YouTubeSection({ song, reload, edit }) {
 export function SongDetail({ id, editing = false }) {
   const { leader, choir, me } = useSession()
   const [ed, setEd] = useState(editing)
+  const [ytOpen, setYtOpen] = useState(false)
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
@@ -357,8 +358,10 @@ export function SongDetail({ id, editing = false }) {
           )}
           {((canEdit && ed) || ytId(s.youtube_url)) && (
             <>
-              <h2>Video YouTube</h2>
-              <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>
+              <button className="chip" style={{ marginTop: 14 }} onClick={() => setYtOpen(!ytOpen)} aria-expanded={ytOpen || ed}>
+                <MonitorPlay size={16} /> Video YouTube {ytOpen || ed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+              {(ytOpen || ed) && <div className="card"><YouTubeSection song={s} reload={r.reload} edit={canEdit && ed} /></div>}
             </>
           )}
           {hist.length > 0 && (
