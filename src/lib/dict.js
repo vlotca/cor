@@ -459,7 +459,6 @@ export const DICT = [
   ['Detalii (opțional)', 'Details (optional)', 'Detalles (opcional)'],
   ['Șterge anunțul', 'Delete announcement', 'Borrar anuncio'],
   ['Ștergi anunțul?', 'Delete the announcement?', '¿Borrar el anuncio?'],
-  ['Trimite (cu notificare)', 'Send (with notification)', 'Enviar (con notificación)'],
 
   // Întrebări și răspunsuri
   ['Întrebări și răspunsuri', 'Questions and answers', 'Preguntas y respuestas'],

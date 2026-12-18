@@ -70,7 +70,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
           onSent?.()
         }}><Trash2 size={18} /></button>}
         {onCancel && <button type="button" className="btn" onClick={onCancel}>Renunță</button>}
-        <button className="btn primary grow" disabled={busy}>{busy ? '…' : ann ? 'Salvează' : 'Trimite (cu notificare)'}</button>
+        <button className="btn primary grow" disabled={busy}>{busy ? '…' : ann ? 'Salvează' : 'Trimite'}</button>
       </div>
     </form>
   )
