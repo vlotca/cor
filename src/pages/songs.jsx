@@ -326,8 +326,7 @@ export function SongDetail({ id, editing = false }) {
           )}
           {ed && (
             <div className="card info small">
-              Mod editare: urci audio pe fiecare voce, un fișier MIDI și pui video YouTube mai jos.
-              <a className="btn block" href={`#/cantare/${id}/edit`} style={{ marginTop: 10 }}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
+              <a className="btn block" href={`#/cantare/${id}/edit`}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
             </div>
           )}
           <div className="card">
@@ -537,7 +536,6 @@ function SongFormInner({ id, song, reload }) {
                 <label>Versuri<textarea rows={12} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
               </div>
             </details>}
-            {leader && <p className="muted small mt0">Audio pe voci îl urci în pagina cântării, după ce salvezi.</p>}
           </div>
           <div className="col-full form">
             <Err e={err} />

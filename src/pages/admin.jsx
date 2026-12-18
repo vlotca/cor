@@ -45,7 +45,6 @@ export function Admin() {
               {!isOwner && (
                 <div className="card">
                   <div className="label"><Music2 size={18} /> {choir.choir_name}</div>
-                  <p className="muted small mt0">Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.</p>
                 </div>
               )}
 
