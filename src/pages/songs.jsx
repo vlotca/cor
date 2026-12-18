@@ -279,6 +279,7 @@ export function SongDetail({ id, editing = false }) {
   const [sec, setSec] = useState(null) // o singură secțiune deschisă
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const [sing, setSing] = useState(false)
+  const [lyr, setLyr] = useState(null) // versuri în editare
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
@@ -289,6 +290,12 @@ export function SongDetail({ id, editing = false }) {
   const audio = s.song_audio.filter((a) => a.voice !== 'midi').sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
   const proposal = s.approved === false
   const canEdit = leader
+  async function saveLyrics() {
+    await api.saveSong({ id, lyrics: lyr.trim() || null })
+    setLyr(null)
+    toast('Versuri salvate')
+    r.reload()
+  }
   async function approve() {
     await api.saveSong({ id, approved: true })
     toast('Aprobată: acum o văd toți')
@@ -376,11 +383,23 @@ export function SongDetail({ id, editing = false }) {
           )}
         </div>
         <div className="col">
-          {s.lyrics ? (
+          {lyr !== null ? (
+            <>
+              <h2>Versuri</h2>
+              <div className="card">
+                <textarea rows={16} value={lyr} onChange={(e) => setLyr(e.target.value)} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} autoFocus />
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="btn" onClick={() => setLyr(null)}><X size={16} /> Anulează</button>
+                  <AsyncButton className="btn primary grow" onClick={saveLyrics}><Check size={16} /> Salvează</AsyncButton>
+                </div>
+              </div>
+            </>
+          ) : s.lyrics ? (
             <>
               <div className="row">
                 <h2>Versuri</h2>
                 <div className="row gap4">
+                  {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
                   <button className="chip" onClick={() => setSize(Math.max(14, size - 2))} aria-label="Litere mai mici"><Minus size={14} /></button>
                   <button className="chip" onClick={() => setSize(Math.min(40, size + 2))} aria-label="Litere mai mari"><Plus size={14} /></button>
                 </div>
@@ -389,6 +408,8 @@ export function SongDetail({ id, editing = false }) {
               <div className="card lyrics" style={{ fontSize: size }}>{s.lyrics}</div>
               {sing && <Sing title={s.title} text={s.lyrics} onClose={() => setSing(false)} />}
             </>
+          ) : canEdit ? (
+            <button className="btn block" style={{ marginTop: 14 }} onClick={() => setLyr('')}><Plus size={16} /> Adaugă versuri</button>
           ) : (
             !s.pdf_path && <Empty>Încă nu are versuri sau partitură.</Empty>
           )}
