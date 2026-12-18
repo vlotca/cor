@@ -186,6 +186,8 @@ export function Score({ id }) {
   const [scope, setScope] = useState(() => localStorage.getItem('annScope') || 'eu')
   const [mine, setMine] = useState([])
   const [audioOpen, setAudioOpen] = useState(false)
+  const [audioSeen, setAudioSeen] = useState(false)
+  const [midiOn, setMidiOn] = useState(false)
   const [ytOpen, setYtOpen] = useState(false)
 
   useEffect(() => {
@@ -376,8 +378,8 @@ export function Score({ id }) {
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{pages.join('–')} / {total}</span></div>
           {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
-          {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === choir.voice) && (
-            <button className={'icon-btn light' + (audioOpen ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
+          {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice) && (
+            <button className={'icon-btn light' + (audioOpen || midiOn ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setAudioSeen(true); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
           )}
           {!annotate && (ytId(song.data.youtube_url) || leader) && (
             <button className={'icon-btn light' + (ytOpen ? ' on' : '')} onClick={() => { setYtOpen(!ytOpen); setAudioOpen(false) }} aria-label="Video YouTube" title="Video YouTube"><MonitorPlay size={20} /></button>
@@ -395,10 +397,10 @@ export function Score({ id }) {
           </button>
         </div>
       )}
-      {audioOpen && !annotate && (
-        <div className="score-audio" onClick={(e) => e.stopPropagation()}>
+      {audioSeen && (
+        <div className="score-audio" style={audioOpen && !annotate ? undefined : { display: 'none' }} onClick={(e) => e.stopPropagation()}>
           <AudioSection song={song.data} reload={song.reload} />
-          {song.data.song_audio?.find((a) => a.voice === 'midi') && <MidiSection song={song.data} row={song.data.song_audio.find((a) => a.voice === 'midi')} reload={song.reload} />}
+          {song.data.song_audio?.find((a) => a.voice === 'midi') && <MidiSection song={song.data} row={song.data.song_audio.find((a) => a.voice === 'midi')} reload={song.reload} onPlaying={setMidiOn} />}
         </div>
       )}
       {ytOpen && !annotate && (
