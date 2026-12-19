@@ -70,6 +70,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpe
   const [vols, setVols] = useState({})
   const [inst, setInst] = useState(() => (INSTR[localStorage.getItem('midiInst')] ? localStorage.getItem('midiInst') : 'pian'))
   const [loading, setLoading] = useState(false)
+  const [instOpen, setInstOpen] = useState(false)
   const [ownOpen, setOwnOpen] = useState(false)
   const open = onVoices ? !!voicesOpen : ownOpen
   const setOpen = onVoices ? () => onVoices() : setOwnOpen
@@ -173,15 +174,21 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpe
       </div>
       <input type="range" min="0" max={song.duration} step="0.1" value={pos} aria-label="Poziție"
         onChange={(e) => { const p = +e.target.value; setPos(p); if (playing) start(p) }} />
-      <div className="midi-inst" role="group" aria-label="Instrument">
-        <span className="muted small">Sunet:</span>
-        {Object.entries(INSTR).map(([k, l]) => (
-          <button key={k} className={'chip' + (inst === k ? ' on' : '')} aria-pressed={inst === k}
-            onClick={() => { setInst(k); localStorage.setItem('midiInst', k); if (playing) start(pos, rate, k) }}>{l}</button>
-        ))}
+      <div className="midi-inst">
+        <button className={'chip' + (instOpen ? ' on' : '')} onClick={() => setInstOpen(!instOpen)} aria-expanded={instOpen} title="Sunet">
+          {INSTR[inst]} {instOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+        {song.tracks.length > 1 && (
+          <button className={'chip' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+        )}
       </div>
-      {song.tracks.length > 1 && (
-        <button className={'chip midi-voci' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+      {instOpen && (
+        <div className="midi-inst" role="group" aria-label="Instrument">
+          {Object.entries(INSTR).map(([k, l]) => (
+            <button key={k} className={'chip' + (inst === k ? ' on' : '')} aria-pressed={inst === k}
+              onClick={() => { setInst(k); setInstOpen(false); localStorage.setItem('midiInst', k); if (playing) start(pos, rate, k) }}>{l}</button>
+          ))}
+        </div>
       )}
       {open && song.tracks.length > 1 && song.tracks.map((t, i) => (
         <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
