@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download } from 'lucide-react'
+import { Copy, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -24,20 +24,21 @@ export function Invite({ owner, open: o, onToggle }) {
         <span className="muted">{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
       </button>
       {open && <>
-      <div className="row">
-        <div>
+      <div className="invite-code">
+        <div className="grow">
           <div className="muted small">Codul corului</div>
-          {show ? <div className="code">{k}</div> : <button className="btn sm" onClick={() => setShow(true)}>Arată codul</button>}
+          <div className="code">{show ? k : '•'.repeat(Math.min(k.length, 8))}</div>
         </div>
+        <button className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Ascunde codul' : 'Arată codul'}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
       </div>
       {!leader && <p className="muted small">Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.</p>}
-      <div className="row gap4">
-        <a className="btn sm grow" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">WhatsApp</a>
-        <button className={'btn sm grow' + (qr ? ' primary' : '')} onClick={async () => {
+      <div className="invite-actions">
+        <a className="btn wa" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer"><MessageCircle size={18} /> WhatsApp</a>
+        <button className={'btn' + (qr ? ' primary' : '')} onClick={async () => {
           if (qr) return setQr(null)
           const { toDataURL } = await import('qrcode')
           setQr(await toDataURL(link, { width: 600, margin: 2 }))
-        }}><QrCode size={16} /> QR</button>
+        }}><QrCode size={18} /> Cod QR</button>
       </div>
       {qr && (
         <div style={{ textAlign: 'center', marginTop: 10 }}>
