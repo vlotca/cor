@@ -253,6 +253,11 @@ export const api = {
     }
     return ok(await sb.from('messages').insert(row))
   },
+  async cleanOldChatFiles(c) {
+    const { data, error } = await sb.rpc('chat_expire_files', { c })
+    if (error || !data?.length) return
+    await sb.storage.from('chat').remove(data)
+  },
   chatFileUrl: async (path, download) => ok(await sb.storage.from('chat').createSignedUrl(path, 3600, download ? { download } : undefined)).signedUrl,
 
   // ─── Jurnal activitate (SQL 018): scrierea nu blochează niciodată aplicația ───

@@ -17,6 +17,12 @@ export function Chat({ channel }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
+  useEffect(() => {
+    const k = 'chatClean-' + cid
+    if (!leader || Date.now() - (+localStorage.getItem(k) || 0) < 864e5) return
+    localStorage.setItem(k, Date.now())
+    api.cleanOldChatFiles(cid).catch(() => {})
+  }, [cid, leader])
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const [me, setMe] = useState(null)
