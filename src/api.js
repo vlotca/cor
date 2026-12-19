@@ -127,6 +127,8 @@ export const api = {
   // ─── Evenimente și prezență ───
   // summary = numere pe voce/status (fără nume). Fără migrarea 011: null, se numără din attendance.
   async listEvents(c, { past = false } = {}) {
+    // evenimentele repetate care au trecut primesc următoarea dată (SQL 027; fără el se ignoră)
+    if (!past) await sb.rpc('events_roll', { c })
     const now = new Date(Date.now() - 3 * 3600e3).toISOString()
     let q = sb.from('events').select('*, attendance(user_id, status), event_songs(position, song:songs(id, title))').eq('choir_id', c)
     q = past ? q.lt('starts_at', now).order('starts_at', { ascending: false }).limit(30) : q.gte('starts_at', now).order('starts_at')
@@ -215,10 +217,10 @@ export const api = {
   async listAnnouncements(c, limit = 30) {
     return ok(await sb.from('announcements').select('*').eq('choir_id', c).order('created_at', { ascending: false }).limit(limit))
   },
-  async addAnnouncement(c, title, body, poll = null, ends_at = null, repeat = null) {
-    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid(), ...(poll ? { poll } : {}), ...(ends_at ? { ends_at, repeat } : {}) }))
+  async addAnnouncement(c, title, body, poll = null, ends_at = null) {
+    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid(), ...(poll ? { poll } : {}), ...(ends_at ? { ends_at } : {}) }))
   },
-  updateAnnouncement: async (id, title, body, ends_at, repeat) => ok(await sb.from('announcements').update({ title, body, ends_at, repeat: ends_at ? repeat : null }).eq('id', id)),
+  updateAnnouncement: async (id, title, body, ends_at) => ok(await sb.from('announcements').update({ title, body, ends_at }).eq('id', id)),
   pollResults: async (a) => ok(await sb.rpc('poll_results', { a })),
   async vote(a, option, multi, mine) {
     const me = await uid()

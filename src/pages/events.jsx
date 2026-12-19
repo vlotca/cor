@@ -1,9 +1,9 @@
 import { locale } from '../lib/i18n'
 import { useState } from 'react'
-import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
+import { Plus, MapPin, Clock, Pencil, Trash2, Music, Repeat } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
-import { KINDS, ATT, VOICES, PRESETS } from '../config'
+import { KINDS, ATT, VOICES, PRESETS, REPETA } from '../config'
 
 // Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
 // După ce ai răspuns, butoanele dispar; rămâne o etichetă mică sus în colț (lângă creion) ca să schimbi.
@@ -81,6 +81,7 @@ export function EventCard({ ev, reload, edit }) {
           <div className="muted small">
             {ziua(ev.starts_at)}, {ora(ev.starts_at)}
             {ev.place ? ' · ' + ev.place : ''}
+            {ev.repeat ? <> · <Repeat size={12} /> {REPETA[ev.repeat]}</> : ''}
           </div>
         </div>
       </a>
@@ -143,7 +144,7 @@ export function EventDetail({ id }) {
         <div className="col">
           <div className="card rel">
             <h2 className="mt0 pr-mini">{ev.title}</h2>
-            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}</p>
+            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}{ev.repeat ? ' · ' + REPETA[ev.repeat] : ''}</p>
             {ev.place && <p className="line"><MapPin size={16} /> {ev.place}</p>}
             {ev.notes && <p className="pre">{ev.notes}</p>}
             <Rsvp event={ev} onChange={r.reload} />
@@ -237,7 +238,7 @@ function EventFormInner({ id, ev, songs }) {
     e.preventDefault()
     setErr('')
     try {
-      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null }
+      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null } : {}) }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
       toast('Salvat')
@@ -273,6 +274,12 @@ function EventFormInner({ id, ev, songs }) {
               </select>
             </label>
             <label>Data<input type="date" value={f.date} onChange={set('date')} required /></label>
+            <label>Se repetă
+              <select value={f.repeat || ''} onChange={set('repeat')}>
+                <option value="">Nu</option>
+                {Object.entries(REPETA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
             <label>Locul<input value={f.place || ''} onChange={set('place')} placeholder="ex. Biserica, sala de jos" /></label>
             <label>Note<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="ex. Aduceți partiturile noi" /></label>
           </div>

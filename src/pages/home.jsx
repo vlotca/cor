@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp, Repeat } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp } from 'lucide-react'
 import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
-import { AnnouncementForm, Poll, activ, nextDate } from './announcements'
+import { AnnouncementForm, Poll, activ } from './announcements'
 import { Formatted } from '../lib/format'
 import { InstallCard } from '../lib/install'
 
@@ -37,8 +37,8 @@ export function Home() {
   const [open, setOpen] = useState(null)
   const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem('annSeen') || '[]') } catch { return [] } })
   // anunțul repetat redevine „nou” la fiecare dată
-  const key = (a) => (a.repeat ? a.id + '@' + nextDate(a).toISOString() : a.id)
-  const nou = (a) => !seen.includes(key(a)) && (a.repeat || Date.now() - new Date(a.created_at) < 14 * 864e5)
+  const key = (a) => a.id
+  const nou = (a) => !seen.includes(key(a)) && Date.now() - new Date(a.created_at) < 14 * 864e5
   const toggle = (a) => {
     const id = a.id
     setOpen(open === id ? null : id)
@@ -88,7 +88,7 @@ export function Home() {
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
                   <button className="ann-head" onClick={() => toggle(a)} aria-expanded={open === a.id}>
                     <b>{a.title}</b>
-                    <span className="muted small">{a.repeat ? <><Repeat size={12} /> {dataOra(nextDate(a))}</> : dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    <span className="muted small">{dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
                   {open === a.id && (
                     <>
