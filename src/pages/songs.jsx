@@ -550,22 +550,7 @@ function SongFormInner({ id, song, reload }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const [titleMsg, setTitleMsg] = useState('')
-  // partitură aleasă: dacă titlul e gol, îl citim de pe ea (textul mare de sus)
-  async function pickPdf(file) {
-    setPdf(file)
-    if (!file || f.title.trim()) return
-    setTitleMsg('Citesc titlul de pe partitură…')
-    try {
-      const { titleFromPdf } = await import('../lib/titlu')
-      const t = await titleFromPdf(file)
-      if (!t) return setTitleMsg('Nu am găsit titlul, scrie-l tu.')
-      setF((prev) => (prev.title.trim() ? prev : { ...prev, title: t }))
-      setTitleMsg('Titlu citit automat. Verifică-l.')
-    } catch {
-      setTitleMsg('Nu am putut citi titlul, scrie-l tu.')
-    }
-  }
+  const pickPdf = (file) => setPdf(file)
   const MAX = 25 * 1024 * 1024
 
   async function save(e) {
@@ -640,7 +625,7 @@ function SongFormInner({ id, song, reload }) {
                 />
               </Suspense>
             )}
-            <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
+            <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
             {leader && (
               <label>Înregistrare cor (audio)
                 <input type="file" accept={AUDIO_ACCEPT} onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
