@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Share2, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download } from 'lucide-react'
+import { RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -32,8 +32,6 @@ export function Invite({ owner, open: o, onToggle }) {
       </div>
       {!leader && <p className="muted small">Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.</p>}
       <div className="row gap4">
-        <button className="btn sm grow" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Link copiat'))}><Copy size={16} /> Copiază linkul</button>
-        {navigator.share && <button className="btn sm grow" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} /> Trimite</button>}
         <a className="btn sm grow" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">WhatsApp</a>
         <button className={'btn sm grow' + (qr ? ' primary' : '')} onClick={async () => {
           if (qr) return setQr(null)
