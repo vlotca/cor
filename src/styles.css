@@ -185,7 +185,11 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .voice { flex: none; }
 .member { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); }
 .member select { width: auto; padding: 4px 6px; font-size: 0.85rem; }
-.invite .code { font-size: 1.8rem; font-weight: 800; letter-spacing: 0.15em; color: var(--pr); }
+.invite-code { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--pr2); }
+.invite-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.invite-actions .btn { justify-content: center; gap: 8px; }
+.invite-actions .btn.wa { background: #25d366; border-color: #25d366; color: #fff; }
+.invite .code { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.15em; color: var(--pr); }
 
 /* Partitura pe tot ecranul */
 .score { position: fixed; inset: 0; background: var(--card); z-index: 50; user-select: none; }
