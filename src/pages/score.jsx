@@ -1,6 +1,6 @@
 // Mod partitură: PDF pe tot ecranul, pentru tabletă pe pupitru.
 // Atingi dreapta/stânga (sau săgeți / pedală Bluetooth) ca să întorci pagina.
-// Pe ecran lat (tabletă culcată, PC) arată două pagini una lângă alta.
+// Mereu o singură pagină pe ecran, și pe ecran lat.
 // Adnotări: creion, marker și text, vizibile pentru tine, vocea ta sau tot corul.
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as pdfjs from 'pdfjs-dist'
@@ -234,8 +234,7 @@ export function Score({ id }) {
     }
   }, [])
 
-  const two = box.w > box.h * 1.1 && box.w >= 700 && (pdf?.numPages || 0) > 1
-  const step = two ? 2 : 1
+  const step = 1
   const total = pdf?.numPages || 1
   const goTo = useCallback((p) => setPage(Math.max(1, Math.min(p, total))), [total])
   const next = useCallback(() => goTo(page + step), [page, step, goTo])
@@ -366,8 +365,8 @@ export function Score({ id }) {
 
   if (song.loading) return <Loading />
   if (!song.data?.pdf_path) return <main><Err e={song.error || 'Cântarea nu are partitură.'} /></main>
-  const pbox = { w: two ? box.w / 2 - 6 : box.w, h: box.h }
-  const pages = two ? [page, page + 1].filter((p) => p <= total) : [page]
+  const pbox = box
+  const pages = [page]
   const draw = annotate ? { tool, color, add, remove } : null
   const visible = show || annotate ? anns : []
   const scopes = [['eu', 'Doar eu'], ...(choir.voice ? [['voce', 'Vocea mea (' + VOICES[choir.voice] + ')']] : []), ...(leader ? [['toti', 'Tot corul']] : [])]
@@ -377,7 +376,7 @@ export function Score({ id }) {
       {(ui || annotate) && (
         <div className="score-bar">
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
-          <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{pages.join('–')} / {total}</span></div>
+          <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{page} / {total}</span></div>
           {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
           {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice) && (
             <button className={'icon-btn light' + (audioOpen || midiOn ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setAudioSeen(true); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
