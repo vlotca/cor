@@ -501,7 +501,6 @@ function Sing({ song, reload, onClose }) {
         {p.label && <div className="sing-label">{p.label}</div>}
         <div className={'sing-text' + (p.ref ? ' ref' : '')} style={{ fontSize: size }}>{p.text}</div>
         {parts.length > 1 && <div className="sing-dots">{parts.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>}
-        {parts[i + 1] && <div className="sing-next">{parts[i + 1].label && parts[i + 1].label + ' · '}{parts[i + 1].text.split('\n')[0]}</div>}
       </div>
       {ui && <div className="sing-bot">
         <button className="sing-chip" disabled={i === 0} onClick={() => mergi(-1)}><ChevronLeft size={18} /> Înapoi</button>
