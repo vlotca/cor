@@ -282,8 +282,8 @@ export function YouTubeSection({ song, reload, edit }) {
 }
 
 // Meniu: o singură secțiune deschisă; audio/MIDI rămân montate (nu se oprește sunetul la închidere)
-function Sec({ k, icon: I, label, note, keep, children, sec, setSec, ed }) {
-  const open = sec === k || ed
+function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
+  const open = sec === k
   return (
     <>
       <button className="list-row" onClick={() => setSec(sec === k ? null : k)} aria-expanded={open}>
