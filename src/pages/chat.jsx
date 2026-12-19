@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUnread } from '../lib/unread'
-import { Send, Trash2, Pencil, X, FileText, Download, Music } from 'lucide-react'
+import { Send, Trash2, Pencil, X, Paperclip, FileText, Download, Music } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
