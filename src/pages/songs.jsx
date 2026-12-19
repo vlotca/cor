@@ -8,7 +8,7 @@ import { play, notesFor, solfege } from '../lib/tone'
 const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 
-const AUDIO_VOICES = { ...VOICES, toate: 'Toate vocile' }
+const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
 export function Songs() {
   const { cid, leader } = useSession()
@@ -397,7 +397,7 @@ export function SongDetail({ id, editing = false }) {
               </Sec>
             )}
             {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
-              <Sec {...m} k="audio" icon={Volume2} label="Audio pe voci" keep>
+              <Sec {...m} k="audio" icon={Volume2} label="Audio" keep>
                 <AudioSection song={s} reload={r.reload} edit={leader && ed} />
               </Sec>
             )}
@@ -627,6 +627,13 @@ function SongFormInner({ id, song, reload }) {
               </Suspense>
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
+            {leader && (
+              <label>Înregistrare cor (audio)
+                <input type="file" accept="audio/*" onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
+                {audio.toate ? <span className="ok small">✓ {audio.toate.name} — se încarcă când apeși Salvează</span>
+                  : song?.song_audio?.some((a) => a.voice === 'toate') && <span className="muted small">Are deja înregistrare. Alege alt fișier ca s-o înlocuiești.</span>}
+              </label>
+            )}
             {id && <details className="more">
               <summary>Detalii opționale: nr. imnar, tonalitate, autor, etichete, ton de start, versuri</summary>
               <div className="form">
