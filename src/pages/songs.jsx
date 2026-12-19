@@ -8,6 +8,7 @@ import { play, notesFor, solfege } from '../lib/tone'
 const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 
+const AUDIO_ACCEPT = 'audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/opus,audio/webm,audio/flac,audio/amr,audio/3gpp,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp'
 const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
 export function Songs() {
@@ -217,7 +218,7 @@ export function AudioSection({ song, reload, edit }) {
               <div className="row gap4 audio-actions">
                 <label className="btn sm">
                   {busy === v ? 'Se încarcă…' : a ? 'Înlocuiește' : <><Plus size={14} /> Urcă audio</>}
-                  <input type="file" accept="audio/*" hidden disabled={!!busy} onChange={(e) => { upload(v, e.target.files[0]); e.target.value = '' }} />
+                  <input type="file" accept={AUDIO_ACCEPT} hidden disabled={!!busy} onChange={(e) => { upload(v, e.target.files[0]); e.target.value = '' }} />
                 </label>
                 {a && <button className="icon-btn" onClick={() => del(a)} aria-label={'Șterge audio ' + AUDIO_VOICES[v]}><Trash2 size={16} /></button>}
               </div>
@@ -618,7 +619,7 @@ function SongFormInner({ id, song, reload }) {
               : song?.pdf_path && <span className="muted small">Are deja partitură. Scanează sau alege alt fișier ca s-o înlocuiești.</span>}
             <div className="pdf-pick">
               <button type="button" className="btn gold" onClick={() => setScan(true)}><ScanLine size={18} /> Scanează cu camera</button>
-              <input type="file" accept="application/pdf" aria-label="Alege PDF" onChange={(e) => pickPdf(e.target.files[0] || null)} />
+              <input type="file" accept="application/pdf,.pdf" aria-label="Alege PDF" onChange={(e) => pickPdf(e.target.files[0] || null)} />
             </div>
             {scan && (
               <Suspense fallback={null}>
@@ -635,7 +636,7 @@ function SongFormInner({ id, song, reload }) {
             <label>Titlu<input value={f.title} onChange={set('title')} required />{titleMsg && <span className="muted small">{titleMsg}</span>}</label>
             {leader && (
               <label>Înregistrare cor (audio)
-                <input type="file" accept="audio/*" onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
+                <input type="file" accept={AUDIO_ACCEPT} onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
                 {audio.toate ? <span className="ok small">✓ {audio.toate.name} — se încarcă când apeși Salvează</span>
                   : song?.song_audio?.some((a) => a.voice === 'toate') && <span className="muted small">Are deja înregistrare. Alege alt fișier ca s-o înlocuiești.</span>}
               </label>
