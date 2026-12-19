@@ -183,7 +183,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpe
         )}
       </div>
       {instOpen && (
-        <div className="midi-inst" role="group" aria-label="Instrument">
+        <div className="midi-inst-list" role="group" aria-label="Instrument">
           {Object.entries(INSTR).map(([k, l]) => (
             <button key={k} className={'chip' + (inst === k ? ' on' : '')} aria-pressed={inst === k}
               onClick={() => { setInst(k); setInstOpen(false); localStorage.setItem('midiInst', k); if (playing) start(pos, rate, k) }}>{l}</button>
