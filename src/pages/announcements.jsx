@@ -1,8 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Trash2, Vote, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
+import { Trash2, Vote, Plus, X, Check, Lock, LockOpen, Repeat } from 'lucide-react'
 import { api } from '../api'
 import { Formatted } from '../lib/format'
-import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare, toLocalInput, fromLocalInput } from '../ui'
+
+// Anunț cu dată: dispare după ea; dacă se repetă, sare la următoarea dată (săptămânal, la 2 săptămâni, lunar)
+export const REPETA = { saptamanal: 'Săptămânal', '2saptamani': 'La 2 săptămâni', lunar: 'Lunar' }
+export function nextDate(a) {
+  if (!a.ends_at) return null
+  const d = new Date(a.ends_at)
+  if (!a.repeat) return d
+  for (let i = 0; d <= Date.now() && i < 2000; i++) {
+    if (a.repeat === 'lunar') d.setMonth(d.getMonth() + 1)
+    else d.setDate(d.getDate() + (a.repeat === '2saptamani' ? 14 : 7))
+  }
+  return d
+}
+export const activ = (a) => !a.ends_at || nextDate(a) > Date.now()
 
 // Formularul de anunț (dirijorii), folosit și pe prima pagină
 // cu `ann` modifică un anunț existent (fără notificare nouă), cu onDelete îl poate și șterge
@@ -15,22 +29,28 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
   const [q, setQ] = useState('')
   const [opts, setOpts] = useState(['', ''])
   const [multi, setMulti] = useState(false)
+  const [ends, setEnds] = useState(ann?.ends_at ? toLocalInput(ann.ends_at) : '')
+  const [repeat, setRepeat] = useState(ann?.repeat || '')
   async function send(e) {
     e.preventDefault()
     setBusy(true)
     try {
+      if (repeat && !ends) throw new Error('Alege data și ora')
+      const e2 = fromLocalInput(ends)
       if (ann) {
-        await api.updateAnnouncement(ann.id, title.trim(), body.trim() || null)
+        await api.updateAnnouncement(ann.id, title.trim(), body.trim() || null, e2, repeat || null)
         toast('Anunț modificat')
       } else {
         const o = opts.map((x) => x.trim()).filter(Boolean)
         if (poll && o.length < 2) throw new Error('Votul are nevoie de cel puțin 2 opțiuni')
-        await api.addAnnouncement(cid, title.trim(), body.trim() || null, poll ? { question: (q.trim() || title.trim()).slice(0, 200), options: o.map((x) => x.slice(0, 80)), multi } : null)
+        await api.addAnnouncement(cid, title.trim(), body.trim() || null, poll ? { question: (q.trim() || title.trim()).slice(0, 200), options: o.map((x) => x.slice(0, 80)), multi } : null, e2, repeat || null)
         setTitle('')
         setBody('')
         setPoll(false)
         setQ('')
         setOpts(['', ''])
+        setEnds('')
+        setRepeat('')
         toast('Anunț trimis la tot corul')
       }
       onSent?.()
@@ -43,6 +63,17 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
     <form className="card form" onSubmit={send}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titlu, ex. Sâmbătă venim la 9:00" required minLength={2} maxLength={120} />
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalii (opțional)" maxLength={3000} />
+      <div className="row gap4">
+        <label className="grow small">{repeat ? 'Data și ora' : 'Dispare după (opțional)'}
+          <input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} />
+        </label>
+        <label className="small">Se repetă
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value)}>
+            <option value="">Nu</option>
+            {Object.entries(REPETA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+      </div>
       {!ann && (
         <label className="check">
           <input type="checkbox" checked={poll} onChange={(e) => setPoll(e.target.checked)} /> <Vote size={16} /> Adaugă vot
@@ -79,7 +110,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
 export function Announcements() {
   const { leader } = useSession()
   const { cid } = useSession()
-  const r = useLoad(() => api.listAnnouncements(cid, 50), [cid], 60000)
+  const r = useLoad(() => api.listAnnouncements(cid, 50).then((l) => l.filter(activ)), [cid], 60000)
   async function del(id) {
     if (!(await confirmare('Ștergi anunțul?', { da: 'Șterge', pericol: true }))) return
     await api.deleteAnnouncement(id)
@@ -99,7 +130,7 @@ export function Announcements() {
             </div>
             {a.body && <p className="pre"><Formatted text={a.body} /></p>}
             {a.poll && <Poll ann={a} reload={r.reload} />}
-            <div className="muted small">{dataOra(a.created_at)}</div>
+            <div className="muted small">{a.repeat ? <><Repeat size={12} /> {dataOra(nextDate(a))}</> : dataOra(a.created_at)}</div>
           </div>
         )) : <Empty>Niciun anunț.</Empty>}
       </main>

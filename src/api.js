@@ -215,10 +215,10 @@ export const api = {
   async listAnnouncements(c, limit = 30) {
     return ok(await sb.from('announcements').select('*').eq('choir_id', c).order('created_at', { ascending: false }).limit(limit))
   },
-  async addAnnouncement(c, title, body, poll = null) {
-    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid(), ...(poll ? { poll } : {}) }))
+  async addAnnouncement(c, title, body, poll = null, ends_at = null, repeat = null) {
+    ok(await sb.from('announcements').insert({ choir_id: c, title, body, created_by: await uid(), ...(poll ? { poll } : {}), ...(ends_at ? { ends_at, repeat } : {}) }))
   },
-  updateAnnouncement: async (id, title, body) => ok(await sb.from('announcements').update({ title, body }).eq('id', id)),
+  updateAnnouncement: async (id, title, body, ends_at, repeat) => ok(await sb.from('announcements').update({ title, body, ends_at, repeat: ends_at ? repeat : null }).eq('id', id)),
   pollResults: async (a) => ok(await sb.rpc('poll_results', { a })),
   async vote(a, option, multi, mine) {
     const me = await uid()
