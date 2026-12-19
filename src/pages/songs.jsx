@@ -8,7 +8,8 @@ import { play, notesFor, solfege } from '../lib/tone'
 const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 
-const AUDIO_ACCEPT = 'audio/*'
+// application/ogg + extensii: Android deschide selectorul de fișiere (cu dosare), nu doar biblioteca audio, care ascunde notele WhatsApp
+const AUDIO_ACCEPT = 'audio/*,application/ogg,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav,.amr,.3gp,.flac'
 const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
 export function Songs() {
