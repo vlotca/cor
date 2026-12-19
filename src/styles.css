@@ -599,7 +599,6 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .sing-dots { display: flex; gap: 6px; margin: 22px 0 12px; flex-wrap: wrap; justify-content: center; }
 .sing-dots span { width: 8px; height: 8px; border-radius: 5px; background: #3a4560; transition: width 0.2s; }
 .sing-dots span.on { width: 22px; background: #c9a24b; }
-.sing-next { color: #5d6780; font-size: 15px; text-align: center; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Pagina cântării: meniu cu secțiuni care se deschid la atingere */
 .menu { padding: 0; overflow: hidden; }
