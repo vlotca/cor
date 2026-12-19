@@ -5,6 +5,7 @@ import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
 import { VOICES } from '../config'
+const ORA = 60 * 60 * 1000
 
 // Chat: canalul corului + câte unul pe voce. Coriștii: corul și vocea lor. Dirijorii: toate.
 export function Chat({ channel }) {
@@ -16,6 +17,8 @@ export function Chat({ channel }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const [me, setMe] = useState(null)
   const end = useRef(null)
   const input = useRef(null)
@@ -106,6 +109,7 @@ export function Chat({ channel }) {
         <div className="chat-list">
           {!msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
             const mine = m.user_id === me
+            const recent = mine && now - new Date(m.created_at) < ORA
             return (
               <div key={m.id} className={'msg' + (mine ? ' mine' : '')}>
                 {!mine && <b className="small">{m.name}</b>}
@@ -113,8 +117,8 @@ export function Chat({ channel }) {
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
-                  {mine && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
-                  <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>
+                  {recent && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
+                  {(!mine || recent) && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
             )
