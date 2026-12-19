@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp, Repeat } from 'lucide-react'
 import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
-import { AnnouncementForm, Poll } from './announcements'
+import { AnnouncementForm, Poll, activ, nextDate } from './announcements'
 import { Formatted } from '../lib/format'
 import { InstallCard } from '../lib/install'
 
@@ -36,16 +36,19 @@ export function Home() {
   // Anunțurile apar strânse; cele nedeschise pe acest dispozitiv sunt evidențiate
   const [open, setOpen] = useState(null)
   const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem('annSeen') || '[]') } catch { return [] } })
-  const nou = (a) => !seen.includes(a.id) && Date.now() - new Date(a.created_at) < 14 * 864e5
-  const toggle = (id) => {
+  // anunțul repetat redevine „nou” la fiecare dată
+  const key = (a) => (a.repeat ? a.id + '@' + nextDate(a).toISOString() : a.id)
+  const nou = (a) => !seen.includes(key(a)) && (a.repeat || Date.now() - new Date(a.created_at) < 14 * 864e5)
+  const toggle = (a) => {
+    const id = a.id
     setOpen(open === id ? null : id)
-    if (!seen.includes(id)) {
-      const next = [id, ...seen].slice(0, 200)
+    if (!seen.includes(key(a))) {
+      const next = [key(a), ...seen].slice(0, 200)
       setSeen(next)
       localStorage.setItem('annSeen', JSON.stringify(next))
     }
   }
-  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 5), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
+  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 30).then((l) => l.filter(activ).slice(0, 5)), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
   const [events, anns, mem] = r.data || [[], [], []]
   const cereri = mem.filter((m) => m.status !== 'activ').length
   const done = () => {
@@ -83,9 +86,9 @@ export function Home() {
               ) : (
                 <div key={a.id} className={'card ann-card' + (nou(a) ? ' nou' : '')}>
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
-                  <button className="ann-head" onClick={() => toggle(a.id)} aria-expanded={open === a.id}>
+                  <button className="ann-head" onClick={() => toggle(a)} aria-expanded={open === a.id}>
                     <b>{a.title}</b>
-                    <span className="muted small">{dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    <span className="muted small">{a.repeat ? <><Repeat size={12} /> {dataOra(nextDate(a))}</> : dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
                   {open === a.id && (
                     <>
