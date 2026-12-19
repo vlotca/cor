@@ -14,6 +14,12 @@ export function Songs() {
   const { cid, leader } = useSession()
   const [q, setQ] = useState('')
   const r = useLoad(() => api.listSongs(cid), [cid])
+  useEffect(() => {
+    const k = 'recClean-' + cid
+    if (!leader || Date.now() - (+localStorage.getItem(k) || 0) < 864e5) return
+    localStorage.setItem(k, Date.now())
+    api.cleanOldRecordings(cid).catch(() => {})
+  }, [cid, leader])
   const all = r.data || []
   const pending = all.filter((s) => s.approved === false)
   const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
