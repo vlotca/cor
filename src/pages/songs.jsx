@@ -12,8 +12,13 @@ const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 const AUDIO_ACCEPT = 'audio/*,application/ogg,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav,.amr,.3gp,.flac'
 const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
+// Momentul ultimei deschideri a fiecărei cântări, pentru fiecare utilizator (ținut pe dispozitiv)
+const openedKey = (uid) => 'songOpened-' + uid
+const opened = (uid) => { try { return JSON.parse(localStorage.getItem(openedKey(uid))) || {} } catch { return {} } }
+const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.stringify({ ...opened(uid), [id]: Date.now() }))
+
 export function Songs() {
-  const { cid, leader } = useSession()
+  const { cid, leader, me } = useSession()
   const [q, setQ] = useState('')
   const r = useLoad(() => api.listSongs(cid), [cid])
   useEffect(() => {
@@ -24,7 +29,9 @@ export function Songs() {
   }, [cid, leader])
   const all = r.data || []
   const pending = all.filter((s) => s.approved === false)
+  const seen = opened(me?.id)
   const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
+    .sort((a, b) => (seen[b.id] || 0) - (seen[a.id] || 0)) // ultimele deschise sus, restul în ordinea alfabetică de la server
   return (
     <>
       <Header title="Cântări">
@@ -307,6 +314,7 @@ export function SongDetail({ id, editing = false }) {
   const m = { sec, setSec, ed }
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
+  useEffect(() => { if (!editing && me?.id) markOpened(me.id, id) }, [id, me?.id])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
   const [s, hist] = r.data || []
   if (!s) return <><Header title="Cântare" back="/cantari" /><main><Err e={r.error || 'Cântarea nu mai există.'} /></main></>
