@@ -436,14 +436,13 @@ export function SongDetail({ id, editing = false }) {
 
 // Versurile împărțite pe strofe (blocuri separate de un rând gol)
 function strofe(text) {
-  let n = 0
   return text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => {
     const lines = b.split('\n')
     const m = lines[0].match(/^\s*(refren|ref\.?|r\.|cor)\s*[:.]?\s*(.*)$/i)
     if (m) return { label: 'Refren', ref: true, text: [m[2], ...lines.slice(1)].filter((l) => l.trim()).join('\n') }
     const k = lines[0].match(/^\s*(?:strofa\s*)?(\d+)\s*[.:)]\s*(.*)$/i)
-    if (k) { n = +k[1]; return { label: 'Strofa ' + n, text: [k[2], ...lines.slice(1)].filter((l) => l.trim()).join('\n') } }
-    return { label: 'Strofa ' + ++n, text: b }
+    if (k) return { label: '', text: [k[2], ...lines.slice(1)].filter((l) => l.trim()).join('\n') }
+    return { label: '', text: b }
   })
 }
 
@@ -499,10 +498,10 @@ function Sing({ song, reload, onClose }) {
         else if (x < 0.33) mergi(-1)
         else setUi(!ui)
       }}>
-        <div className="sing-label">{p.label}</div>
+        {p.label && <div className="sing-label">{p.label}</div>}
         <div className={'sing-text' + (p.ref ? ' ref' : '')} style={{ fontSize: size }}>{p.text}</div>
         {parts.length > 1 && <div className="sing-dots">{parts.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>}
-        {parts[i + 1] && <div className="sing-next">{parts[i + 1].label} · {parts[i + 1].text.split('\n')[0]}</div>}
+        {parts[i + 1] && <div className="sing-next">{parts[i + 1].label && parts[i + 1].label + ' · '}{parts[i + 1].text.split('\n')[0]}</div>}
       </div>
       {ui && <div className="sing-bot">
         <button className="sing-chip" disabled={i === 0} onClick={() => mergi(-1)}><ChevronLeft size={18} /> Înapoi</button>
