@@ -109,7 +109,7 @@ export function Chat({ channel }) {
         <div className="chat-list">
           {!msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
             const mine = m.user_id === me
-            const recent = mine && now - new Date(m.created_at) < ORA
+            const recent = now - new Date(m.created_at) < ORA
             return (
               <div key={m.id} className={'msg' + (mine ? ' mine' : '')}>
                 {!mine && <b className="small">{m.name}</b>}
@@ -117,8 +117,8 @@ export function Chat({ channel }) {
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
-                  {recent && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
-                  {(!mine || recent) && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
+                  {mine && recent && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
+                  {recent && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
             )
