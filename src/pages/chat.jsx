@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUnread } from '../lib/unread'
-import { Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
+import { Send, Trash2, Pencil, X, FileText, Download, Music } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
 import { VOICES } from '../config'
 const ORA = 60 * 60 * 1000
+const DOCS = 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.text,text/plain,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.txt'
 
 // Chat: canalul corului + câte unul pe voce. Coriștii: corul și vocea lor. Dirijorii: toate.
 export function Chat({ channel }) {
@@ -143,10 +144,16 @@ export function Chat({ channel }) {
           <button type="button" className="icon-btn" title="Cursivă" aria-label="Cursivă" onClick={() => wrap(input.current, '_', text, setText)}><i>I</i></button>
           <button type="button" className="icon-btn" title="Tăiat" aria-label="Tăiat" onClick={() => wrap(input.current, '~', text, setText)}><s>S</s></button>
           {!editing && (
-            <label className="icon-btn" title="Trimite un fișier" aria-label="Trimite un fișier">
-              <Paperclip size={18} />
-              <input type="file" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
-            </label>
+            <>
+              <label className="icon-btn" title="Trimite un document" aria-label="Trimite un document">
+                <FileText size={18} />
+                <input type="file" accept={DOCS} hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
+              </label>
+              <label className="icon-btn" title="Trimite audio" aria-label="Trimite audio">
+                <Music size={18} />
+                <input type="file" accept="audio/*" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
+              </label>
+            </>
           )}
         </div>
           <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
