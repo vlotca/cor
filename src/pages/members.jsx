@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Share2, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus } from 'lucide-react'
+import { Copy, Share2, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -10,6 +10,7 @@ export function Invite({ owner, open: o, onToggle }) {
   const [code, setCode] = useState(null)
   const [show, setShow] = useState(false)
   const [own, setOwn] = useState(false)
+  const [qr, setQr] = useState(null)
   const open = onToggle ? o : own
   const setOpen = onToggle ? () => onToggle() : setOwn
   const k = code || r.data
@@ -34,7 +35,18 @@ export function Invite({ owner, open: o, onToggle }) {
         <button className="btn sm grow" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Link copiat'))}><Copy size={16} /> Copiază linkul</button>
         {navigator.share && <button className="btn sm grow" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} /> Trimite</button>}
         <a className="btn sm grow" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">WhatsApp</a>
+        <button className={'btn sm grow' + (qr ? ' primary' : '')} onClick={async () => {
+          if (qr) return setQr(null)
+          const { toDataURL } = await import('qrcode')
+          setQr(await toDataURL(link, { width: 600, margin: 2 }))
+        }}><QrCode size={16} /> QR</button>
       </div>
+      {qr && (
+        <div style={{ textAlign: 'center', marginTop: 10 }}>
+          <img src={qr} alt="Cod QR pentru invitație" style={{ width: '100%', maxWidth: 260, borderRadius: 12, background: '#fff' }} />
+          <a className="btn sm" href={qr} download={`QR ${choir.choir_name}.png`}><Download size={16} /> Descarcă</a>
+        </div>
+      )}
       </>}
     </div>
   )
