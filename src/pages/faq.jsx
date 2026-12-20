@@ -1,15 +1,12 @@
 import { Header, useSession } from '../ui'
 
-// Întrebări frecvente: text static. Cele marcate 'L' le văd doar dirijorii.
+// Întrebări frecvente: text static. Cele marcate 'L' le văd doar dirijorii și adminul.
 const FAQ = [
   ['Început', [
     ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. EMAUS-MAD) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
     ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Arată codul”, de unde îl poți trimite și ca link.'],
     ['Pot fi în mai multe coruri?', 'Da. Din „Profil” › „Coruri”: vezi toate corurile, ceri să intri cu codul și treci de la unul la altul.'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
-  ]],
-  ['Roluri', [
-    ['Ce roluri există?', 'Administratorul numește dirijorii și e singurul care schimbă codul. Dirijorii acceptă membri, pun programul, anunțurile și cântările. Coriștii văd programul, își confirmă prezența, studiază cântările.', 'L'],
     ['Cum îmi schimb numele sau vocea?', 'În „Profil” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
   ]],
   ['Program și prezență', [
