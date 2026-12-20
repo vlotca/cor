@@ -2,7 +2,7 @@ import { locale } from '../lib/i18n'
 import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music, Repeat } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ora, scurt, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
 import { KINDS, ATT, VOICES, PRESETS, REPETA } from '../config'
 
 // Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
@@ -81,7 +81,7 @@ export function EventCard({ ev, reload, edit }) {
           <div className="muted small">
             {ziua(ev.starts_at)}, {ora(ev.starts_at)}
             {ev.place ? ' · ' + ev.place : ''}
-            {ev.repeat ? <> · <Repeat size={12} /> {REPETA[ev.repeat]}</> : ''}
+            {ev.repeat ? <> · <Repeat size={12} /> {REPETA[ev.repeat]}{ev.repeat_until ? ' până la ' + scurt(ev.repeat_until) : ''}</> : ''}
           </div>
         </div>
       </a>
@@ -144,7 +144,7 @@ export function EventDetail({ id }) {
         <div className="col">
           <div className="card rel">
             <h2 className="mt0 pr-mini">{ev.title}</h2>
-            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}{ev.repeat ? ' · ' + REPETA[ev.repeat] : ''}</p>
+            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}{ev.repeat ? ' · ' + REPETA[ev.repeat] + (ev.repeat_until ? ' până la ' + scurt(ev.repeat_until) : '') : ''}</p>
             {ev.place && <p className="line"><MapPin size={16} /> {ev.place}</p>}
             {ev.notes && <p className="pre">{ev.notes}</p>}
             <Rsvp event={ev} onChange={r.reload} />
@@ -238,7 +238,7 @@ function EventFormInner({ id, ev, songs }) {
     e.preventDefault()
     setErr('')
     try {
-      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null } : {}) }
+      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: (f.repeat && f.repeat_until) || null } : {}) }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
       toast('Salvat')
@@ -273,13 +273,17 @@ function EventFormInner({ id, ev, songs }) {
                 {!PRESETS.some((p) => p.title === f.title) && <option value={f.title}>{f.title}</option>}
               </select>
             </label>
-            <label>Data<input type="date" value={f.date} onChange={set('date')} required /></label>
+            <div className="row gap4">
+              <label className="grow">Data<input type="date" value={f.date} onChange={set('date')} required /></label>
+              <label>Ora<input type="time" value={f.time || ''} onChange={set('time')} required /></label>
+            </div>
             <label>Se repetă
               <select value={f.repeat || ''} onChange={set('repeat')}>
                 <option value="">Nu</option>
                 {Object.entries(REPETA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
+            {f.repeat && <label>Până la<input type="date" value={f.repeat_until || ''} min={f.date} onChange={set('repeat_until')} required /></label>}
             <label>Locul<input value={f.place || ''} onChange={set('place')} placeholder="ex. Biserica, sala de jos" /></label>
             <label>Note<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="ex. Aduceți partiturile noi" /></label>
           </div>
