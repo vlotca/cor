@@ -76,7 +76,8 @@ export function EventCard({ ev, reload, edit }) {
           <span>{new Date(ev.starts_at).toLocaleDateString(locale(), { month: 'short', timeZone: 'Europe/Madrid' })}</span>
         </div>
         <div className="grow">
-          <div className="kind">{KINDS[ev.kind]}</div>
+          {/* tipul doar când titlul spune altceva (ex. „Repetiție” o singură dată) */}
+          {KINDS[ev.kind] !== ev.title && <div className="kind">{KINDS[ev.kind]}</div>}
           <div className="title">{ev.title}</div>
           <div className="muted small">
             {ziua(ev.starts_at)}, {ora(ev.starts_at)}
