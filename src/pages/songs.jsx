@@ -340,6 +340,13 @@ export function SongDetail({ id, editing = false }) {
     await api.deleteSong(id)
     go('/cantari')
   }
+  async function delSong() {
+    if (!(await confirmare(`Ștergi „${s.title}” din repertoriu? Se șterg și partitura, audio și MIDI.`, { da: 'Șterge', pericol: true }))) return
+    await Promise.all([api.removeFile(s.pdf_path), ...(s.song_audio || []).map((a) => api.removeFile(a.path))])
+    await api.deleteSong(id)
+    toast('Cântare ștearsă')
+    go('/cantari')
+  }
 
   return (
     <>
@@ -368,6 +375,7 @@ export function SongDetail({ id, editing = false }) {
           {ed && (
             <div className="card info small">
               <a className="btn block" href={`#/cantare/${id}/edit`}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
+              {leader && <AsyncButton className="btn block danger-outline" style={{ marginTop: 8 }} onClick={delSong}><Trash2 size={16} /> Șterge cântarea din repertoriu</AsyncButton>}
             </div>
           )}
           <div className="card">
