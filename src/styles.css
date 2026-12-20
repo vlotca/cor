@@ -327,6 +327,8 @@ details.more[open] summary { margin-bottom: 12px; }
 .event, .card.rel { position: relative; }
 .rsvp-mini { position: absolute; top: 10px; right: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; padding: 5px 10px; font-size: 0.8rem; font-weight: 600; color: #fff; }
 .rsvp-mini.by-edit { right: 46px; }
+/* creionul programului jos în dreapta, departe de „Vin” */
+.edit-corner.edit-bottom { top: auto; bottom: 8px; }
 .rsvp-mini.r-da { background: var(--green); }
 .rsvp-mini.r-poate { background: var(--amber); }
 .rsvp-mini.r-nu { background: var(--red); }

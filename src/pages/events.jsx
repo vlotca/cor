@@ -70,7 +70,7 @@ export function EventCard({ ev, reload, edit }) {
   const c = countsOf(ev)
   return (
     <div className={'card event k-' + ev.kind}>
-      {edit && <a className="edit-corner" href={`#/eveniment/${ev.id}/edit`} aria-label="Editează programul"><Pencil size={16} /></a>}
+      {edit && <a className="edit-corner edit-bottom" href={`#/eveniment/${ev.id}/edit`} aria-label="Editează programul"><Pencil size={16} /></a>}
       <a href={'#/eveniment/' + ev.id} className="event-head">
         <div className="date-box">
           <b>{new Date(ev.starts_at).toLocaleDateString(locale(), { day: 'numeric', timeZone: 'Europe/Madrid' })}</b>
@@ -95,7 +95,7 @@ export function EventCard({ ev, reload, edit }) {
           {edit && <a href={`#/eveniment/${ev.id}/edit`} className="chip add-chip"><Plus size={13} /> Cântări</a>}
         </div>
       )}
-      <Rsvp event={ev} onChange={reload} edit={edit} />
+      <Rsvp event={ev} onChange={reload} />
       <Counts da={c.da} poate={c.poate} nu={c.nu} />
     </div>
   )
