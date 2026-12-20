@@ -3,6 +3,9 @@
 export const DICT = [
   // Meniu și general
   ['Înapoi', 'Back', 'Atrás'],
+  ['Ziua', 'Day', 'Día'],
+  ['Luna', 'Month', 'Mes'],
+  ['Anul', 'Year', 'Año'],
   ['Se încarcă', 'Loading', 'Cargando'],
   ['Se încarcă…', 'Loading…', 'Cargando…'],
   ['Anulează', 'Cancel', 'Cancelar'],
