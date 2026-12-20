@@ -104,7 +104,7 @@ export function Home() {
             </section>
 
             <section>
-              <div className="row"><h2><CalendarDays size={20} /> Program</h2><a href="#/program" className="small">Cele trecute</a></div>
+              <div className="row"><h2><CalendarDays size={20} /> Program</h2></div>
               {events.length ? events.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>Nimic programat încă.</Empty>}
               {leader && <a className="btn add" href="#/eveniment-nou"><Plus size={18} /> Adaugă program</a>}
             </section>
