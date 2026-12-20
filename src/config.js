@@ -18,4 +18,5 @@ export const PRESETS = [
   { kind: 'serviciu', title: 'Serviciu divin', zi: 6, h: 11, m: 0 },
   { kind: 'altul', title: 'Program special', zi: 6, h: 16, m: 0 },
 ]
+export const REPETA = { saptamanal: 'Săptămânal', '2saptamani': 'La 2 săptămâni', lunar: 'Lunar' }
 export const ATT = { da: 'Vin', poate: 'Poate', nu: 'Nu vin' }
