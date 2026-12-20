@@ -1,3 +1,4 @@
+import { DateTimeSel } from '../lib/datepick'
 import { useEffect, useState } from 'react'
 import { Trash2, Vote, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
 import { api } from '../api'
@@ -51,7 +52,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalii (opțional)" maxLength={3000} />
       <div className="row gap4">
         <label className="grow small">Dispare după (opțional)
-          <input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} />
+          <DateTimeSel value={ends} onChange={(e) => setEnds(e.target.value)} />
         </label>
       </div>
       {!ann && (

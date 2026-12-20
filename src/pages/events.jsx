@@ -1,3 +1,4 @@
+import { DateSel, TimeSel } from '../lib/datepick'
 import { locale } from '../lib/i18n'
 import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
@@ -238,7 +239,7 @@ function EventFormInner({ id, ev, songs }) {
     e.preventDefault()
     setErr('')
     try {
-      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: (f.repeat && f.repeat_until) || null } : {}) }
+      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: f.repeat ? (f.repeat_until > f.date ? f.repeat_until : f.date) : null } : {}) }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
       toast('Salvat')
@@ -274,8 +275,8 @@ function EventFormInner({ id, ev, songs }) {
               </select>
             </label>
             <div className="row gap4">
-              <label className="grow">Data<input type="date" value={f.date} onChange={set('date')} required /></label>
-              <label>Ora<input type="time" value={f.time || ''} onChange={set('time')} required /></label>
+              <label className="grow">Data<DateSel value={f.date} onChange={set('date')} required /></label>
+              <label>Ora<TimeSel value={f.time || '09:00'} onChange={set('time')} /></label>
             </div>
             <label>Se repetă
               <select value={f.repeat || ''} onChange={set('repeat')}>
@@ -283,7 +284,7 @@ function EventFormInner({ id, ev, songs }) {
                 {Object.entries(REPETA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            {f.repeat && <label>Până la<input type="date" value={f.repeat_until || ''} min={f.date} onChange={set('repeat_until')} required /></label>}
+            {f.repeat && <label>Până la<DateSel value={f.repeat_until || f.date} onChange={set('repeat_until')} /></label>}
             <label>Locul<input value={f.place || ''} onChange={set('place')} placeholder="ex. Biserica, sala de jos" /></label>
             <label>Note<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="ex. Aduceți partiturile noi" /></label>
           </div>

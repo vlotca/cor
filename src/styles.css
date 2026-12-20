@@ -607,3 +607,7 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .menu .list-row[aria-expanded='true'] { background: var(--pr2, #edf1f7); }
 .menu-body { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .menu-body .list-row { font-weight: 400; padding: 10px 2px; }
+.datesel { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.datesel.wrap { flex-wrap: wrap; }
+.datesel select { width: auto; flex: 1 1 auto; padding: 10px 6px; }
+.datesel b { font-weight: 600; }
