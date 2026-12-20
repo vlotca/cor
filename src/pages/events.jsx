@@ -81,7 +81,7 @@ export function EventCard({ ev, reload, edit }) {
           {KINDS[ev.kind] !== ev.title && <div className="kind">{KINDS[ev.kind]}</div>}
           <div className="title">{ev.title}</div>
           <div className="muted small">
-            {ziua(ev.starts_at)}, {ora(ev.starts_at)}
+            {ziua(ev.starts_at)}, ora {ora(ev.starts_at)}
             {ev.place ? ' · ' + ev.place : ''}
           </div>
         </div>
@@ -145,7 +145,7 @@ export function EventDetail({ id }) {
         <div className="col">
           <div className="card rel">
             <h2 className="mt0 pr-mini">{ev.title}</h2>
-            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}</p>
+            <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, ora {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}</p>
             {ev.place && <p className="line"><MapPin size={16} /> {ev.place}</p>}
             {ev.notes && <p className="pre">{ev.notes}</p>}
             <Rsvp event={ev} onChange={r.reload} />
