@@ -24,15 +24,15 @@ export function DateSel({ value, onChange, optional, required }) {
   return (
     <span className="datesel">
       <select value={gol ? '' : d} onChange={(e) => put('d', e.target.value)} required={required} aria-label="Ziua">
-        {optional && <option value="">—</option>}
+        {optional && <option value="">Ziua</option>}
         {Array.from({ length: zile }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
       </select>
       <select value={gol ? '' : m} onChange={(e) => put('m', e.target.value)} required={required} aria-label="Luna">
-        {optional && <option value="">—</option>}
+        {optional && <option value="">Luna</option>}
         {LUNI.map((n, i) => <option key={i} value={i + 1}>{n}</option>)}
       </select>
       <select value={gol ? '' : y} onChange={(e) => put('y', e.target.value)} required={required} aria-label="Anul">
-        {optional && <option value="">—</option>}
+        {optional && <option value="">Anul</option>}
         {ani.map((a) => <option key={a} value={a}>{a}</option>)}
       </select>
     </span>
