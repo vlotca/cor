@@ -1,6 +1,6 @@
 import { DateTimeSel } from '../lib/datepick'
 import { useEffect, useState } from 'react'
-import { Trash2, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
+import { Trash2, Plus, X, Check, Lock, LockOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 import { Formatted } from '../lib/format'
 import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare, toLocalInput, fromLocalInput } from '../ui'
@@ -92,6 +92,7 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
 export function Announcements() {
   const { cid } = useSession()
   const r = useLoad(() => api.listAnnouncements(cid, 100), [cid], 60000)
+  const [open, setOpen] = useState(null)
   return (
     <>
       <Header title="Anunțuri" back="/" />
@@ -99,15 +100,19 @@ export function Announcements() {
         <Err e={r.error} />
         {r.loading && !r.data ? <Loading /> : r.data?.length ? r.data.map((a) => {
           const exp = !activ(a)
+          const on = open === a.id
           return (
-            <div key={a.id} className="card ann" style={exp ? { opacity: 0.6 } : undefined}>
-              <div className="row">
+            <div key={a.id} className="card ann-card" style={exp ? { opacity: 0.6 } : undefined}>
+              <button className="ann-head" onClick={() => setOpen(on ? null : a.id)} aria-expanded={on}>
                 <b>{a.title}</b>
-                {exp && <span className="muted small">Expirat</span>}
-              </div>
-              {a.body && <p className="pre"><Formatted text={a.body} /></p>}
-              {a.poll && <Poll ann={a} reload={r.reload} ro />}
-              <div className="muted small">{dataOra(a.created_at)}{exp && ' · expirat ' + dataOra(a.ends_at)}</div>
+                <span className="muted small">{dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{exp ? ' · expirat' : ''} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+              </button>
+              {on && (
+                <>
+                  {a.body && <p className="pre ann-scroll"><Formatted text={a.body} /></p>}
+                  {a.poll && <Poll ann={a} reload={r.reload} ro />}
+                </>
+              )}
             </div>
           )
         }) : <Empty>Niciun anunț.</Empty>}
