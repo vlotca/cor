@@ -38,8 +38,8 @@ export function Admin() {
       <main className="two-col">
         <div className="col">
           <Err e={r.error} />
-          {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b> · creează, redenumește, schimbă codul</span><ChevronRight size={18} /></a>}
-          {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b> · cine intră și ce deschide</span><ChevronRight size={18} /></a>}
+          {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b></span><ChevronRight size={18} /></a>}
+          {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b></span><ChevronRight size={18} /></a>}
           {sup && <Usage open={sec === 'consum'} onToggle={() => setSec(sec === 'consum' ? null : 'consum')} />}
           {r.loading && !r.data ? <Loading /> : (
             <>
