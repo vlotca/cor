@@ -145,7 +145,7 @@ function Usage({ open, onToggle }) {
               <Bar p={b.p} />
             </div>
           ))}
-          <div className="muted small">{r.data.files} fișiere.{eg.error ? (/not available yet/.test(eg.error) ? ' Traficul nu e încă disponibil în API-ul Supabase.' : ' Trafic: ' + eg.error) : ''}</div>
+          <div className="muted small">{r.data.files} fișiere.</div>
         </>
       )}
     </button>
