@@ -125,9 +125,10 @@ const Bar = ({ p }) => <div className="usage-bar"><i style={{ width: Math.max(1,
 
 function Usage({ open, onToggle }) {
   const r = useLoad(() => api.adminUsage(), [])
+  const eg = useLoad(() => api.adminEgress(), [])
   if (r.error) return <div className="card small muted"><Database size={16} /> Consum: {/admin_usage/.test(r.error.message || r.error) ? 'lipsește migrarea 022_consum.sql' : String(r.error.message || r.error)}</div>
   if (!r.data) return null
-  const bars = usageBars(r.data)
+  const bars = usageBars(r.data, eg.data)
   const max = Math.max(...bars.map((b) => b.p))
   return (
     <button className="card usage-card" onClick={onToggle} aria-expanded={open}>
@@ -144,7 +145,7 @@ function Usage({ open, onToggle }) {
               <Bar p={b.p} />
             </div>
           ))}
-          <div className="muted small">{r.data.files} fișiere. Traficul lunar (5 GB) îl vezi în panoul Supabase.</div>
+          <div className="muted small">{r.data.files} fișiere.{eg.error ? ' Trafic: ' + (eg.error.message || eg.error) : ''}</div>
         </>
       )}
     </button>
