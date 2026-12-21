@@ -252,7 +252,6 @@ export const DICT = [
   ['Administrare', 'Administration', 'Administración'],
   ['Doar administratorul și dirijorii văd această pagină.', 'Only the administrator and conductors see this page.', 'Solo el administrador y los directores ven esta página.'],
   ['Panou dirijor', 'Conductor panel', 'Panel del director'],
-  ['· creează, redenumește, schimbă codul', '· create, rename, change code', '· crear, renombrar, cambiar código'],
   ['Doar tu numești sau scoți dirijori. Dirijorii acceptă membri și gestionează programul, cântările, partiturile și anunțurile.', 'Only you appoint or remove conductors. Conductors accept members and manage the schedule, songs, scores and announcements.', 'Solo tú nombras o quitas directores. Los directores aceptan miembros y gestionan el programa, los cantos, las partituras y los anuncios.'],
   ['Ești dirijor în {}: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor in {}: you accept members and manage the schedule, songs and announcements.', 'Eres director en {}: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
   ['Ești dirijor: accepți membri și gestionezi programul, cântările și anunțurile.', 'You are a conductor: you accept members and manage the schedule, songs and announcements.', 'Eres director: aceptas miembros y gestionas el programa, los cantos y los anuncios.'],
