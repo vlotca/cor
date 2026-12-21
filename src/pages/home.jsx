@@ -87,7 +87,7 @@ export function Home() {
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
                   <button className="ann-head" onClick={() => toggle(a)} aria-expanded={open === a.id}>
                     <b>{a.title}</b>
-                    <span className="muted small">{dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    <span className="muted small">{[a.ends_at && dataOra(a.ends_at), a.poll && 'vot'].filter(Boolean).join(' · ')}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
                   {open === a.id && (
                     <>
