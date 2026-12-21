@@ -88,39 +88,36 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
   )
 }
 
+// „Toate”: doar citire. Anunțurile publicate și cele expirate (marcate). Editarea/adăugarea sunt pe Acasă.
 export function Announcements() {
-  const { leader } = useSession()
   const { cid } = useSession()
-  const r = useLoad(() => api.listAnnouncements(cid, 50).then((l) => l.filter(activ)), [cid], 60000)
-  async function del(id) {
-    if (!(await confirmare('Ștergi anunțul?', { da: 'Șterge', pericol: true }))) return
-    await api.deleteAnnouncement(id)
-    r.reload()
-  }
+  const r = useLoad(() => api.listAnnouncements(cid, 100), [cid], 60000)
   return (
     <>
       <Header title="Anunțuri" back="/" />
       <main>
-        {leader && <AnnouncementForm onSent={r.reload} />}
         <Err e={r.error} />
-        {r.loading && !r.data ? <Loading /> : r.data?.length ? r.data.map((a) => (
-          <div key={a.id} className="card ann">
-            <div className="row">
-              <b>{a.title}</b>
-              {leader && <button className="icon-btn" onClick={() => del(a.id)} aria-label="Șterge"><Trash2 size={16} /></button>}
+        {r.loading && !r.data ? <Loading /> : r.data?.length ? r.data.map((a) => {
+          const exp = !activ(a)
+          return (
+            <div key={a.id} className="card ann" style={exp ? { opacity: 0.6 } : undefined}>
+              <div className="row">
+                <b>{a.title}</b>
+                {exp && <span className="muted small">Expirat</span>}
+              </div>
+              {a.body && <p className="pre"><Formatted text={a.body} /></p>}
+              {a.poll && <Poll ann={a} reload={r.reload} ro />}
+              <div className="muted small">{dataOra(a.created_at)}{exp && ' · expirat ' + dataOra(a.ends_at)}</div>
             </div>
-            {a.body && <p className="pre"><Formatted text={a.body} /></p>}
-            {a.poll && <Poll ann={a} reload={r.reload} />}
-            <div className="muted small">{dataOra(a.created_at)}</div>
-          </div>
-        )) : <Empty>Niciun anunț.</Empty>}
+          )
+        }) : <Empty>Niciun anunț.</Empty>}
       </main>
     </>
   )
 }
 
 // Votul dintr-un anunț: bare cu numărul de voturi, atingi o opțiune ca să votezi / să-ți retragi votul
-export function Poll({ ann, reload }) {
+export function Poll({ ann, reload, ro }) {
   const { leader } = useSession()
   const [votes, setVotes] = useState(null)
   const [me, setMe] = useState(null)
@@ -164,7 +161,7 @@ export function Poll({ ann, reload }) {
         const n = list.filter((v) => v.option === i).length
         const on = mine.includes(i)
         return (
-          <button key={i} className={'poll-opt' + (on ? ' on' : '')} onClick={() => pick(i)} disabled={ann.poll_closed} aria-pressed={on}>
+          <button key={i} className={'poll-opt' + (on ? ' on' : '')} onClick={() => pick(i)} disabled={ann.poll_closed || ro} aria-pressed={on}>
             <span className="poll-check">{on && <Check size={14} />}</span>
             <span className="grow">
               <span className="row"><span>{o}</span><b>{n}</b></span>
@@ -176,7 +173,7 @@ export function Poll({ ann, reload }) {
       })}
       <div className="row">
         <button className="btn sm" onClick={() => setShow(!show)}>{show ? 'Ascunde voturile' : `Vezi voturile (${people})`}</button>
-        {leader && <button className="btn sm" onClick={close}>{ann.poll_closed ? <><LockOpen size={14} /> Redeschide</> : <><Lock size={14} /> Închide votul</>}</button>}
+        {leader && !ro && <button className="btn sm" onClick={close}>{ann.poll_closed ? <><LockOpen size={14} /> Redeschide</> : <><Lock size={14} /> Închide votul</>}</button>}
       </div>
     </div>
   )
