@@ -341,7 +341,7 @@ export function SongDetail({ id, editing = false }) {
   const s0 = r.data?.[0]
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   useEffect(() => {
-    if (ed && s0 && !f) setF({ title: s0.title || '', number: s0.number || '', author: s0.author || '', song_key: s0.song_key || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
+    if (ed && s0 && !f) setF({ title: s0.title || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
     if (!ed && f) setF(null)
   }, [ed, s0])
   useEffect(() => { if (!editing && me?.id) markOpened(me.id, id) }, [id, me?.id])
@@ -363,7 +363,7 @@ export function SongDetail({ id, editing = false }) {
     if (!f) return setEd(false)
     if (!f.title.trim()) return toast('Titlul nu poate fi gol')
     const row = {
-      title: f.title.trim(), number: f.number.trim() || null, author: f.author.trim() || null, song_key: f.song_key.trim() || null,
+      title: f.title.trim(),
       lyrics: f.lyrics.trim() || null, tags: f.tags, start_notes: Object.fromEntries(Object.entries(f.start_notes).filter(([, n]) => n)),
     }
     const changed = Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'start_notes' || k === 'tags' ? (s[k] || (k === 'tags' ? [] : {})) : (s[k] ?? null)))
@@ -440,11 +440,6 @@ export function SongDetail({ id, editing = false }) {
                     onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...f.tags, t] })}>{t}</button>
                 })}
               </div>
-              <div className="row2">
-                <label>Nr. imnar<input value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="ex. 145" /></label>
-                <label>Tonalitate<input value={f.song_key} onChange={(e) => setF({ ...f, song_key: e.target.value })} placeholder="ex. Sol major" /></label>
-              </div>
-              <label>Autor / compozitor<input value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} /></label>
               <div className="label">Partitura (PDF)</div>
               <span className="muted small">{pdfBusy ? 'Se încarcă partitura…' : s.pdf_path ? 'Are partitură. Scanează sau alege alt fișier ca s-o înlocuiești.' : 'Fără partitură.'}</span>
               <div className="pdf-pick">
@@ -460,9 +455,6 @@ export function SongDetail({ id, editing = false }) {
               <AsyncButton className="btn block danger-outline" onClick={delSong}><Trash2 size={16} /> Șterge cântarea din repertoriu</AsyncButton>
             </div>
           ) : <div className="card">
-            <div className="muted small">
-              {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
-            </div>
             {s.tags?.length > 0 && <div className="tags">{s.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>}
             <div className="row" style={{ marginTop: 10 }}>
               {s.pdf_path && <a className="btn primary grow" href={'#/partitura/' + id}><FileText size={18} /> Partitura</a>}
@@ -742,23 +734,6 @@ function SongFormInner({ id, song, reload }) {
                   : song?.song_audio?.some((a) => a.voice === 'toate') && <span className="muted small">Are deja înregistrare. Alege alt fișier ca s-o înlocuiești.</span>}
               </label>
             )}
-            {id && <details className="more">
-              <summary>Detalii opționale: nr. imnar, tonalitate, autor, ton de start, versuri</summary>
-              <div className="form">
-            <div className="row2">
-              <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
-              <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
-            </div>
-            <label>Autor / compozitor<input value={f.author || ''} onChange={set('author')} /></label>
-            <div className="label">Ton de start pe voci</div>
-            <div className="card notes-grid">
-              {Object.keys(VOICES).map((v) => (
-                <NotePick key={v} v={v} value={f.start_notes?.[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
-              ))}
-            </div>
-                <label>Versuri<textarea rows={12} value={f.lyrics || ''} onChange={set('lyrics')} placeholder={'Strofa 1…\n\nRefren…'} /></label>
-              </div>
-            </details>}
           </div>
           <div className="col-full form">
             <Err e={err} />
