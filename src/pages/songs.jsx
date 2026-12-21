@@ -326,16 +326,24 @@ function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
 }
 
 export function SongDetail({ id, editing = false }) {
-  const { leader, choir, me } = useSession()
+  const { cid, leader, choir, me } = useSession()
   const [ed, setEd] = useState(editing)
   const [sec, setSec] = useState(null) // o singură secțiune deschisă
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
   const [sing, setSing] = useState(false)
   const [lyr, setLyr] = useState(null) // versuri în editare
   const [midiVoices, setMidiVoices] = useState(false)
+  const [f, setF] = useState(null) // titlu, etichete, detalii, ton, versuri în editare (se salvează la Gata)
+  const [scan, setScan] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const m = { sec, setSec, ed }
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
+  const s0 = r.data?.[0]
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
+  useEffect(() => {
+    if (ed && s0 && !f) setF({ title: s0.title || '', number: s0.number || '', author: s0.author || '', song_key: s0.song_key || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
+    if (!ed && f) setF(null)
+  }, [ed, s0])
   useEffect(() => { if (!editing && me?.id) markOpened(me.id, id) }, [id, me?.id])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
   const [s, hist] = r.data || []
@@ -350,6 +358,34 @@ export function SongDetail({ id, editing = false }) {
     setLyr(null)
     toast('Versuri salvate')
     r.reload()
+  }
+  async function finish() {
+    if (!f) return setEd(false)
+    if (!f.title.trim()) return toast('Titlul nu poate fi gol')
+    const row = {
+      title: f.title.trim(), number: f.number.trim() || null, author: f.author.trim() || null, song_key: f.song_key.trim() || null,
+      lyrics: f.lyrics.trim() || null, tags: f.tags, start_notes: Object.fromEntries(Object.entries(f.start_notes).filter(([, n]) => n)),
+    }
+    const changed = Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'start_notes' || k === 'tags' ? (s[k] || (k === 'tags' ? [] : {})) : (s[k] ?? null)))
+    if (changed) {
+      await api.saveSong({ id, ...row })
+      toast('Salvat')
+    }
+    setEd(false)
+    r.reload()
+  }
+  async function uploadPdf(file) {
+    if (!file) return
+    if (file.size > 25 * 1024 * 1024) return toast(`„${file.name}” are peste 25 MB`)
+    setPdfBusy(true)
+    try {
+      const path = await api.upload(cid, id, file)
+      await api.saveSong({ id, pdf_path: path })
+      await api.removeFile(s.pdf_path)
+      toast('Partitura încărcată')
+      r.reload()
+    } catch (e) { toast(e.message) }
+    setPdfBusy(false)
   }
   async function approve() {
     await api.saveSong({ id, approved: true })
@@ -374,9 +410,8 @@ export function SongDetail({ id, editing = false }) {
     <>
       <Header title={s.title} back="/cantari">
         {canEdit && (
-          <button className={'btn sm' + (ed ? ' primary' : '')} onClick={() => setEd(!ed)}>
-            {ed ? <><Check size={16} /> Gata</> : <><Pencil size={16} /> Editează</>}
-          </button>
+          ed ? <AsyncButton className="btn sm primary" onClick={finish}><Check size={16} /> Gata</AsyncButton>
+            : <button className="btn sm" onClick={() => setEd(true)}><Pencil size={16} /> Editează</button>
         )}
       </Header>
       <main>
@@ -394,13 +429,37 @@ export function SongDetail({ id, editing = false }) {
               ) : <><b>În așteptare.</b> Un dirijor trebuie s-o aprobe ca s-o vadă tot corul. Până atunci o poți modifica sau șterge.</>}
             </div>
           )}
-          {ed && (
-            <div className="card info small">
-              <a className="btn block" href={`#/cantare/${id}/edit`}><FileText size={16} /> Partitura, titlul, tonul de start și versurile</a>
-              {leader && <AsyncButton className="btn block danger-outline" style={{ marginTop: 8 }} onClick={delSong}><Trash2 size={16} /> Șterge cântarea din repertoriu</AsyncButton>}
+          {ed && f ? (
+            <div className="card form">
+              <label>Titlu<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+              <div className="label">Etichete</div>
+              <div className="tags">
+                {[...TAGS, ...f.tags.filter((t) => !TAGS.includes(t))].map((t) => {
+                  const on = f.tags.includes(t)
+                  return <button key={t} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+                    onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...f.tags, t] })}>{t}</button>
+                })}
+              </div>
+              <div className="row2">
+                <label>Nr. imnar<input value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="ex. 145" /></label>
+                <label>Tonalitate<input value={f.song_key} onChange={(e) => setF({ ...f, song_key: e.target.value })} placeholder="ex. Sol major" /></label>
+              </div>
+              <label>Autor / compozitor<input value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} /></label>
+              <div className="label">Partitura (PDF)</div>
+              <span className="muted small">{pdfBusy ? 'Se încarcă partitura…' : s.pdf_path ? 'Are partitură. Scanează sau alege alt fișier ca s-o înlocuiești.' : 'Fără partitură.'}</span>
+              <div className="pdf-pick">
+                <button type="button" className="btn gold" disabled={pdfBusy} onClick={() => setScan(true)}><ScanLine size={18} /> Scanează cu camera</button>
+                <input type="file" accept="application/pdf,.pdf" aria-label="Alege PDF" disabled={pdfBusy} onChange={(e) => uploadPdf(e.target.files[0])} />
+              </div>
+              {scan && (
+                <Suspense fallback={null}>
+                  <Scanner onClose={() => setScan(false)} onDone={(file) => { setScan(false); uploadPdf(file) }} />
+                </Suspense>
+              )}
+              {s.pdf_path && <a className="btn block" href={'#/partitura/' + id}><FileText size={16} /> Vezi partitura</a>}
+              <AsyncButton className="btn block danger-outline" onClick={delSong}><Trash2 size={16} /> Șterge cântarea din repertoriu</AsyncButton>
             </div>
-          )}
-          <div className="card">
+          ) : <div className="card">
             <div className="muted small">
               {[s.number && 'Nr. ' + s.number, s.author, s.song_key].filter(Boolean).join(' · ') || 'Fără detalii'}
             </div>
@@ -409,16 +468,28 @@ export function SongDetail({ id, editing = false }) {
               {s.pdf_path && <a className="btn primary grow" href={'#/partitura/' + id}><FileText size={18} /> Partitura</a>}
               {s.lyrics && <button className="btn primary grow" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>}
             </div>
-            {!s.pdf_path && canEdit && <a className="btn block" href={`#/cantare/${id}/edit?scan=1`}><ScanLine size={18} /> Scanează partitura</a>}
-          </div>
+            {!s.pdf_path && canEdit && <button className="btn block" onClick={() => { setEd(true); setScan(true) }}><ScanLine size={18} /> Scanează partitura</button>}
+          </div>}
           {sing && <Sing song={s} reload={r.reload} onClose={() => setSing(false)} />}
           <div className="card list menu">
-            {Object.keys(s.start_notes || {}).length > 0 && (
+            {ed && f ? (
+              <Sec {...m} k="ton" icon={Music} label="Ton de start">
+                <div className="notes-grid">
+                  {Object.keys(VOICES).map((v) => (
+                    <NotePick key={v} v={v} value={f.start_notes[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
+                  ))}
+                </div>
+              </Sec>
+            ) : Object.keys(s.start_notes || {}).length > 0 && (
               <Sec {...m} k="ton" icon={Music} label="Ton de start">
                 <StartTones notes={s.start_notes} myVoice={choir.voice} />
               </Sec>
             )}
-            {(s.lyrics || canEdit) && (
+            {ed && f ? (
+              <Sec {...m} k="lyr" icon={BookOpen} label="Versuri">
+                <textarea rows={16} value={f.lyrics} onChange={(e) => setF({ ...f, lyrics: e.target.value })} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} />
+              </Sec>
+            ) : (s.lyrics || canEdit) && (
               <Sec {...m} k="lyr" icon={BookOpen} label="Versuri" note={!s.lyrics && 'adaugă'}>
                 {lyr !== null ? (
                   <>
