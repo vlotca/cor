@@ -1,5 +1,5 @@
 // Supabase Edge Function „consum”: traficul (egress) din luna curentă, doar pentru administratorul general.
-// Citește Supabase Management API cu tokenul personal din secretul MGMT_TOKEN.
+// Citește Supabase Management API cu EGRESS_TOKEN (token „experimental API”), altfel MGMT_TOKEN.
 // Se publică automat din GitHub (.github/workflows/supabase-functions.yml).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const { data: sup } = await sb.rpc('is_super')
   if (sup !== true) return json({ error: 'Neautorizat' }, 403)
 
-  const token = Deno.env.get('MGMT_TOKEN')
+  const token = Deno.env.get('EGRESS_TOKEN') || Deno.env.get('MGMT_TOKEN')
   if (!token) return json({ error: 'lipsește MGMT_TOKEN' }, 500)
   const h = { Authorization: `Bearer ${token}` }
   const ref = new URL(Deno.env.get('SUPABASE_URL')!).hostname.split('.')[0]
