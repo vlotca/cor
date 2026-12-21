@@ -19,6 +19,9 @@ const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.string
 
 // Ordonarea listei, ținută minte pe dispozitiv
 const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi' }
+// Etichete pentru gruparea cântărilor; o cântare poate avea mai multe
+export const TAGS = ['Crăciun', 'Paște', 'Concert', 'Sabat', 'Nuntă', 'Botez', 'Cina Domnului', 'Laudă']
+
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
 
 export function Songs() {
@@ -26,6 +29,7 @@ export function Songs() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState(() => SORTS[localStorage.getItem('songSort')] ? localStorage.getItem('songSort') : 'recent')
   const pickSort = (v) => { setSort(v); localStorage.setItem('songSort', v) }
+  const [tag, setTag] = useState('')
   const r = useLoad(() => api.listSongs(cid), [cid])
   useEffect(() => {
     const k = 'recClean-' + cid
@@ -36,7 +40,9 @@ export function Songs() {
   const all = r.data || []
   const pending = all.filter((s) => s.approved === false)
   const seen = opened(me?.id)
-  const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
+  const tagsUsed = [...TAGS, ...[...new Set(all.flatMap((s) => s.tags || []))].filter((t) => !TAGS.includes(t)).sort()]
+    .filter((t) => all.some((s) => s.approved !== false && s.tags?.includes(t)))
+  const list = all.filter((s) => s.approved !== false).filter((s) => !tag || s.tags?.includes(tag)).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
     .sort(sort === 'az' ? abc
       : sort === 'nou' ? (a, b) => (b.created_at || '').localeCompare(a.created_at || '') || abc(a, b)
       : (a, b) => (seen[b.id] || 0) - (seen[a.id] || 0) || abc(a, b)) // ultimele deschise sus, restul alfabetic
@@ -53,6 +59,11 @@ export function Songs() {
             {Object.entries(SORTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
           </select>
         </div>
+        {tagsUsed.length > 0 && (
+          <div className="tags tag-filter">
+            {tagsUsed.map((t) => <button key={t} type="button" className={'chip' + (t === tag ? ' on' : '')} aria-pressed={t === tag} onClick={() => setTag(t === tag ? '' : t)}>{t}</button>)}
+          </div>
+        )}
         <Err e={r.error} />
         {pending.length > 0 && (
           <>
@@ -83,7 +94,7 @@ export function Songs() {
             ))}
           </div>
         ) : (
-          <Empty>{q ? 'Nicio cântare găsită.' : leader ? 'Biblioteca e goală. Adaugă prima cântare cu „Adaugă”.' : 'Biblioteca e goală.'}</Empty>
+          <Empty>{q || tag ? 'Nicio cântare găsită.' : leader ? 'Biblioteca e goală. Adaugă prima cântare cu „Adaugă”.' : 'Biblioteca e goală.'}</Empty>
         )}
       </main>
     </>
@@ -562,7 +573,7 @@ function NotePick({ v, value, onChange }) {
 
 function SongFormInner({ id, song, reload }) {
   const { cid, leader } = useSession()
-  const [f, setF] = useState(() => song ? { ...song, tags: (song.tags || []).join(', ') } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: '', start_notes: {} })
+  const [f, setF] = useState(() => song ? { ...song, tags: song.tags || [] } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: [], start_notes: {} })
   const [pdf, setPdf] = useState(null)
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
   const [audio, setAudio] = useState({})
@@ -582,7 +593,7 @@ function SongFormInner({ id, song, reload }) {
       const row = {
         id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
         song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null, start_notes: notes,
-        tags: (f.tags || '').split(',').map((t) => t.trim()).filter(Boolean), pdf_path: song?.pdf_path || null,
+        tags: f.tags || [], pdf_path: song?.pdf_path || null,
         ...(leader ? {} : { approved: false }), // coristul doar propune; aprobă un dirijor
       }
       let saved = await api.saveSong(row)
@@ -645,6 +656,14 @@ function SongFormInner({ id, song, reload }) {
               </Suspense>
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
+            <div className="label">Etichete</div>
+            <div className="tags">
+              {[...TAGS, ...(f.tags || []).filter((t) => !TAGS.includes(t))].map((t) => {
+                const on = f.tags?.includes(t)
+                return <button key={t} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+                  onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...(f.tags || []), t] })}>{t}</button>
+              })}
+            </div>
             {leader && (
               <label>Înregistrare cor (audio)
                 <input type="file" accept={AUDIO_ACCEPT} onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
@@ -653,14 +672,13 @@ function SongFormInner({ id, song, reload }) {
               </label>
             )}
             {id && <details className="more">
-              <summary>Detalii opționale: nr. imnar, tonalitate, autor, etichete, ton de start, versuri</summary>
+              <summary>Detalii opționale: nr. imnar, tonalitate, autor, ton de start, versuri</summary>
               <div className="form">
             <div className="row2">
               <label>Nr. imnar<input value={f.number || ''} onChange={set('number')} placeholder="ex. 145" /></label>
               <label>Tonalitate<input value={f.song_key || ''} onChange={set('song_key')} placeholder="ex. Sol major" /></label>
             </div>
             <label>Autor / compozitor<input value={f.author || ''} onChange={set('author')} /></label>
-            <label>Etichete (cu virgulă)<input value={f.tags} onChange={set('tags')} placeholder="ex. Sabat, Crăciun, Botez" /></label>
             <div className="label">Ton de start pe voci</div>
             <div className="card notes-grid">
               {Object.keys(VOICES).map((v) => (
