@@ -270,7 +270,12 @@ export const api = {
   adminUsage: async () => ok(await sb.rpc('admin_usage')),
   adminEgress: async () => {
     const { data, error } = await sb.functions.invoke('consum')
-    if (error || data?.error) throw new Error(data?.error || error.message)
+    if (data?.error) throw new Error(data.error)
+    if (error) {
+      const res = error.context
+      const t = res?.text ? await res.text().catch(() => '') : ''
+      throw new Error((res?.status ? res.status + ' ' : '') + (t.slice(0, 200) || error.message))
+    }
     return data
   },
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
