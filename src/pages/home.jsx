@@ -4,8 +4,7 @@ import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
-import { AnnouncementForm, Poll, activ } from './announcements'
-import { Formatted } from '../lib/format'
+import { AnnouncementForm, AnnBody, Poll, activ } from './announcements'
 import { InstallCard } from '../lib/install'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
@@ -92,7 +91,7 @@ export function Home() {
                   </button>
                   {open === a.id && (
                     <>
-                      {a.body && <p className="pre ann-scroll"><Formatted text={a.body} /></p>}
+                      {a.body && <AnnBody text={a.body} />}
                       {a.poll && <Poll ann={a} reload={r.reload} />}
                     </>
                   )}

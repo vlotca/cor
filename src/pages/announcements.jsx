@@ -88,6 +88,12 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
   )
 }
 
+// Textul anunțului: casetă mică; atingerea o deschide complet (și o strânge la loc)
+export function AnnBody({ text }) {
+  const [full, setFull] = useState(false)
+  return <p className={'pre ann-scroll' + (full ? ' full' : '')} onClick={() => setFull(!full)}><Formatted text={text} /></p>
+}
+
 // „Toate”: doar citire. Anunțurile publicate și cele expirate (marcate). Editarea/adăugarea sunt pe Acasă.
 export function Announcements() {
   const { cid } = useSession()
@@ -109,7 +115,7 @@ export function Announcements() {
               </button>
               {on && (
                 <>
-                  {a.body && <p className="pre ann-scroll"><Formatted text={a.body} /></p>}
+                  {a.body && <AnnBody text={a.body} />}
                   {a.poll && <Poll ann={a} reload={r.reload} ro />}
                 </>
               )}
