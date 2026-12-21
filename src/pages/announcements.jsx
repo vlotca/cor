@@ -44,9 +44,11 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titlu, ex. Sâmbătă venim la 9:00" required minLength={2} maxLength={120} />
       <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalii (opțional)" maxLength={3000} />
       {!ann && (
-        <label className="check">
-          <input type="checkbox" checked={poll} onChange={(e) => setPoll(e.target.checked)} /> <Vote size={16} /> Adaugă vot
-        </label>
+        <div>
+          <button type="button" className={'chip' + (poll ? ' on' : '')} aria-pressed={poll} onClick={() => setPoll(!poll)}>
+            <Vote size={16} /> Adaugă vot
+          </button>
+        </div>
       )}
       {!ann && poll && (
         <div className="poll-form">
