@@ -136,7 +136,9 @@ export function Announcements() {
 
 // Votul dintr-un anunț: bare cu numărul de voturi, atingi o opțiune ca să votezi / să-ți retragi votul
 export function Poll({ ann, reload, ro }) {
-  const { leader } = useSession()
+  const { leader, admin, sup } = useSession()
+  const boss = admin || sup
+  const [show, setShow] = useState(false)
   const [votes, setVotes] = useState(null)
   const [me, setMe] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -182,12 +184,14 @@ export function Poll({ ann, reload, ro }) {
             <span className="grow">
               <span className="row"><span>{o}</span><b>{n}</b></span>
               <span className="poll-bar"><i style={{ width: (n / max) * 100 + '%' }} /></span>
+              {boss && show && n > 0 && <span className="muted small">{list.filter((v) => v.option === i).map((v) => v.name).join(', ')}</span>}
             </span>
           </button>
         )
       })}
       <div className="row">
-        <span className="muted small">Vot anonim · {list.length} {list.length === 1 ? 'vot' : 'voturi'}</span>
+        {boss ? <button className="btn sm" onClick={() => setShow(!show)}>{show ? 'Ascunde voturile' : `Vezi voturile (${list.length})`}</button>
+          : <span className="muted small">Vot anonim · {list.length} {list.length === 1 ? 'vot' : 'voturi'}</span>}
         {leader && !ro && <button className="btn sm" onClick={close}>{ann.poll_closed ? <><LockOpen size={14} /> Redeschide</> : <><Lock size={14} /> Închide votul</>}</button>}
       </div>
     </div>
