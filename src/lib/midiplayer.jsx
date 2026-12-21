@@ -1,12 +1,24 @@
 // Player MIDI în browser: citește .mid cu @tonejs/midi și cântă cu Web Audio (sunet sintetizat, fără fișiere)
 import { useEffect, useRef, useState } from 'react'
 import { Midi } from '@tonejs/midi'
-import { Play, Square, Repeat, ChevronDown, ChevronUp } from 'lucide-react'
+import { Play, Square, Repeat, ChevronDown, ChevronUp, FastForward } from 'lucide-react'
 import { api } from '../api'
 
 const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
 const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 let ctx
+// Pauze lungi (secunde de cântec) în care nicio voce audibilă nu cântă; „Sari pauze” trece peste ele
+const GAP = 2.5, LEAD = 1
+function gapsOf(tracks, vols) {
+  const iv = tracks.flatMap((t, i) => ((vols[i] ?? 1) > 0 ? t.notes.map((n) => [n.time, n.time + n.duration]) : [])).sort((a, b) => a[0] - b[0])
+  const gaps = []
+  let end = 0
+  for (const [a, b] of iv) {
+    if (a - end > GAP) gaps.push([end, a])
+    end = Math.max(end, b)
+  }
+  return gaps
+}
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
 
 // Instrumente reale (FluidR3 GM, CC BY 3.0): o mostră la fiecare 3 semitonuri, restul prin transpunere
@@ -67,6 +79,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   const [pos, setPos] = useState(0)
   const [rate, setRate] = useState(1)
   const [loop, setLoop] = useState(false)
+  const [skip, setSkip] = useState(() => localStorage.getItem('midiSkip') === '1')
   const [vols, setVols] = useState({})
   const [inst, setInst] = useState(() => (INSTR[localStorage.getItem('midiInst')] ? localStorage.getItem('midiInst') : 'pian'))
   const [loading, setLoading] = useState(false)
@@ -96,6 +109,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   useEffect(() => {
     const g = st.current.gains
     if (g) g.forEach((n, i) => n.gain.setTargetAtTime(vols[i] ?? 1, n.context.currentTime, 0.03))
+    if (song && st.current.out) st.current.gaps = gapsOf(song.tracks, vols)
   }, [vols])
 
   function stop(keep) {
@@ -125,10 +139,14 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
     const t0 = ac.currentTime + 0.08
     const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
-    const s = { out, gains, timer: 0 }
+    const s = { out, gains, timer: 0, skip, gaps: gapsOf(song.tracks, vols) }
     st.current = s
     const tick = () => {
       const songNow = from + (ac.currentTime - t0) * r
+      if (s.skip) {
+        const g = s.gaps.find(([a, b]) => songNow >= a && songNow < b - LEAD - 0.2)
+        if (g) return start(g[1] - LEAD, r, ins)
+      }
       const ahead = songNow + 0.6 * r
       song.tracks.forEach((t, k) => {
         let i = idx[k]
@@ -154,6 +172,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   }
 
   useEffect(() => { if (st.current.out) st.current.loop = loop }, [loop])
+  useEffect(() => { localStorage.setItem('midiSkip', skip ? '1' : '0'); if (st.current.out) st.current.skip = skip }, [skip])
 
   if (err) return <div className="player"><span className="muted small">{err}</span></div>
   if (!song) return <div className="player"><span className="muted small">Se încarcă MIDI…</span></div>
@@ -170,6 +189,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         <div className="row gap4">
           <button className="chip" title="Tempo" onClick={() => { setRate(nextRate); if (playing) start(pos, nextRate) }}>{rate === 1 ? '1×' : rate + '×'}</button>
           <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
+          <button className={'chip' + (skip ? ' on' : '')} onClick={() => setSkip(!skip)} aria-pressed={skip} title="Sari peste pauzele lungi"><FastForward size={14} /> Sari pauze</button>
         </div>
       </div>
       <input type="range" min="0" max={song.duration} step="0.1" value={pos} aria-label="Poziție"
