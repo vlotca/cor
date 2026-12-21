@@ -60,7 +60,7 @@ function note(ac, out, n, t, dur, vel) {
   }
 }
 
-export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpen, onVoices }) {
+export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay, onPlaying, voicesOpen, onVoices }) {
   const [song, setSong] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(false)
@@ -79,7 +79,7 @@ export default function MidiPlayer({ path, myVoice, onPlay, onPlaying, voicesOpe
 
   useEffect(() => {
     let off = false
-    api.fileUrl(path).then((u) => fetch(u)).then((r) => r.arrayBuffer()).then((buf) => {
+    getUrl(path).then((u) => fetch(u)).then((r) => r.arrayBuffer()).then((buf) => {
       if (off) return
       const m = new Midi(buf)
       const tracks = m.tracks.filter((t) => t.notes.length && t.channel !== 9).map((t, i) => {

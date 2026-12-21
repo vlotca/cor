@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useUnread } from '../lib/unread'
 import { Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
 import { VOICES } from '../config'
+const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 const ORA = 60 * 60 * 1000
 
 // Chat: canalul corului + câte unul pe voce. Coriștii: corul și vocea lor. Dirijorii: toate.
@@ -119,7 +120,7 @@ export function Chat({ channel }) {
             return (
               <div key={m.id} className={'msg' + (mine ? ' mine' : '')}>
                 {!mine && <b className="small">{m.name}</b>}
-                {m.file_path && <Attachment m={m} />}
+                {m.file_path && <Attachment m={m} mine={mine} />}
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
@@ -167,8 +168,10 @@ export function Chat({ channel }) {
 const size = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
 
 // Fișier din mesaj: pozele se văd direct, restul se descarcă
-function Attachment({ m }) {
+// MIDI: toți îl ascultă aici; doar cine l-a urcat îl poate descărca
+function Attachment({ m, mine }) {
   const img = /^image\//.test(m.file_type || '')
+  const midi = /\.midi?$/i.test(m.file_name || m.file_path || '')
   const [url, setUrl] = useState(null)
   useEffect(() => {
     if (img) api.chatFileUrl(m.file_path).then(setUrl, () => {})
@@ -181,6 +184,14 @@ function Attachment({ m }) {
     }
   }
   if (img) return url ? <a href={url} target="_blank" rel="noopener noreferrer"><img className="msg-img" src={url} alt={m.file_name || 'poză'} /></a> : <div className="msg-img muted small">…</div>
+  if (midi) return (
+    <div className="msg-midi">
+      <Suspense fallback={<div className="player muted small">Se încarcă MIDI…</div>}>
+        <MidiPlayer path={m.file_path} getUrl={(p) => api.chatFileUrl(p)} />
+      </Suspense>
+      {mine && <button className="btn sm" onClick={open}><Download size={14} /> Descarcă</button>}
+    </div>
+  )
   return (
     <button className="msg-file" onClick={open}>
       <FileText size={22} />
