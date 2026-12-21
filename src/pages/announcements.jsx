@@ -115,7 +115,7 @@ export function Announcements() {
                   <div key={a.id} className={'card ann-card' + (exp ? ' ann-exp' : '')}>
                     <button className="ann-head" onClick={() => setOpen(on ? null : a.id)} aria-expanded={on}>
                       <b>{a.title}</b>
-                      <span className="muted small">{exp && <span className="exp-tag">Expirat</span>}{dataOra(a.created_at)}{a.poll ? ' · vot' : ''} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                      <span className="muted small">{exp && <span className="exp-tag">Expirat</span>}{[a.ends_at && dataOra(a.ends_at), a.poll && 'vot'].filter(Boolean).join(' · ')} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                     </button>
                     {on && (
                       <>
