@@ -83,7 +83,7 @@ export function Admin() {
                   <div className="form">
                     <a className="btn" href="#/eveniment-nou"><CalendarDays size={18} /> Repetiție / eveniment nou</a>
                     <a className="btn" href="#/cantare-noua"><Music size={18} /> Cântare nouă (scanează partitura)</a>
-                    <a className="btn" href="#/anunturi"><Megaphone size={18} /> Anunț</a>
+                    <a className="btn" href="#/"><Megaphone size={18} /> Anunț</a>
                   </div>
                 </div>
               )}
