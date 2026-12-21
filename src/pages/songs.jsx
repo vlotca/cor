@@ -18,9 +18,8 @@ const opened = (uid) => { try { return JSON.parse(localStorage.getItem(openedKey
 const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.stringify({ ...opened(uid), [id]: Date.now() }))
 
 // Ordonarea listei, ținută minte pe dispozitiv
-const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi', nr: 'După număr' }
+const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi' }
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
-const nrOf = (s) => { const n = parseInt(s.number, 10); return isNaN(n) ? Infinity : n }
 
 export function Songs() {
   const { cid, leader, me } = useSession()
@@ -40,7 +39,6 @@ export function Songs() {
   const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
     .sort(sort === 'az' ? abc
       : sort === 'nou' ? (a, b) => (b.created_at || '').localeCompare(a.created_at || '') || abc(a, b)
-      : sort === 'nr' ? (a, b) => nrOf(a) - nrOf(b) || abc(a, b)
       : (a, b) => (seen[b.id] || 0) - (seen[a.id] || 0) || abc(a, b)) // ultimele deschise sus, restul alfabetic
   return (
     <>
