@@ -20,7 +20,7 @@ const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.string
 // Ordonarea listei, ținută minte pe dispozitiv
 const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi' }
 // Etichete pentru gruparea cântărilor; o cântare poate avea mai multe
-export const TAGS = ['Crăciun', 'Paște', 'Concert', 'Sabat', 'Nuntă', 'Botez', 'Cina Domnului', 'Laudă', 'Rugăciune']
+export const TAGS = ['Crăciun', 'Paște', 'Concert', 'Nuntă', 'Botez', 'Cina Domnului', 'Laudă', 'Rugăciune']
 
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
 
