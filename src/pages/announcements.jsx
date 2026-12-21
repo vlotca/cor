@@ -104,24 +104,31 @@ export function Announcements() {
       <Header title="Anunțuri" back="/" />
       <main>
         <Err e={r.error} />
-        {r.loading && !r.data ? <Loading /> : r.data?.length ? r.data.map((a) => {
-          const exp = !activ(a)
-          const on = open === a.id
-          return (
-            <div key={a.id} className="card ann-card" style={exp ? { opacity: 0.6 } : undefined}>
-              <button className="ann-head" onClick={() => setOpen(on ? null : a.id)} aria-expanded={on}>
-                <b>{a.title}</b>
-                <span className="muted small">{dataOra(a.created_at)}{a.poll ? ' · vot' : ''}{exp ? ' · expirat' : ''} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
-              </button>
-              {on && (
-                <>
-                  {a.body && <AnnBody text={a.body} />}
-                  {a.poll && <Poll ann={a} reload={r.reload} ro />}
-                </>
-              )}
-            </div>
-          )
-        }) : <Empty>Niciun anunț.</Empty>}
+        {r.loading && !r.data ? <Loading /> : !r.data?.length ? <Empty>Niciun anunț.</Empty> : (
+          [['Active', r.data.filter(activ)], ['Expirate', r.data.filter((a) => !activ(a))]].map(([t, list]) => list.length > 0 && (
+            <section key={t}>
+              <h3 className="label">{t} ({list.length})</h3>
+              {list.map((a) => {
+                const exp = !activ(a)
+                const on = open === a.id
+                return (
+                  <div key={a.id} className={'card ann-card' + (exp ? ' ann-exp' : '')}>
+                    <button className="ann-head" onClick={() => setOpen(on ? null : a.id)} aria-expanded={on}>
+                      <b>{a.title}</b>
+                      <span className="muted small">{exp && <span className="exp-tag">Expirat</span>}{dataOra(a.created_at)}{a.poll ? ' · vot' : ''} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    </button>
+                    {on && (
+                      <>
+                        {a.body && <AnnBody text={a.body} />}
+                        {a.poll && <Poll ann={a} reload={r.reload} ro />}
+                      </>
+                    )}
+                  </div>
+                )
+              })}
+            </section>
+          ))
+        )}
       </main>
     </>
   )
