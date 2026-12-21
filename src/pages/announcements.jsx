@@ -1,6 +1,6 @@
 import { DateTimeSel } from '../lib/datepick'
 import { useEffect, useState } from 'react'
-import { Trash2, Vote, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
+import { Trash2, Plus, X, Check, Lock, LockOpen } from 'lucide-react'
 import { api } from '../api'
 import { Formatted } from '../lib/format'
 import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare, toLocalInput, fromLocalInput } from '../ui'
