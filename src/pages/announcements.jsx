@@ -139,7 +139,6 @@ export function Poll({ ann, reload, ro }) {
   const { leader } = useSession()
   const [votes, setVotes] = useState(null)
   const [me, setMe] = useState(null)
-  const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const load = () => api.pollResults(ann.id).then(setVotes, (e) => setVotes({ err: /poll_results/.test(e.message) ? 'Lipsește migrarea 023_vot.sql' : e.message }))
   useEffect(() => {
@@ -150,7 +149,6 @@ export function Poll({ ann, reload, ro }) {
   if (votes?.err) return <div className="muted small">{votes.err}</div>
   const list = votes || []
   const mine = list.filter((v) => v.user_id === me).map((v) => v.option)
-  const people = new Set(list.map((v) => v.user_id)).size
   const max = Math.max(1, ...options.map((_, i) => list.filter((v) => v.option === i).length))
   async function pick(i) {
     if (ann.poll_closed || busy) return
@@ -184,13 +182,12 @@ export function Poll({ ann, reload, ro }) {
             <span className="grow">
               <span className="row"><span>{o}</span><b>{n}</b></span>
               <span className="poll-bar"><i style={{ width: (n / max) * 100 + '%' }} /></span>
-              {show && n > 0 && <span className="muted small">{list.filter((v) => v.option === i).map((v) => v.name).join(', ')}</span>}
             </span>
           </button>
         )
       })}
       <div className="row">
-        <button className="btn sm" onClick={() => setShow(!show)}>{show ? 'Ascunde voturile' : `Vezi voturile (${people})`}</button>
+        <span className="muted small">Vot anonim · {list.length} {list.length === 1 ? 'vot' : 'voturi'}</span>
         {leader && !ro && <button className="btn sm" onClick={close}>{ann.poll_closed ? <><LockOpen size={14} /> Redeschide</> : <><Lock size={14} /> Închide votul</>}</button>}
       </div>
     </div>
