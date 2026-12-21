@@ -127,6 +127,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--pr); border
 .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; color: var(--mut); }
 .search input { border: 0; padding: 12px 0; }
 .search input:focus { outline: 0; }
+.search .sort { width: auto; flex: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--mut); padding: 6px 0 6px 10px; font-size: 0.85rem; max-width: 42%; }
 
 .list.card { padding: 0; overflow: hidden; }
 .list-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; text-decoration: none; color: var(--ink); }

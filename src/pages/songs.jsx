@@ -17,9 +17,16 @@ const openedKey = (uid) => 'songOpened-' + uid
 const opened = (uid) => { try { return JSON.parse(localStorage.getItem(openedKey(uid))) || {} } catch { return {} } }
 const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.stringify({ ...opened(uid), [id]: Date.now() }))
 
+// Ordonarea listei, ținută minte pe dispozitiv
+const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi', nr: 'După număr' }
+const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
+const nrOf = (s) => { const n = parseInt(s.number, 10); return isNaN(n) ? Infinity : n }
+
 export function Songs() {
   const { cid, leader, me } = useSession()
   const [q, setQ] = useState('')
+  const [sort, setSort] = useState(() => SORTS[localStorage.getItem('songSort')] ? localStorage.getItem('songSort') : 'recent')
+  const pickSort = (v) => { setSort(v); localStorage.setItem('songSort', v) }
   const r = useLoad(() => api.listSongs(cid), [cid])
   useEffect(() => {
     const k = 'recClean-' + cid
@@ -31,7 +38,10 @@ export function Songs() {
   const pending = all.filter((s) => s.approved === false)
   const seen = opened(me?.id)
   const list = all.filter((s) => s.approved !== false).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
-    .sort((a, b) => (seen[b.id] || 0) - (seen[a.id] || 0)) // ultimele deschise sus, restul în ordinea alfabetică de la server
+    .sort(sort === 'az' ? abc
+      : sort === 'nou' ? (a, b) => (b.created_at || '').localeCompare(a.created_at || '') || abc(a, b)
+      : sort === 'nr' ? (a, b) => nrOf(a) - nrOf(b) || abc(a, b)
+      : (a, b) => (seen[b.id] || 0) - (seen[a.id] || 0) || abc(a, b)) // ultimele deschise sus, restul alfabetic
   return (
     <>
       <Header title="Cântări">
@@ -41,6 +51,9 @@ export function Songs() {
         <div className="search">
           <Search size={18} aria-hidden="true" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după titlu, număr, autor…" aria-label="Caută" />
+          <select className="sort" value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Ordonează">
+            {Object.entries(SORTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
         </div>
         <Err e={r.error} />
         {pending.length > 0 && (
