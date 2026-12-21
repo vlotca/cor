@@ -268,6 +268,11 @@ export const api = {
     sb.rpc('log_activity', { c, a, r, d }).then(() => {}, () => {})
   },
   adminUsage: async () => ok(await sb.rpc('admin_usage')),
+  adminEgress: async () => {
+    const { data, error } = await sb.functions.invoke('consum')
+    if (error || data?.error) throw new Error(data?.error || error.message)
+    return data
+  },
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
   editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
   async deleteMessage(id, path) {
