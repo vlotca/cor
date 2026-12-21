@@ -56,11 +56,9 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
         </label>
       </div>
       {!ann && (
-        <div>
-          <button type="button" className={'chip' + (poll ? ' on' : '')} aria-pressed={poll} onClick={() => setPoll(!poll)}>
-            <Vote size={16} /> Adaugă vot
-          </button>
-        </div>
+        <label className="check">
+          <input type="checkbox" checked={poll} onChange={(e) => setPoll(e.target.checked)} /> Adaugă vot
+        </label>
       )}
       {!ann && poll && (
         <div className="poll-form">
