@@ -19,6 +19,20 @@ const traduce = (m) =>
     'User already registered': 'Există deja un cont cu acest email',
   })[m] || m
 
+const passkeyOk = ({ data, error }) => {
+  if (!error) return data
+  const name = error.cause?.name || error.name
+  throw new Error(
+    {
+      passkey_disabled: 'Intrarea cu amprenta nu e activată încă',
+      webauthn_credential_not_found: 'Amprenta nu e activată pentru niciun cont. Intră cu parola și activeaz-o în Profil.',
+      webauthn_credential_exists: 'Amprenta e deja activată pe acest telefon',
+      ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: 'Amprenta e deja activată pe acest telefon',
+      too_many_passkeys: 'Ai prea multe dispozitive cu amprentă. Șterge unul din listă.',
+    }[error.code] || (['NotAllowedError', 'AbortError'].includes(name) ? 'Anulat sau fără amprentă salvată pe acest dispozitiv' : traduce(error.message)),
+  )
+}
+
 const uid = async () => {
   const { data } = await sb.auth.getSession()
   const id = data.session?.user?.id
@@ -67,6 +81,24 @@ export const api = {
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
     await sb.auth.signOut({ scope: 'local' })
+  },
+
+  // ─── Intrare cu amprenta (passkey) ───
+  // Merge doar pe adresa setată în Supabase la Authentication → Passkeys
+  passkeySupported: () => !!window.PublicKeyCredential,
+  async passkeySignIn() {
+    passkeyOk(await sb.auth.signInWithPasskey())
+  },
+  async passkeyAdd() {
+    passkeyOk(await sb.auth.registerPasskey())
+  },
+  // null = nu e activat în Supabase
+  async passkeyList() {
+    const r = await sb.auth.passkey.list()
+    return r.error?.code === 'passkey_disabled' ? null : passkeyOk(r)
+  },
+  async passkeyDelete(passkeyId) {
+    passkeyOk(await sb.auth.passkey.delete({ passkeyId }))
   },
 
   // ─── Verificare în 2 pași ───

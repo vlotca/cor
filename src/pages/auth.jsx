@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
 import { Err } from '../ui'
 import { APP_NAME } from '../config'
@@ -27,6 +28,18 @@ export function Login() {
         await api.resetPassword(email)
         setMsg('Dacă există un cont cu acest email, ți-am trimis un link pentru parolă nouă.')
       }
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+
+  async function amprenta() {
+    setErr('')
+    setMsg('')
+    setBusy(true)
+    try {
+      await api.passkeySignIn()
     } catch (e) {
       setErr(e.message)
     }
@@ -63,6 +76,9 @@ export function Login() {
         <button className="btn primary" disabled={busy}>
           {busy ? '…' : mode === 'in' ? 'Intră' : mode === 'up' ? 'Creează cont' : 'Trimite linkul'}
         </button>
+        {mode === 'in' && api.passkeySupported() && (
+          <button type="button" className="btn" disabled={busy} onClick={amprenta}><Fingerprint size={18} /> <span>Intră cu amprenta</span></button>
+        )}
         {mode === 'in' && <button type="button" className="btn link" onClick={() => setMode('reset')}>Am uitat parola</button>}
         {mode === 'reset' && <button type="button" className="btn link" onClick={() => setMode('in')}>Înapoi</button>}
       </form>
