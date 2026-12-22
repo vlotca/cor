@@ -3,7 +3,7 @@ import { locale } from '../lib/i18n'
 import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Err, Empty, go, ziua, ziSapt, ziLuna, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
+import { useSession, useLoad, useRoute, Header, Loading, Err, Empty, go, ziua, ziSapt, ziLuna, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
 import { KINDS, ATT, VOICES, PRESETS, REPETA } from '../config'
 
 // Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
@@ -66,6 +66,9 @@ const countsOf = (ev, voice) => {
   return { da: sumBy(rows, 'da'), poate: sumBy(rows, 'poate'), nu: sumBy(rows, 'nu') }
 }
 
+// la trei ore după început nu se mai răspunde (tot atunci trece la „Trecute”)
+const trecut = (ev) => new Date(ev.starts_at) < Date.now() - 3 * 3600e3
+
 export function EventCard({ ev, reload, edit }) {
   const c = countsOf(ev)
   return (
@@ -95,7 +98,7 @@ export function EventCard({ ev, reload, edit }) {
           {edit && <a href={`#/eveniment/${ev.id}/edit`} className="chip add-chip"><Plus size={13} /> Cântări</a>}
         </div>
       )}
-      <Rsvp event={ev} onChange={reload} />
+      {!trecut(ev) && <Rsvp event={ev} onChange={reload} />}
       <Counts da={c.da} poate={c.poate} nu={c.nu} />
     </div>
   )
@@ -103,7 +106,8 @@ export function EventCard({ ev, reload, edit }) {
 
 export function Events() {
   const { cid, leader } = useSession()
-  const [past, setPast] = useState(false)
+  const { query } = useRoute()
+  const [past, setPast] = useState(query.has('trecute'))
   const r = useLoad(() => api.listEvents(cid, { past }), [cid, past], 60000)
   return (
     <>
@@ -149,7 +153,7 @@ export function EventDetail({ id }) {
             <p className="line"><Clock size={16} /> {ziua(ev.starts_at)}, ora {ora(ev.starts_at)}{ev.ends_at ? ' – ' + ora(ev.ends_at) : ''}</p>
             {ev.place && <p className="line"><MapPin size={16} /> {ev.place}</p>}
             {ev.notes && <p className="pre">{ev.notes}</p>}
-            <Rsvp event={ev} onChange={r.reload} />
+            {!trecut(ev) && <Rsvp event={ev} onChange={r.reload} />}
           </div>
           <h2>Cântări</h2>
           {songs.length ? (
@@ -230,6 +234,8 @@ function EventFormInner({ id, ev, songs }) {
     const dt = toLocalInput(nextDay(p))
     setF({ ...f, kind: p.kind, title: p.title, time: dt.slice(11, 16), date: ev ? f.date : dt.slice(0, 10) })
   }
+  // Concertul și programul special pot avea titlul lor; celelalte au titlul din listă
+  const tip = { concert: 'Concert', altul: 'Program special' }[f.kind] || f.title
   const [listOpen, setListOpen] = useState(false)
   const [sel, setSel] = useState(() => [...(ev?.event_songs || [])].sort((a, b) => a.position - b.position).map((x) => x.song?.id).filter(Boolean))
   const [q, setQ] = useState('')
@@ -250,8 +256,14 @@ function EventFormInner({ id, ev, songs }) {
       setErr(e.message)
     }
   }
+  async function sare() {
+    if (!(await confirmare('Anulezi doar data aceasta? Seria continuă cu următoarea dată.', { da: 'Anulează data', nu: 'Înapoi', pericol: true }))) return
+    await api.skipEvent(ev)
+    toast('Data a fost anulată')
+    go('/')
+  }
   async function del() {
-    if (!(await confirmare('Ștergi evenimentul? Se pierd și confirmările.', { da: 'Șterge', pericol: true }))) return
+    if (!(await confirmare(ev.repeat ? 'Ștergi toată seria? Nu se mai repetă și se pierd și confirmările.' : 'Ștergi evenimentul? Se pierd și confirmările.', { da: 'Șterge', pericol: true }))) return
     await api.deleteEvent(id)
     go('/')
   }
@@ -271,11 +283,12 @@ function EventFormInner({ id, ev, songs }) {
           <div className="col form">
             <label>
               Ce programezi
-              <select value={f.title} onChange={(e) => pick(e.target.value)}>
+              <select value={tip} onChange={(e) => pick(e.target.value)}>
                 {PRESETS.map((p) => <option key={p.title} value={p.title}>{p.title}</option>)}
-                {!PRESETS.some((p) => p.title === f.title) && <option value={f.title}>{f.title}</option>}
+                {!PRESETS.some((p) => p.title === tip) && <option value={tip}>{tip}</option>}
               </select>
             </label>
+            {(f.kind === 'concert' || f.kind === 'altul') && <label>Titlu<input value={f.title} onChange={set('title')} required minLength={2} maxLength={100} /></label>}
             <div className="row gap4">
               <label className="grow">Data<DateSel value={f.date} onChange={set('date')} required /></label>
               <label>Ora<TimeSel value={f.time || '09:00'} onChange={set('time')} /></label>
@@ -320,7 +333,8 @@ function EventFormInner({ id, ev, songs }) {
           <div className="col-full form">
             <Err e={err} />
             <button className="btn primary">Salvează</button>
-            {id && <AsyncButton className="btn danger-outline" onClick={del}><Trash2 size={16} /> Șterge evenimentul</AsyncButton>}
+            {id && ev.repeat && <AsyncButton className="btn" onClick={sare}>Anulează doar data aceasta</AsyncButton>}
+            {id && <AsyncButton className="btn danger-outline" onClick={del}><Trash2 size={16} /> <span>{ev.repeat ? 'Șterge toată seria' : 'Șterge evenimentul'}</span></AsyncButton>}
           </div>
         </form>
       </main>

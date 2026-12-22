@@ -35,11 +35,21 @@ function ChoirList() {
               <button className="btn sm" onClick={() => { setOpen(c.id); setCode('') }}>Cere să intri</button>
             )}
           </div>
+          {c.my_status && (
+            <AsyncButton className="btn link" onClick={async () => {
+              const activ = c.my_status === 'activ'
+              if (!(await confirmare(activ ? `Ieși din ${c.name}? Ca să revii, trebuie să te accepte din nou dirijorul.` : `Retragi cererea pentru ${c.name}?`, { da: activ ? 'Ieși' : 'Retrage', pericol: true }))) return
+              await api.leaveChoir(c.id)
+              toast(activ ? 'Ai ieșit din cor' : 'Cerere retrasă')
+              r.reload()
+              await refresh()
+            }}>{c.my_status === 'activ' ? 'Ieși din cor' : 'Retrage cererea'}</AsyncButton>
+          )}
           {open === c.id && (
             <>
               <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Codul corului" maxLength={12} autoCapitalize="characters" />
               <AsyncButton className="btn primary" onClick={async () => {
-                await api.joinChoir(code, choir.name, choir.voice || 'S')
+                await api.joinChoir(code, choir.name, choir.voice || 'S', c.id)
                 toast('Cerere trimisă. Aștepți acceptul dirijorului.')
                 setOpen(null)
                 r.reload()

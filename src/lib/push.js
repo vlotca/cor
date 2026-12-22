@@ -21,7 +21,7 @@ async function subscribe() {
     await api.savePush(sub)
   } catch (e) {
     // abonamentul acestui dispozitiv e al altui cont (a ieșit fără să-l oprească): facem unul nou
-    if (!/row-level security/i.test(e.message)) throw e
+    if (e.code !== '42501') throw e
     await sub.unsubscribe()
     await api.savePush(await nou())
   }

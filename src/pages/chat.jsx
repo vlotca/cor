@@ -3,7 +3,7 @@ import { useUnread } from '../lib/unread'
 import { Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
-import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra } from '../ui'
+import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
 import { VOICES } from '../config'
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 const ORA = 60 * 60 * 1000
@@ -15,6 +15,7 @@ export function Chat({ channel }) {
   const ch = channels.some(([k]) => k === channel) ? channel : 'cor'
   const unread = useUnread(cid, ch)
   const [msgs, setMsgs] = useState(null)
+  const [older, setOlder] = useState(null)
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
@@ -40,7 +41,7 @@ export function Chat({ channel }) {
     setMsgs(null)
     setEditing(null)
     setErr('')
-    api.listMessages(cid, ch).then((m) => alive && setMsgs(m)).catch((e) => alive && setErr(/messages/.test(e.message) ? 'Chatul nu e activat încă (lipsește migrarea 013_chat.sql).' : e.message))
+    api.listMessages(cid, ch).then((r) => alive && (setMsgs(r.list), setOlder(r.older))).catch((e) => alive && setErr(/messages/.test(e.message) ? 'Chatul nu e activat încă (lipsește migrarea 013_chat.sql).' : e.message))
     const off = api.onMessages(cid, ({ eventType, new: n, old }) => {
       if (eventType === 'INSERT' && n.channel === ch) setMsgs((m) => (m && !m.some((x) => x.id === n.id) ? [...m, n] : m))
       if (eventType === 'UPDATE' && n.channel === ch) setMsgs((m) => m && m.map((x) => (x.id === n.id ? n : x)))
@@ -53,7 +54,15 @@ export function Chat({ channel }) {
   }, [cid, ch])
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [msgs?.length])
+  }, [msgs?.at(-1)?.id]) // doar la mesaj nou, nu când se încarcă cele vechi
+  async function maiVechi() {
+    const r = await api.listMessages(cid, ch, older)
+    const h = document.documentElement.scrollHeight
+    setMsgs((m) => [...r.list.filter((x) => !m.some((y) => y.id === x.id)), ...m])
+    setOlder(r.older)
+    // rămâi la mesajul la care erai
+    requestAnimationFrame(() => window.scrollBy({ top: document.documentElement.scrollHeight - h, behavior: 'instant' }))
+  }
 
   async function send(e) {
     e.preventDefault()
@@ -71,7 +80,8 @@ export function Chat({ channel }) {
         await api.sendMessage(cid, ch, body, f)
         api.logActivity(cid, 'mesaj', null, ch)
       }
-      setMsgs(await api.listMessages(cid, ch))
+      const { list } = await api.listMessages(cid, ch)
+      setMsgs((m) => (list.length ? [...(m || []).filter((x) => x.created_at < list[0].created_at), ...list] : list))
     } catch (e) {
       setText(body)
       setFile(f)
@@ -113,7 +123,8 @@ export function Chat({ channel }) {
       </Header>
       <main className="chat">
         <Err e={err} />
-        <div className="chat-list">
+        <div className="chat-list" style={{ overflowAnchor: 'none' }}>
+          {msgs && older && <AsyncButton className="btn sm" onClick={maiVechi}>Mesaje mai vechi</AsyncButton>}
           {!msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
             const mine = m.user_id === me
             const recent = now - new Date(m.created_at) < ORA

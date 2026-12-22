@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Err, AsyncButton, useLoad } from '../ui'
+import { Err, AsyncButton, useLoad, invitatie } from '../ui'
+import { enablePush, pushActive } from '../lib/push'
 import { VOICES } from '../config'
 
 export function VoicePicker({ value, onChange }) {
@@ -32,8 +33,8 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
     setBusy(true)
     try {
       if (name.trim().length < 2) throw new Error('Scrie-ți numele')
-      const id = await api.joinChoir(code, name, voice)
-      sessionStorage.removeItem('join')
+      const id = await api.joinChoir(code, name, voice, sel || undefined)
+      invitatie.clear()
       pick(id)
       await refresh()
     } catch (e) {
@@ -73,7 +74,7 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
         <Err e={err} />
         <button className="btn primary" disabled={busy}>{busy ? '…' : 'Cere să intri'}</button>
         <p className="muted small">După cerere aștepți ca dirijorul corului să te accepte.</p>
-        {me.choirs.length > 0 && <button type="button" className="btn link" onClick={() => { sessionStorage.removeItem('join'); refresh() }}>Înapoi la corul meu</button>}
+        {me.choirs.length > 0 && <button type="button" className="btn link" onClick={() => { invitatie.clear(); refresh() }}>Înapoi la corul meu</button>}
         <button type="button" className="btn link" onClick={() => api.signOut()}>Ieși din cont ({me.email})</button>
       </form>
     </main>
@@ -81,6 +82,20 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
 }
 
 export function Pending({ choir, refresh, back }) {
+  const [push, setPush] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    pushActive().then(setPush, () => setPush(false))
+  }, [])
+  async function anunta() {
+    setErr('')
+    try {
+      await enablePush()
+      setPush(true)
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
   return (
     <main className="login">
       <div className="brand">
@@ -89,7 +104,9 @@ export function Pending({ choir, refresh, back }) {
       </div>
       <div className="card center">
         <p><b>Cererea ta a fost trimisă.</b></p>
-        <p className="muted">Dirijorul corului trebuie să te accepte. Primești notificare când ești acceptat.</p>
+        <p className="muted"><span>Dirijorul corului trebuie să te accepte.</span> {push && <span>Primești notificare când ești acceptat.</span>}</p>
+        <Err e={err} />
+        {push === false && <AsyncButton className="btn" onClick={anunta}>Anunță-mă când sunt acceptat</AsyncButton>}
         <AsyncButton className="btn primary" onClick={refresh}>Verifică din nou</AsyncButton>
         {back && <button className="btn link" onClick={back}>Înapoi la corul meu</button>}
       </div>

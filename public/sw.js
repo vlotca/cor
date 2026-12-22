@@ -49,15 +49,17 @@ const TR = [
   ['Repetiție', 'Rehearsal', 'Ensayo'],
   ['Vineri seara', 'Friday evening', 'Viernes por la noche'],
   ['Școala de Sabat', 'Sabbath School', 'Escuela Sabática'],
+  ['Concert', 'Concert', 'Concierto'],
   ['Serviciu divin', 'Divine service', 'Culto divino'],
   ['Program special', 'Special program', 'Programa especial'],
-  ['Cerere nouă în cor', 'New request to join', 'Nueva solicitud para el coro'],
   ['Bun venit în cor!', 'Welcome to the choir!', '¡Bienvenido al coro!'],
   ['Ai fost acceptat. Deschide aplicația.', 'You have been accepted. Open the app.', 'Te han aceptado. Abre la aplicación.'],
   ['Rol nou în cor', 'New role in the choir', 'Nuevo rol en el coro'],
   ['Ai fost numit dirijor.', 'You are now a conductor.', 'Ahora eres director.'],
 ]
+const CERERE = ['Cerere nouă în cor', 'New request to join', 'Nueva solicitud para el coro']
 const FIN = ['. Confirmă dacă vii.', '. Confirm if you are coming.', '. Confirma si vienes.']
+const PROG = [['✏️ Schimbat: ', '✏️ Changed: ', '✏️ Cambiado: '], ['❌ Anulat: ', '❌ Cancelled: ', '❌ Anulado: ']]
 const VREA = [' vrea să intre în ', ' wants to join ', ' quiere entrar en ']
 function traduce(d, i) {
   if (!i) return d
@@ -66,8 +68,11 @@ function traduce(d, i) {
   if (title.startsWith('🗓️ ')) {
     title = '🗓️ ' + fix(title.slice(4))
     if (body.endsWith(FIN[0])) body = body.slice(0, -FIN[0].length) + FIN[i]
-  } else if (title === TR[5][0]) {
-    title = TR[5][i]
+  } else if (PROG.some((p) => title.startsWith(p[0]))) {
+    const p = PROG.find((x) => title.startsWith(x[0]))
+    title = p[i] + fix(title.slice(p[0].length))
+  } else if (title === CERERE[0]) {
+    title = CERERE[i]
     body = body.replace(VREA[0], VREA[i])
   } else if (d.url === '#/') {
     title = fix(title)

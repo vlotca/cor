@@ -16,6 +16,7 @@ export const PRESETS = [
   { kind: 'serviciu', title: 'Vineri seara', zi: 5, h: 19, m: 30 },
   { kind: 'serviciu', title: 'Școala de Sabat', zi: 6, h: 9, m: 30 },
   { kind: 'serviciu', title: 'Serviciu divin', zi: 6, h: 11, m: 0 },
+  { kind: 'concert', title: 'Concert', zi: 6, h: 18, m: 0 },
   { kind: 'altul', title: 'Program special', zi: 6, h: 16, m: 0 },
 ]
 export const REPETA = { saptamanal: 'Săptămânal', '2saptamani': 'La 2 săptămâni', lunar: 'Lunar' }

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { House, Music, User, Users, ShieldCheck, HelpCircle, MessageCircle } from 'lucide-react'
 import { api, configured } from './api'
-import { SessionCtx, useRoute, Loading, go, Avisos, AsyncButton } from './ui'
+import { SessionCtx, useRoute, Loading, go, Avisos, AsyncButton, invitatie } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { ChoirSetup, Pending } from './pages/choir'
 import { MfaChallenge } from './pages/mfa'
@@ -65,7 +65,7 @@ function Main() {
   // Link de invitație: #/intra/COD → păstrăm codul până după login
   useEffect(() => {
     if (seg[0] === 'intra' && seg[1]) {
-      sessionStorage.setItem('join', seg[1].toUpperCase())
+      invitatie.set(seg[1].toUpperCase())
       go('/')
     }
   }, [seg[0], seg[1]]) // eslint-disable-line
@@ -90,7 +90,7 @@ function Main() {
   }
   const choirs = me.choirs || []
   const choir = choirs.find((c) => c.choir_id === choirId) || choirs.find((c) => c.status === 'activ') || choirs[0]
-  const joinCode = sessionStorage.getItem('join')
+  const joinCode = invitatie.get()
   if (!choir || joinCode !== null) return <ChoirSetup me={me} refresh={refresh} pick={pick} code={joinCode || ''} />
   if (choir.status !== 'activ') return <Pending choir={choir} refresh={refresh} back={activeCid && (() => pick(activeCid))} />
 

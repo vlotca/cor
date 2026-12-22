@@ -9,15 +9,25 @@ export const configured = !!(URL_ && KEY)
 const sb = configured ? createClient(URL_, KEY) : null
 
 const ok = ({ data, error }) => {
-  if (error) throw new Error(traduce(error.message))
+  if (error) throw Object.assign(new Error(traduce(error.message)), { code: error.code || error.statusCode })
   return data
 }
-const traduce = (m) =>
-  ({
-    'Invalid login credentials': 'Email sau parolă greșită',
-    'Email not confirmed': 'Confirmă emailul: deschide linkul primit',
-    'User already registered': 'Există deja un cont cu acest email',
-  })[m] || m
+// Erorile Supabase vin în engleză: cele care pot apărea unui om obișnuit, pe românește
+const ERORI = [
+  [/^Invalid login credentials/, 'Email sau parolă greșită'],
+  [/^Email not confirmed/, 'Confirmă emailul: deschide linkul primit'],
+  [/^User already registered/, 'Există deja un cont cu acest email'],
+  [/Failed to fetch|NetworkError|Load failed|fetch failed|Failed to send a request/i, 'Fără conexiune. Încearcă din nou.'],
+  [/should be different from the old password/i, 'Parola nouă trebuie să fie diferită de cea veche'],
+  [/^Password should|weak password|known to be weak/i, 'Parola e prea slabă. Alege una mai lungă.'],
+  [/rate limit|only request this after|too many requests/i, 'Prea multe încercări. Așteaptă puțin și încearcă din nou.'],
+  [/invalid format|Email address .* is invalid/i, 'Emailul nu e scris corect'],
+  [/JWT expired|session.*(expired|not found|missing)|refresh token/i, 'Sesiunea a expirat. Intră din nou în cont.'],
+  [/row-level security|permission denied/i, 'Nu ai permisiune'],
+  [/mime type .* not supported/i, 'Tipul acesta de fișier nu e acceptat'],
+  [/exceeded the maximum allowed size/i, 'Fișierul e prea mare'],
+]
+const traduce = (m) => ERORI.find(([re]) => re.test(m || ''))?.[1] || m
 
 const passkeyOk = ({ data, error }) => {
   if (!error) return data
@@ -48,6 +58,9 @@ async function dropPush() {
     await sub.unsubscribe()
   } catch { /* ieșirea din cont merge oricum */ }
 }
+// Tipul după extensie: telefoanele dau tipuri diferite pentru același fișier, iar serverul acceptă doar câteva
+const TIPURI = { pdf: 'application/pdf', mid: 'audio/midi', midi: 'audio/midi', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac' }
+
 const back = () => location.origin + location.pathname
 
 export const api = {
@@ -136,7 +149,7 @@ export const api = {
   async mfaVerify(factorId, code) {
     if (!factorId) factorId = ok(await sb.auth.mfa.listFactors()).totp[0]?.id
     const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.trim() })
-    if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'Cod greșit sau expirat' : error.message)
+    if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'Cod greșit sau expirat' : traduce(error.message))
   },
   async mfaDisable(factorId) {
     ok(await sb.auth.mfa.unenroll({ factorId }))
@@ -149,8 +162,12 @@ export const api = {
   adminChoirs: async () => ok(await sb.rpc('admin_choirs')),
   updateChoir: async (c, name, code) => ok(await sb.rpc('update_choir', { c, cname: name, code })),
   superMembership: async (c, join, myName, voice) => ok(await sb.rpc('super_membership', { c, join_it: join, my_name: myName, my_voice: voice })),
-  async joinChoir(code, myName, voice) {
-    const id = ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice }))
+  // c = corul ales din listă: codul trebuie să fie al lui (SQL 031; fără el contează doar codul)
+  async joinChoir(code, myName, voice, c) {
+    const p = { code, my_name: myName, my_voice: voice }
+    let r = await sb.rpc('join_choir', c ? { ...p, c } : p)
+    if (c && r.error?.code === 'PGRST202') r = await sb.rpc('join_choir', p)
+    const id = ok(r)
     if (!id) throw new Error('Cod greșit. Cere-l din nou dirijorului.')
     return id
   },
@@ -170,6 +187,7 @@ export const api = {
     ok(await sb.from('members').update(patch).eq('choir_id', c).eq('user_id', await uid()))
   },
   setMember: async (c, u, role, status) => ok(await sb.rpc('set_member', { c, uid: u, new_role: role, new_status: status })),
+  leaveChoir: async (c) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', await uid())),
   removeMember: async (c, u) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', u)),
 
   // ─── Evenimente și prezență ───
@@ -191,6 +209,20 @@ export const api = {
     if (id) return ok(await sb.from('events').update(row).eq('id', id).select().single())
     return ok(await sb.from('events').insert({ ...row, created_by: await uid() }).select().single())
   },
+  // Anulează doar data aceasta dintr-o serie: pune următoarea dată (ca events_roll din SQL 028), apoi o șterge
+  async skipEvent(ev) {
+    const d = new Date(ev.starts_at)
+    do {
+      if (ev.repeat === 'lunar') d.setMonth(d.getMonth() + 1)
+      else d.setDate(d.getDate() + (ev.repeat === '2saptamani' ? 14 : 7))
+    } while (d < Date.now())
+    const zi = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+    if (!ev.repeat_until || zi <= ev.repeat_until) {
+      const { choir_id, kind, title, place, notes, repeat, repeat_until } = ev
+      await api.saveEvent({ choir_id, kind, title, place, notes, repeat, repeat_until: repeat_until || null, starts_at: d.toISOString() })
+    }
+    await api.deleteEvent(ev.id)
+  },
   deleteEvent: async (id) => ok(await sb.from('events').delete().eq('id', id)),
   async setAttendance(eventId, status, note = null) {
     ok(await sb.from('attendance').upsert({ event_id: eventId, user_id: await uid(), status, note, updated_at: new Date().toISOString() }))
@@ -202,7 +234,7 @@ export const api = {
 
   // ─── Cântări ───
   async listSongs(c) {
-    const cols = 'id, title, number, author, song_key, tags, pdf_path, created_at, song_audio(voice)'
+    const cols = 'id, title, number, author, song_key, tags, pdf_path, created_at, song_audio(voice, created_at)'
     const r = await sb.from('songs').select(cols + ', approved, created_by').eq('choir_id', c).order('title')
     // înainte de migrarea 007 coloana „approved” nu există: lista merge ca înainte
     if (r.error && /approved/.test(r.error.message)) return ok(await sb.from('songs').select(cols).eq('choir_id', c).order('title'))
@@ -228,8 +260,9 @@ export const api = {
   // ─── Fișiere ───
   async upload(choirId, songId, file) {
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
+    if (/^(amr|3gp|3gpp|wma|aiff?)$/.test(ext)) throw new Error('Formatul acesta nu se poate asculta în aplicație. Folosește MP3, M4A sau WAV.')
     const path = `${choirId}/${songId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
-    ok(await sb.storage.from('cor').upload(path, file, { contentType: /^midi?$/.test(ext) ? 'audio/midi' : file.type || undefined }))
+    ok(await sb.storage.from('cor').upload(path, file, { contentType: TIPURI[ext] || file.type || undefined }))
     return path
   },
   async removeFile(path) {
@@ -282,12 +315,15 @@ export const api = {
   adminSetPassword: async (uid, pw) => ok(await sb.rpc('admin_set_password', { uid, pw })),
 
   // ─── Chat ───
-  async listMessages(c, channel) {
-    const rows = ok(await sb.from('messages').select('*').eq('choir_id', c).eq('channel', channel).order('created_at', { ascending: false }).limit(100))
+  // Ultimele 100 (sau cele dinainte de `before`). older = data de la care se cer cele mai vechi, null dacă nu mai sunt
+  async listMessages(c, channel, before) {
+    let q = sb.from('messages').select('*').eq('choir_id', c).eq('channel', channel).order('created_at', { ascending: false }).limit(100)
+    if (before) q = q.lt('created_at', before)
+    const rows = ok(await q)
     // fără mesajele ascunse de mine (înainte de migrarea 016 tabelul lipsește: nu ascunde nimic)
     const { data: h } = rows.length ? await sb.from('message_hidden').select('message_id').in('message_id', rows.map((r) => r.id)) : { data: [] }
     const hid = new Set((h || []).map((x) => x.message_id))
-    return rows.filter((r) => !hid.has(r.id)).reverse()
+    return { list: rows.filter((r) => !hid.has(r.id)).reverse(), older: rows.length === 100 ? rows[99].created_at : null }
   },
   hideMessage: async (id) => ok(await sb.from('message_hidden').insert({ message_id: id })),
   async sendMessage(c, channel, body, file) {
