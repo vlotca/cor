@@ -1,6 +1,6 @@
-import { useEffect, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp, Maximize2, ChevronLeft, ChevronRight, BookOpen, Headphones } from 'lucide-react'
-import { api } from '../api'
+import { api, RECORDING_DAYS } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
 import { play, notesFor, solfege } from '../lib/tone'
@@ -9,7 +9,7 @@ const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 
 // application/ogg + extensii: Android deschide selectorul de fișiere (cu dosare), nu doar biblioteca audio, care ascunde notele WhatsApp
-const AUDIO_ACCEPT = 'audio/*,application/ogg,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav,.amr,.3gp,.flac'
+const AUDIO_ACCEPT = 'audio/*,application/ogg,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav,.flac'
 const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
 // Momentul ultimei deschideri a fiecărei cântări, pentru fiecare utilizator (ținut pe dispozitiv)
@@ -25,7 +25,9 @@ export const TAGS = ['Crăciun', 'Paște', 'Concert', 'Nuntă', 'Botez', 'Cina D
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
 
 export function Songs() {
-  const { cid, leader, me } = useSession()
+  const { cid, leader, me, choir } = useSession()
+  // iconița de sunet doar dacă omul chiar are ce asculta (coristul: vocea lui, tot corul, MIDI)
+  const areSunet = (s) => s.song_audio?.some((a) => (a.voice === 'toate' ? new Date(a.created_at) > Date.now() - RECORDING_DAYS * 864e5 : leader || a.voice === 'midi' || a.voice === choir.voice))
   const [q, setQ] = useState('')
   const [sort, setSort] = useState(() => SORTS[localStorage.getItem('songSort')] ? localStorage.getItem('songSort') : 'recent')
   const pickSort = (v) => { setSort(v); localStorage.setItem('songSort', v) }
@@ -89,7 +91,7 @@ export function Songs() {
                   {s.author && <span className="muted small"> · {s.author}</span>}
                 </span>
                 {s.pdf_path && <FileText size={16} className="muted" aria-label="are partitură" />}
-                {s.song_audio?.length > 0 && <Volume2 size={16} className="muted" aria-label="are audio" />}
+                {areSunet(s) && <Volume2 size={16} className="muted" aria-label="are audio" />}
               </a>
             ))}
           </div>
@@ -325,6 +327,13 @@ function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
   )
 }
 
+// Ce se salvează din editarea unei cântări și dacă diferă de ce e în bază
+const rand = (f) => ({
+  title: f.title.trim(),
+  lyrics: f.lyrics.trim() || null, tags: f.tags, start_notes: Object.fromEntries(Object.entries(f.start_notes).filter(([, n]) => n)),
+})
+const schimbat = (row, s) => Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'start_notes' || k === 'tags' ? (s[k] || (k === 'tags' ? [] : {})) : (s[k] ?? null)))
+
 export function SongDetail({ id, editing = false }) {
   const { cid, leader, choir, me } = useSession()
   const [ed, setEd] = useState(editing)
@@ -337,13 +346,28 @@ export function SongDetail({ id, editing = false }) {
   const [scan, setScan] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const m = { sec, setSec, ed }
+  const draftKey = 'ciorna-' + id
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   const s0 = r.data?.[0]
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   useEffect(() => {
-    if (ed && s0 && !f) setF({ title: s0.title || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
+    if (ed && s0 && !f) {
+      let ciorna = null
+      try { ciorna = JSON.parse(sessionStorage.getItem(draftKey)) } catch { /* fără ciornă */ }
+      setF(ciorna || { title: s0.title || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
+      if (ciorna) toast('Am pus la loc modificările nesalvate')
+    }
     if (!ed && f) setF(null)
   }, [ed, s0])
+  // Dacă ieși fără „Gata”, ce ai scris rămâne ca ciornă și revine la următoarea editare
+  const nesalvat = useRef(false)
+  useEffect(() => {
+    if (!ed || !f || !s0) return
+    nesalvat.current = schimbat(rand(f), s0)
+    if (nesalvat.current) sessionStorage.setItem(draftKey, JSON.stringify(f))
+    else sessionStorage.removeItem(draftKey)
+  }, [f])
+  useEffect(() => () => { if (nesalvat.current) toast('Modificări nesalvate: apasă din nou „Editează” și apoi „Gata”', 'error') }, [])
   useEffect(() => { if (!editing && me?.id) markOpened(me.id, id) }, [id, me?.id])
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
   const [s, hist] = r.data || []
@@ -362,15 +386,13 @@ export function SongDetail({ id, editing = false }) {
   async function finish() {
     if (!f) return setEd(false)
     if (!f.title.trim()) return toast('Titlul nu poate fi gol')
-    const row = {
-      title: f.title.trim(),
-      lyrics: f.lyrics.trim() || null, tags: f.tags, start_notes: Object.fromEntries(Object.entries(f.start_notes).filter(([, n]) => n)),
-    }
-    const changed = Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'start_notes' || k === 'tags' ? (s[k] || (k === 'tags' ? [] : {})) : (s[k] ?? null)))
-    if (changed) {
+    const row = rand(f)
+    if (schimbat(row, s)) {
       await api.saveSong({ id, ...row })
       toast('Salvat')
     }
+    nesalvat.current = false
+    sessionStorage.removeItem(draftKey)
     setEd(false)
     r.reload()
   }
@@ -402,6 +424,8 @@ export function SongDetail({ id, editing = false }) {
     if (!(await confirmare(`Ștergi „${s.title}” din repertoriu? Se șterg și partitura, audio și MIDI.`, { da: 'Șterge', pericol: true }))) return
     await Promise.all([api.removeFile(s.pdf_path), ...(s.song_audio || []).map((a) => api.removeFile(a.path))])
     await api.deleteSong(id)
+    nesalvat.current = false
+    sessionStorage.removeItem(draftKey)
     toast('Cântare ștearsă')
     go('/cantari')
   }

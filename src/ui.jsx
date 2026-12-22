@@ -20,6 +20,17 @@ export function useRoute() {
   }, [])
   return { path: r[0], query: new URLSearchParams(r[1] || '') }
 }
+// Codul din linkul de invitație: ținut o zi pe dispozitiv, ca să nu se piardă când emailul de confirmare deschide altă filă
+export const invitatie = {
+  get() {
+    try {
+      const j = JSON.parse(localStorage.getItem('join'))
+      return j && Date.now() - j.t < 864e5 ? j.code : null
+    } catch { return null }
+  },
+  set: (code) => localStorage.setItem('join', JSON.stringify({ code, t: Date.now() })),
+  clear: () => localStorage.removeItem('join'),
+}
 export const go = (p) => (location.hash = p)
 
 // Încărcare asincronă, cu reîncărcare periodică opțională

@@ -321,7 +321,9 @@ export const DICT = [
   ['După cerere aștepți ca dirijorul corului să te accepte.', 'After the request, wait for the conductor to accept you.', 'Después de la solicitud, espera a que el director te acepte.'],
   ['Înapoi la corul meu', 'Back to my choir', 'Volver a mi coro'],
   ['Cererea ta a fost trimisă.', 'Your request has been sent.', 'Tu solicitud ha sido enviada.'],
-  ['Dirijorul corului trebuie să te accepte. Primești notificare când ești acceptat.', 'The choir conductor must accept you. You get a notification when accepted.', 'El director del coro debe aceptarte. Recibirás una notificación cuando te acepten.'],
+  ['Dirijorul corului trebuie să te accepte.', 'The choir conductor must accept you.', 'El director del coro debe aceptarte.'],
+  ['Primești notificare când ești acceptat.', 'You get a notification when accepted.', 'Recibirás una notificación cuando te acepten.'],
+  ['Anunță-mă când sunt acceptat', 'Notify me when I am accepted', 'Avísame cuando me acepten'],
   ['Verifică din nou', 'Check again', 'Comprobar de nuevo'],
 
   // Profil
@@ -580,6 +582,7 @@ export const DICT = [
   ['Se pot alege mai multe', 'Allow several choices', 'Se pueden elegir varias'],
 
   // Chat
+  ['Mesaje mai vechi', 'Older messages', 'Mensajes anteriores'],
   ['Tot', 'All', 'Todo'],
   ['editat', 'edited', 'editado'],
   ['Editează mesajul', 'Edit message', 'Editar mensaje'],
@@ -597,6 +600,13 @@ export const DICT = [
   ['Ești adminul principal: predă întâi rolul altui admin (din Membri)', 'You are the main admin: hand over the role to another admin first', 'Eres el administrador principal: cede antes el rol a otro administrador'],
 
   // Program: repetare și dată
+  ['Program trecut', 'Past schedule', 'Programa anterior'],
+  ['Anulează doar data aceasta', 'Cancel only this date', 'Anular solo esta fecha'],
+  ['Anulezi doar data aceasta? Seria continuă cu următoarea dată.', 'Cancel only this date? The series continues with the next one.', '¿Anular solo esta fecha? La serie sigue con la próxima.'],
+  ['Anulează data', 'Cancel the date', 'Anular la fecha'],
+  ['Data a fost anulată', 'The date was cancelled', 'Fecha anulada'],
+  ['Șterge toată seria', 'Delete the whole series', 'Borrar toda la serie'],
+  ['Ștergi toată seria? Nu se mai repetă și se pierd și confirmările.', 'Delete the whole series? It stops repeating and the answers are lost too.', '¿Borrar toda la serie? Deja de repetirse y también se pierden las respuestas.'],
   ['Se repetă', 'Repeats', 'Se repite'],
   ['Nu', 'No', 'No'],
   ['Săptămânal', 'Weekly', 'Cada semana'],
@@ -639,6 +649,25 @@ export const DICT = [
   ['Securitate', 'Security', 'Seguridad'],
   ['Dispozitiv', 'Device', 'Dispositivo'],
 
+  ['Ieși din cor', 'Leave the choir', 'Salir del coro'],
+  ['Retrage cererea', 'Withdraw request', 'Retirar solicitud'],
+  ['Retrage', 'Withdraw', 'Retirar'],
+  ['Ieși din {}? Ca să revii, trebuie să te accepte din nou dirijorul.', 'Leave {}? To come back, the conductor must accept you again.', '¿Salir de {}? Para volver, el director tendrá que aceptarte otra vez.'],
+  ['Retragi cererea pentru {}?', 'Withdraw the request for {}?', '¿Retirar la solicitud para {}?'],
+  ['Ai ieșit din cor', 'You left the choir', 'Has salido del coro'],
+  ['Cerere retrasă', 'Request withdrawn', 'Solicitud retirada'],
+
+  // Erori traduse din Supabase
+  ['Fără conexiune. Încearcă din nou.', 'No connection. Try again.', 'Sin conexión. Inténtalo de nuevo.'],
+  ['Parola nouă trebuie să fie diferită de cea veche', 'The new password must be different from the old one', 'La contraseña nueva debe ser distinta de la anterior'],
+  ['Parola e prea slabă. Alege una mai lungă.', 'The password is too weak. Choose a longer one.', 'La contraseña es demasiado débil. Elige una más larga.'],
+  ['Prea multe încercări. Așteaptă puțin și încearcă din nou.', 'Too many attempts. Wait a little and try again.', 'Demasiados intentos. Espera un poco y prueba de nuevo.'],
+  ['Emailul nu e scris corect', 'The email is not written correctly', 'El email no está bien escrito'],
+  ['Sesiunea a expirat. Intră din nou în cont.', 'Your session has expired. Sign in again.', 'La sesión ha caducado. Vuelve a entrar.'],
+  ['Tipul acesta de fișier nu e acceptat', 'This file type is not accepted', 'Este tipo de archivo no se admite'],
+  ['Fișierul e prea mare', 'The file is too large', 'El archivo es demasiado grande'],
+  ['Formatul acesta nu se poate asculta în aplicație. Folosește MP3, M4A sau WAV.', 'This format cannot be played in the app. Use MP3, M4A or WAV.', 'Este formato no se puede escuchar en la aplicación. Usa MP3, M4A o WAV.'],
+
   // MIDI
   ['Fișierul MIDI nu se poate citi.', 'The MIDI file cannot be read.', 'No se puede leer el archivo MIDI.'],
   ['Se încarcă MIDI…', 'Loading MIDI…', 'Cargando MIDI…'],
@@ -664,6 +693,8 @@ export const DICT = [
   ['Șterge MIDI', 'Delete MIDI', 'Borrar MIDI'],
 
   // Pagina cântării
+  ['Am pus la loc modificările nesalvate', 'Your unsaved changes were restored', 'Se han recuperado los cambios sin guardar'],
+  ['Modificări nesalvate: apasă din nou „Editează” și apoi „Gata”', 'Unsaved changes: tap “Edit” again and then “Done”', 'Cambios sin guardar: pulsa otra vez «Editar» y luego «Listo»'],
   ['Ordonează', 'Sort', 'Ordenar'],
   ['Ultima deschidere', 'Last opened', 'Últimos abiertos'],
   ['Alfabetic A–Z', 'Alphabetical A–Z', 'Alfabético A–Z'],

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
-import { Err } from '../ui'
+import { Err, invitatie } from '../ui'
 import { APP_NAME } from '../config'
 import { LANGS, getLang, setLang } from '../lib/i18n'
 
@@ -12,7 +12,7 @@ export function Login() {
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const invited = !!sessionStorage.getItem('join')
+  const invited = !!invitatie.get()
 
   async function submit(e) {
     e.preventDefault()
