@@ -4,6 +4,7 @@ import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
+import { PasskeySettings } from './passkey'
 import { getTheme, applyTheme } from '../lib/theme'
 import { LANGS, getLang, setLang } from '../lib/i18n'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
@@ -91,8 +92,9 @@ export function Profile() {
           </div>
         </Fold>
 
-        <Fold icon={<Lock size={18} />} title="Securitate" open={fold === 'Securitate'} onToggle={() => setFold(fold === 'Securitate' ? null : 'Securitate')} info="Parolă, verificare în 2 pași">
+        <Fold icon={<Lock size={18} />} title="Securitate" open={fold === 'Securitate'} onToggle={() => setFold(fold === 'Securitate' ? null : 'Securitate')} info="Parolă, amprentă, verificare în 2 pași">
           <ChangePassword />
+          <PasskeySettings />
           <MfaSettings />
         </Fold>
 

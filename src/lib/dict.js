@@ -275,6 +275,18 @@ export const DICT = [
   ['Nu mai e dirijor (rămâne corist)', 'No longer conductor (stays singer)', 'Deja de ser director (sigue como corista)'],
 
   // 2FA
+  ['Parolă, amprentă, verificare în 2 pași', 'Password, fingerprint, 2-step verification', 'Contraseña, huella, verificación en 2 pasos'],
+  ['Intră cu amprenta', 'Sign in with fingerprint', 'Entrar con huella'],
+  ['Intrare cu amprenta', 'Fingerprint sign-in', 'Entrar con huella'],
+  ['Intri cu amprenta, fața sau PIN-ul telefonului, fără să scrii parola. Parola merge în continuare.', 'Sign in with your fingerprint, face or phone PIN, without typing the password. The password still works.', 'Entras con la huella, la cara o el PIN del móvil, sin escribir la contraseña. La contraseña sigue funcionando.'],
+  ['Activează amprenta', 'Turn on fingerprint', 'Activar huella'],
+  ['Adaugă alt dispozitiv', 'Add another device', 'Añadir otro dispositivo'],
+  ['Ștergi intrarea cu amprenta de pe acest dispozitiv?', 'Remove fingerprint sign-in for this device?', '¿Quitar la entrada con huella de este dispositivo?'],
+  ['Intrarea cu amprenta nu e activată încă', 'Fingerprint sign-in is not enabled yet', 'La entrada con huella aún no está activada'],
+  ['Amprenta nu e activată pentru niciun cont. Intră cu parola și activeaz-o în Profil.', 'No account uses this fingerprint. Sign in with your password and turn it on in Profile.', 'Ninguna cuenta usa esta huella. Entra con la contraseña y actívala en Perfil.'],
+  ['Amprenta e deja activată pe acest telefon', 'Fingerprint is already on for this phone', 'La huella ya está activada en este móvil'],
+  ['Ai prea multe dispozitive cu amprentă. Șterge unul din listă.', 'Too many fingerprint devices. Remove one from the list.', 'Tienes demasiados dispositivos con huella. Quita uno de la lista.'],
+  ['Anulat sau fără amprentă salvată pe acest dispozitiv', 'Cancelled, or no fingerprint saved on this device', 'Cancelado o sin huella guardada en este dispositivo'],
   ['Verificare în 2 pași', '2-step verification', 'Verificación en 2 pasos'],
   ['Deschide aplicația de coduri (Google Authenticator, Microsoft Authenticator…) și scrie codul de 6 cifre pentru Cor.', 'Open your code app (Google Authenticator, Microsoft Authenticator…) and enter the 6-digit code for Cor.', 'Abre tu aplicación de códigos (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 cifras de Cor.'],
   ['Ieși din cont', 'Sign out', 'Cerrar sesión'],
