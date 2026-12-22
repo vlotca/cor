@@ -4,7 +4,7 @@ import { Header, useSession } from '../ui'
 const FAQ = [
   ['Început', [
     ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. EMAUS-MAD) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
-    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Arată codul”, de unde îl poți trimite și ca link.'],
+    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Invită în cor” trimiți linkul pe WhatsApp, arăți codul QR sau vezi codul (ochiul).'],
     ['Pot fi în mai multe coruri?', 'Da. Din „Profil” › „Coruri”: vezi toate corurile, ceri să intri cu codul și treci de la unul la altul.'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
     ['Cum îmi schimb numele sau vocea?', 'În „Profil” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
@@ -12,12 +12,13 @@ const FAQ = [
   ['Program și prezență', [
     ['Unde văd repetițiile și programul?', 'Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare.'],
     ['Cum confirm că vin?', 'Deschide evenimentul și alege „Vin” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.'],
+    ['Cum votez într-un anunț?', 'Pe prima pagină deschide anunțul și atinge o opțiune. Îți poți schimba votul cât timp e deschis.'],
     ['Cine pune programul și anunțurile?', 'Dirijorii, de pe prima pagină: creionul din colț sau „Adaugă” sub fiecare secțiune.', 'L'],
   ]],
   ['Cântări', [
-    ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau o poză. Titlul se completează singur din partitură, îl poți corecta.', 'L'],
+    ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul.', 'L'],
     ['Cum scanez o partitură de hârtie?', 'În formularul cântării apasă „Scanează cu camera”. Pune foaia pe o masă, cu lumină bună. Aplicația găsește colțurile, îndreaptă pagina și o face alb-negru. Poți scana mai multe pagini, apoi se salvează ca PDF.', 'L'],
-    ['Cum ascult vocea mea?', 'În pagina cântării, la audio, găsești înregistrarea pentru vocea ta și cea cu toate vocile.'],
+    ['Cum ascult vocea mea?', 'În pagina cântării, la audio, găsești înregistrarea pentru vocea ta și cea cu tot corul. Cele cu tot corul se păstrează 6 luni.'],
   ]],
   ['Partitura și adnotări', [
     ['Cum scriu pe partitură?', 'Deschide partitura și alege creionul, markerul, textul sau guma. Mărești cu două degete.'],
@@ -25,7 +26,7 @@ const FAQ = [
     ['Merge pe tabletă?', 'Da. Pe tabletă partitura se vede pe tot ecranul, bună pentru repetiție.'],
   ]],
   ['Chat', [
-    ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active.'],
+    ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active. Fișierele audio și video se păstrează 3 luni.'],
   ]],
   ['Notificări și cont', [
     ['Cum primesc notificări?', 'În „Profil” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],
@@ -33,7 +34,8 @@ const FAQ = [
     ['Cum pun tema întunecată?', 'În „Profil” › Aspect: Automat (ca telefonul), Luminos sau Întunecat.'],
     ['Cum schimb limba?', 'În „Profil” › Limba: română, engleză sau spaniolă.'],
     ['Mi-am uitat parola.', 'Pe ecranul de intrare apasă „Am uitat parola” și primești un email pentru parolă nouă.'],
-    ['Ce e verificarea în doi pași?', 'Opțională, în „Profil”: pe lângă parolă ceri un cod din aplicația de autentificare (Google Authenticator etc.).'],
+    ['Cum intru cu amprenta?', 'În „Profil” › Securitate › „Activează amprenta”. Data viitoare apeși „Intră cu amprenta” pe ecranul de intrare. Parola merge în continuare.'],
+    ['Ce e verificarea în doi pași?', 'Opțională, în „Profil” › Securitate: pe lângă parolă ți se cere un cod din aplicația de autentificare (Google Authenticator etc.).'],
   ]],
 ]
 

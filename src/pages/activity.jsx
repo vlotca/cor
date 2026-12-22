@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Err, Empty } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, Empty, nr } from '../ui'
 
 // Jurnalul de activitate (ultimele 30 de zile), doar pentru administratorul general. SQL 018.
 const ACT = {
@@ -28,7 +28,7 @@ const deCand = (t) => {
   if (m < 2) return 'acum'
   if (m < 60) return `acum ${m} min`
   if (m < 1440) return `acum ${Math.round(m / 60)} h`
-  return `acum ${Math.round(m / 1440)} zile`
+  return `acum ${nr(Math.round(m / 1440), 'zi', 'zile')}`
 }
 const text = (x) => {
   const a = ACT[x.action] || x.action
@@ -63,7 +63,7 @@ export function Activity() {
               {Object.values(people).map((p) => (
                 <button key={p.id} className={'row chip' + (who === p.id ? ' on' : '')} style={{ width: '100%', margin: '4px 0', justifyContent: 'space-between' }} onClick={() => setWho(who === p.id ? '' : p.id)}>
                   <b>{p.name}</b>
-                  <span className="muted small">{deCand(p.last)} · {p.intrari} intrări</span>
+                  <span className="muted small">{deCand(p.last)} · {nr(p.intrari, 'intrare', 'intrări')}</span>
                 </button>
               ))}
             </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Pencil, LogIn, LogOut, Check } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Err, toast, confirmare, AsyncButton, go } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, toast, confirmare, AsyncButton, go, nr } from '../ui'
 import { VoicePicker } from './choir'
 
 // Coruri: oricine vede lista și cere să intre cu codul. Administratorul general le gestionează pe toate.
@@ -28,9 +28,9 @@ function ChoirList() {
       {(r.data || []).map((c) => (
         <div key={c.id} className="card form">
           <div className="row">
-            <span><b>{c.name}</b> <span className="muted small">· {c.members} membri</span></span>
+            <span><b>{c.name}</b> <span className="muted small">· <span>{nr(c.members, 'membru', 'membri')}</span></span></span>
             {c.my_status === 'activ' ? (
-              c.id === cid ? <span className="ok small"><Check size={14} /> deschis</span> : <button className="btn sm" onClick={() => { pick(c.id); go('/') }}>Intră</button>
+              c.id === cid ? <span className="ok small"><Check size={14} /> deschis</span> : <button className="btn sm" data-ctx="cor" onClick={() => { pick(c.id); go('/') }}>Intră</button>
             ) : c.my_status ? <span className="muted small">în așteptare</span> : (
               <button className="btn sm" onClick={() => { setOpen(c.id); setCode('') }}>Cere să intri</button>
             )}
@@ -87,7 +87,7 @@ function SuperChoirs() {
                 <span><b>{c.name}</b>{c.id === cid && <span className="ok small"> · deschis</span>}</span>
                 <button className="icon-btn" aria-label="Modifică" onClick={() => { setEdit(c.id); setName(c.name); setCode(c.join_code) }}><Pencil size={16} /></button>
               </div>
-              <div className="muted small">Cod <b>{c.join_code}</b> · {c.members} membri{c.pending ? ` · ${c.pending} cereri` : ''} · {c.me_member ? 'ești membru' : 'nu ești membru'}</div>
+              <div className="muted small">Cod <b>{c.join_code}</b> · <span>{nr(c.members, 'membru', 'membri')}</span>{c.pending > 0 && <> · <span>{nr(c.pending, 'cerere', 'cereri')}</span></>} · {c.me_member ? 'ești membru' : 'nu ești membru'}</div>
               {joining === c.id ? (
                 <>
                   <div className="label">Vocea ta în acest cor</div>
@@ -96,7 +96,7 @@ function SuperChoirs() {
                 </>
               ) : (
                 <div className="row gap4">
-                  {c.id !== cid && <button className="btn sm grow" onClick={() => { pick(c.id); go('/') }}>Intră</button>}
+                  {c.id !== cid && <button className="btn sm grow" data-ctx="cor" onClick={() => { pick(c.id); go('/') }}>Intră</button>}
                   {c.me_member ? (
                     <AsyncButton className="btn sm grow" onClick={async () => {
                       if (!(await confirmare(`Ieși ca membru din ${c.name}? Rămâi administrator.`, { da: 'Ieși' }))) return

@@ -440,7 +440,7 @@ export function Score({ id }) {
             {[['pen', Pencil, 'Creion'], ['highlight', Highlighter, 'Marker'], ['text', Type, 'Text'], ['erase', Eraser, 'Șterge']].map(([k, I, l]) => (
               <button key={k} className={tool === k ? 'on' : ''} onClick={() => pickTool(k)} aria-pressed={tool === k} title={l}><I size={20} /><span>{l}</span></button>
             ))}
-            <button onClick={undo} disabled={!mine.length} title="Anulează"><Undo2 size={20} /><span>Înapoi</span></button>
+            <button onClick={undo} disabled={!mine.length} title="Anulează"><Undo2 size={20} /><span data-ctx="anulare">Înapoi</span></button>
           </div>
           {tool !== 'erase' && (
             <div className="ann-colors">

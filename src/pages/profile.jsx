@@ -53,7 +53,7 @@ export function Profile() {
           </div>
         ) : edit ? (
           <div className="card form">
-            <div className="muted small">{me.email}{rol ? ' · ' + rol : ''} · {choir.choir_name}</div>
+            <div className="muted small">{me.email}{rol && <> · <span>{rol}</span></>} · {choir.choir_name}</div>
             <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
             <div className="label">Vocea</div>
             <VoicePicker value={voice} onChange={setVoice} />
@@ -65,14 +65,14 @@ export function Profile() {
             <VoiceTag v={choir.voice} />
             <div className="grow">
               <b>{choir.name}</b>
-              <div className="muted small">{[VOICES[choir.voice], rol, me.email].filter(Boolean).join(' · ')}</div>
+              <div className="muted small"><span>{VOICES[choir.voice]}</span>{rol && <> · <span>{rol}</span></>} · {me.email}</div>
             </div>
             <button className="btn sm" onClick={() => setEdit(true)}><Pencil size={16} /> Modifică</button>
           </div>
         )}
 
         <Fold icon={<Bell size={18} />} title="Notificări" open={fold === 'Notificări'} onToggle={() => setFold(fold === 'Notificări' ? null : 'Notificări')} info={<span className={push ? 'ok' : 'muted'}>{push ? 'Active' : 'Oprite'}</span>}>
-          <p className="muted small">Primești anunțurile și repetițiile noi pe acest dispozitiv.</p>
+          <p className="muted small">Primești anunțurile, programul nou și mesajele din chat pe acest dispozitiv.</p>
           {isIOS() && !isStandalone() && <p className="small card warn">Pe iPhone: apasă Partajează › „Adaugă pe ecranul principal”, apoi deschide aplicația de acolo și activează notificările.</p>}
           <Err e={err} />
           <button className="btn" onClick={togglePush}>{push ? 'Oprește notificările' : 'Activează notificările'}</button>

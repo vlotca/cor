@@ -39,6 +39,15 @@ const uid = async () => {
   if (!id) throw new Error('Nu ești în cont')
   return id
 }
+async function dropPush() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration()
+    const sub = await reg?.pushManager?.getSubscription()
+    if (!sub) return
+    await Promise.race([sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint), new Promise((r) => setTimeout(r, 3000))])
+    await sub.unsubscribe()
+  } catch { /* ieșirea din cont merge oricum */ }
+}
 const back = () => location.origin + location.pathname
 
 export const api = {
@@ -46,7 +55,9 @@ export const api = {
 
   // ─── Cont ───
   async getSession() {
-    const { data } = await sb.auth.getSession()
+    const { data, error } = await sb.auth.getSession()
+    // fără rețea sesiunea rămâne salvată pe telefon: nu înseamnă că ai ieșit din cont
+    if (error?.name === 'AuthRetryableFetchError') throw error
     const user = data.session?.user
     if (!user) return null
     const aal = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
@@ -63,7 +74,11 @@ export const api = {
   async signIn({ email, password }) {
     ok(await sb.auth.signInWithPassword({ email, password }))
   },
-  signOut: () => sb.auth.signOut(),
+  // Ieșirea oprește și notificările pe acest dispozitiv (altfel ar continua să vină pentru contul vechi)
+  async signOut() {
+    await dropPush()
+    return sb.auth.signOut({ scope: 'local' })
+  },
   async resetPassword(email) {
     ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: back() }))
   },
@@ -80,6 +95,7 @@ export const api = {
   },
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
+    await dropPush()
     await sb.auth.signOut({ scope: 'local' })
   },
 

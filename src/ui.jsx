@@ -81,6 +81,9 @@ export const VoiceTag = ({ v }) => <span className={'voice v' + v} title={VOICES
 // Căutare fără diacritice: „sfant” găsește „Sfânt”
 export const norm = (s) => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
+// Numărul cu substantivul lui: 1 membru, 5 membri, 25 de membri
+export const nr = (n, unu, multe) => (n === 1 ? '1 ' + unu : n + (n > 0 && (n % 100 === 0 || n % 100 >= 20) ? ' de ' : ' ') + multe)
+
 // ─── Date ───
 import { locale } from './lib/i18n'
 const L = locale()

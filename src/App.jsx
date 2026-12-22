@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { House, Music, User, Users, ShieldCheck, HelpCircle, MessageCircle } from 'lucide-react'
 import { api, configured } from './api'
-import { SessionCtx, useRoute, Loading, go, Avisos } from './ui'
+import { SessionCtx, useRoute, Loading, go, Avisos, AsyncButton } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { ChoirSetup, Pending } from './pages/choir'
 import { MfaChallenge } from './pages/mfa'
@@ -30,13 +30,16 @@ export default function App() {
 
 function Main() {
   const [me, setMe] = useState(undefined)
+  const [offline, setOffline] = useState(false)
   const [choirId, setChoirId] = useState(() => localStorage.getItem('choir'))
   const [recovery, setRecovery] = useState(location.hash.includes('type=recovery'))
   const refresh = useCallback(async () => {
     try {
       setMe(await api.getSession())
+      setOffline(false)
     } catch {
-      setMe(null)
+      // fără rețea: rămâne pagina deschisă; dacă abia pornește, arată „Fără conexiune”, nu intrarea în cont
+      setOffline(true)
     }
   }, [])
   useEffect(() => {
@@ -47,6 +50,15 @@ function Main() {
     })
     return () => sub?.unsubscribe()
   }, [refresh])
+  useEffect(() => {
+    if (!offline) return
+    addEventListener('online', refresh)
+    const t = setInterval(() => document.hidden || refresh(), 15000)
+    return () => {
+      removeEventListener('online', refresh)
+      clearInterval(t)
+    }
+  }, [offline, refresh])
   const { path } = useRoute()
   const seg = path.split('/').filter(Boolean)
 
@@ -67,7 +79,7 @@ function Main() {
     if (me?.id && !me.super && activeCid) track(activeCid, seg)
   }, [me?.id, activeCid, path]) // eslint-disable-line
 
-  if (me === undefined) return <Loading />
+  if (me === undefined) return offline ? <Offline retry={refresh} /> : <Loading />
   if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
   if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); go('/') }} />
   if (!me) return <Login />
@@ -80,7 +92,7 @@ function Main() {
   const choir = choirs.find((c) => c.choir_id === choirId) || choirs.find((c) => c.status === 'activ') || choirs[0]
   const joinCode = sessionStorage.getItem('join')
   if (!choir || joinCode !== null) return <ChoirSetup me={me} refresh={refresh} pick={pick} code={joinCode || ''} />
-  if (choir.status !== 'activ') return <Pending choir={choir} refresh={refresh} />
+  if (choir.status !== 'activ') return <Pending choir={choir} refresh={refresh} back={activeCid && (() => pick(activeCid))} />
 
   const ctx = {
     me,
@@ -215,6 +227,23 @@ function Nav({ choir, admin, cid, tab, openCh }) {
         </a>
       ))}
     </nav>
+  )
+}
+
+function Offline({ retry }) {
+  return (
+    <main className="login">
+      <div className="brand">
+        <img className="logo" src="./logo.svg" alt="" />
+        <h1>{APP_NAME}</h1>
+      </div>
+      <div className="card center">
+        <p><b>Fără conexiune</b></p>
+        <p className="muted">Ești în continuare în cont. Aplicația se deschide singură când revine internetul.</p>
+        <AsyncButton className="btn primary" onClick={retry}>Încearcă din nou</AsyncButton>
+      </div>
+      <button className="btn link" onClick={() => api.signOut()}>Ieși din cont</button>
+    </main>
   )
 }
 
