@@ -48,7 +48,7 @@ export function Home() {
       localStorage.setItem('annSeen', JSON.stringify(next))
     }
   }
-  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 30).then((l) => l.filter(activ).slice(0, 5)), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
+  const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 100).then((l) => l.filter(activ)), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
   const [events, anns, mem] = r.data || [[], [], []]
   const cereri = mem.filter((m) => m.status !== 'activ').length
   const done = () => {
@@ -58,7 +58,7 @@ export function Home() {
   return (
     <>
       <div className="hero">
-        <span>Bună, {choir.name.split(' ')[0]}!</span>
+        <span>{`Bună, ${choir.name.split(' ')[0]}!`}</span>
         <h1>{choir.choir_name}</h1>
       </div>
       <main className="home">
@@ -89,7 +89,7 @@ export function Home() {
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
                   <button className="ann-head" onClick={() => toggle(a)} aria-expanded={open === a.id}>
                     <b>{a.title}</b>
-                    <span className="muted small">{[a.ends_at && dataOra(a.ends_at), a.poll && 'vot'].filter(Boolean).join(' · ')}{nou(a) ? ' · nou' : ''} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    <span className="muted small">{a.ends_at && dataOra(a.ends_at)}{a.ends_at && a.poll && ' · '}{a.poll && <span>vot</span>}{nou(a) && <>{(a.ends_at || a.poll) && ' · '}<span>nou</span></>} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
                   {open === a.id && (
                     <>

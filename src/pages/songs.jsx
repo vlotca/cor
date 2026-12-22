@@ -54,7 +54,7 @@ export function Songs() {
       <main>
         <div className="search">
           <Search size={18} aria-hidden="true" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după titlu, număr, autor…" aria-label="Caută" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Caută după titlu sau etichetă…" aria-label="Caută" />
           <select className="sort" value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Ordonează">
             {Object.entries(SORTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
           </select>

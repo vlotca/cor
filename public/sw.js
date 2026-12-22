@@ -1,5 +1,6 @@
 // Service worker: instalar la app, abrirla sin conexión y recibir avisos.
 const CACHE = 'cor-v3'
+const LANG = 'cor-limba' // limba aleasă în aplicație (o scrie src/lib/i18n.js), pentru notificări
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './logo.svg']
 self.addEventListener('install', (e) => {
   self.skipWaiting()
@@ -8,7 +9,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== LANG).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 )
@@ -43,6 +44,39 @@ self.addEventListener('fetch', (e) => {
   )
 })
 
+// Notificările vin de la server în română; textele fixe se traduc aici. Ce scriu oamenii rămâne neschimbat.
+const TR = [
+  ['Repetiție', 'Rehearsal', 'Ensayo'],
+  ['Vineri seara', 'Friday evening', 'Viernes por la noche'],
+  ['Școala de Sabat', 'Sabbath School', 'Escuela Sabática'],
+  ['Serviciu divin', 'Divine service', 'Culto divino'],
+  ['Program special', 'Special program', 'Programa especial'],
+  ['Cerere nouă în cor', 'New request to join', 'Nueva solicitud para el coro'],
+  ['Bun venit în cor!', 'Welcome to the choir!', '¡Bienvenido al coro!'],
+  ['Ai fost acceptat. Deschide aplicația.', 'You have been accepted. Open the app.', 'Te han aceptado. Abre la aplicación.'],
+  ['Rol nou în cor', 'New role in the choir', 'Nuevo rol en el coro'],
+  ['Ai fost numit dirijor.', 'You are now a conductor.', 'Ahora eres director.'],
+]
+const FIN = ['. Confirmă dacă vii.', '. Confirm if you are coming.', '. Confirma si vienes.']
+const VREA = [' vrea să intre în ', ' wants to join ', ' quiere entrar en ']
+function traduce(d, i) {
+  if (!i) return d
+  const fix = (s) => { const r = TR.find((x) => x[0] === s); return r ? r[i] : s }
+  let title = d.title || '', body = d.body || ''
+  if (title.startsWith('🗓️ ')) {
+    title = '🗓️ ' + fix(title.slice(4))
+    if (body.endsWith(FIN[0])) body = body.slice(0, -FIN[0].length) + FIN[i]
+  } else if (title === TR[5][0]) {
+    title = TR[5][i]
+    body = body.replace(VREA[0], VREA[i])
+  } else if (d.url === '#/') {
+    title = fix(title)
+    body = fix(body)
+  }
+  return { ...d, title, body }
+}
+const limba = () => caches.open(LANG).then((c) => c.match('./limba')).then((r) => (r ? r.text() : 'ro')).then((l) => ({ en: 1, es: 2 })[l] || 0).catch(() => 0)
+
 self.addEventListener('push', (e) => {
   let d = {}
   try {
@@ -51,14 +85,15 @@ self.addEventListener('push', (e) => {
     d = { title: 'Cor', body: e.data?.text() }
   }
   e.waitUntil(
-    self.registration.showNotification(d.title || 'Cor', {
+    limba().then((i) => traduce(d, i)).then((d) => self.registration.showNotification(d.title || 'Cor', {
       body: d.body || '',
       icon: 'icon-192.png',
       badge: 'icon-192.png',
-      data: { url: d.url || '#/' },
+      // anunțul se deschide pe Acasă, unde se poate și vota („Toate” e doar pentru citit)
+      data: { url: d.url === '#/anunturi' ? '#/' : d.url || '#/' },
       tag: d.url,
       renotify: true,
-    })
+    }))
   )
 })
 

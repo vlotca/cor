@@ -240,7 +240,8 @@ function EventFormInner({ id, ev, songs }) {
     e.preventDefault()
     setErr('')
     try {
-      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: f.repeat ? (f.repeat_until > f.date ? f.repeat_until : f.date) : null } : {}) }
+      if (f.repeat && f.repeat_until && f.repeat_until < f.date) throw new Error('„Până la” trebuie să fie după data programului')
+      const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: (f.repeat && f.repeat_until) || null } : {}) }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
       toast('Salvat')
@@ -285,7 +286,8 @@ function EventFormInner({ id, ev, songs }) {
                 {Object.entries(REPETA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            {f.repeat && <label>Până la<DateSel value={f.repeat_until || f.date} onChange={set('repeat_until')} /></label>}
+            {/* fără dată = se repetă mereu */}
+            {f.repeat && <label>Până la (opțional)<DateSel optional value={f.repeat_until || ''} onChange={set('repeat_until')} /></label>}
             <label>Locul<input value={f.place || ''} onChange={set('place')} placeholder="ex. Biserica, sala de jos" /></label>
             <label>Note<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="ex. Aduceți partiturile noi" /></label>
           </div>

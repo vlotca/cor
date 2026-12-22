@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Trash2, Plus, X, Check, Lock, LockOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 import { Formatted } from '../lib/format'
-import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, toast, confirmare, toLocalInput, fromLocalInput } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, Empty, dataOra, nr, toast, confirmare, toLocalInput, fromLocalInput } from '../ui'
 
 // Anunțul e doar un mesaj; poate dispărea după o dată. Ce se repetă (repetiții etc.) se pune în Program.
 export const activ = (a) => !a.ends_at || new Date(a.ends_at) > Date.now()
@@ -107,7 +107,7 @@ export function Announcements() {
         {r.loading && !r.data ? <Loading /> : !r.data?.length ? <Empty>Niciun anunț.</Empty> : (
           [['Active', r.data.filter(activ)], ['Expirate', r.data.filter((a) => !activ(a))]].map(([t, list]) => list.length > 0 && (
             <section key={t}>
-              <h3 className="label">{t} ({list.length})</h3>
+              <h3 className="label"><span data-ctx="anunturi">{t}</span> ({list.length})</h3>
               {list.map((a) => {
                 const exp = !activ(a)
                 const on = open === a.id
@@ -115,7 +115,7 @@ export function Announcements() {
                   <div key={a.id} className={'card ann-card' + (exp ? ' ann-exp' : '')}>
                     <button className="ann-head" onClick={() => setOpen(on ? null : a.id)} aria-expanded={on}>
                       <b>{a.title}</b>
-                      <span className="muted small">{exp && <span className="exp-tag">Expirat</span>}{[a.ends_at && dataOra(a.ends_at), a.poll && 'vot'].filter(Boolean).join(' · ')} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                      <span className="muted small">{exp && <span className="exp-tag">Expirat</span>}{a.ends_at && dataOra(a.ends_at)}{a.ends_at && a.poll && ' · '}{a.poll && <span>vot</span>} {on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                     </button>
                     {on && (
                       <>
@@ -191,7 +191,7 @@ export function Poll({ ann, reload, ro }) {
       })}
       <div className="row">
         {boss ? <button className="btn sm" onClick={() => setShow(!show)}>{show ? 'Ascunde voturile' : `Vezi voturile (${list.length})`}</button>
-          : <span className="muted small">Vot anonim · {list.length} {list.length === 1 ? 'vot' : 'voturi'}</span>}
+          : <span className="muted small">Vot anonim · <span>{nr(list.length, 'vot', 'voturi')}</span></span>}
         {leader && !ro && <button className="btn sm" onClick={close}>{ann.poll_closed ? <><LockOpen size={14} /> Redeschide</> : <><Lock size={14} /> Închide votul</>}</button>}
       </div>
     </div>

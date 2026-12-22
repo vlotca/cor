@@ -80,7 +80,7 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
   )
 }
 
-export function Pending({ choir, refresh }) {
+export function Pending({ choir, refresh, back }) {
   return (
     <main className="login">
       <div className="brand">
@@ -89,8 +89,9 @@ export function Pending({ choir, refresh }) {
       </div>
       <div className="card center">
         <p><b>Cererea ta a fost trimisă.</b></p>
-        <p className="muted">Un administrator al corului trebuie să te accepte. Primești notificare când ești acceptat.</p>
+        <p className="muted">Dirijorul corului trebuie să te accepte. Primești notificare când ești acceptat.</p>
         <AsyncButton className="btn primary" onClick={refresh}>Verifică din nou</AsyncButton>
+        {back && <button className="btn link" onClick={back}>Înapoi la corul meu</button>}
       </div>
       <button className="btn link" onClick={() => api.signOut()}>Ieși din cont</button>
     </main>

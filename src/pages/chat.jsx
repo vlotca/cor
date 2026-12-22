@@ -123,7 +123,7 @@ export function Chat({ channel }) {
                 {m.file_path && <Attachment m={m} mine={mine} />}
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
-                  <span className="muted small">{dataOra(m.created_at)}{m.edited_at ? ' · editat' : ''}</span>
+                  <span className="muted small">{dataOra(m.created_at)}{m.edited_at && <> · <span>editat</span></>}</span>
                   {mine && recent && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
                   {recent && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
@@ -146,8 +146,8 @@ export function Chat({ channel }) {
           </div>
         )}
         <div className="chat-tools">
-          <button type="button" className="icon-btn" title="Negrită" aria-label="Negrită" onClick={() => wrap(input.current, '*', text, setText)}><b>B</b></button>
-          <button type="button" className="icon-btn" title="Cursivă" aria-label="Cursivă" onClick={() => wrap(input.current, '_', text, setText)}><i>I</i></button>
+          <button type="button" className="icon-btn" title="Aldin" aria-label="Aldin" onClick={() => wrap(input.current, '*', text, setText)}><b>B</b></button>
+          <button type="button" className="icon-btn" title="Cursiv" aria-label="Cursiv" onClick={() => wrap(input.current, '_', text, setText)}><i>I</i></button>
           <button type="button" className="icon-btn" title="Tăiat" aria-label="Tăiat" onClick={() => wrap(input.current, '~', text, setText)}><s>S</s></button>
           {!editing && (
             <label className="icon-btn" title="Trimite un fișier" aria-label="Trimite un fișier">

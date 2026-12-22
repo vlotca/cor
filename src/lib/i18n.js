@@ -25,11 +25,12 @@ function build(i) {
   }
 }
 
-export function tr(s) {
+// ctx: același cuvânt românesc cu alt înțeles (data-ctx pe element) → rândul „text|ctx” din dicționar
+export function tr(s, ctx) {
   if (!exact) return s
   const t = s.trim()
   if (!t) return s
-  let out = exact.get(t)
+  let out = (ctx && exact.get(t + '|' + ctx)) || exact.get(t)
   if (out === undefined) {
     for (const [re, to] of rules) {
       const m = t.match(re)
@@ -46,7 +47,7 @@ export function tr(s) {
 
 function walk(root) {
   if (root.nodeType === 3) {
-    const v = tr(root.nodeValue)
+    const v = tr(root.nodeValue, root.parentElement?.dataset.ctx)
     if (v !== root.nodeValue) root.nodeValue = v
     return
   }
@@ -67,6 +68,8 @@ function walk(root) {
 export function startI18n() {
   const i = { en: 1, es: 2 }[getLang()]
   document.documentElement.lang = getLang()
+  // pentru notificări (service worker-ul nu vede localStorage)
+  if (window.caches) caches.open('cor-limba').then((c) => c.put('./limba', new Response(getLang()))).catch(() => {})
   if (!i) return
   build(i)
   walk(document.body)

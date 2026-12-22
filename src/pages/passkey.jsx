@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
-import { confirmare, Err } from '../ui'
+import { confirmare, Err, scurt } from '../ui'
 
 // În profil: activează intrarea cu amprenta / fața / PIN-ul telefonului
 export function PasskeySettings() {
@@ -33,7 +33,7 @@ export function PasskeySettings() {
     setBusy(false)
   }
   async function sterge(id) {
-    if (await confirmare('Ștergi intrarea cu amprenta de pe acest dispozitiv?', { da: 'Șterge', pericol: true })) run(() => api.passkeyDelete(id))
+    if (await confirmare('Ștergi această intrare cu amprenta?', { da: 'Șterge', pericol: true })) run(() => api.passkeyDelete(id))
   }
 
   return (
@@ -45,7 +45,7 @@ export function PasskeySettings() {
       <p className="small muted">Intri cu amprenta, fața sau PIN-ul telefonului, fără să scrii parola. Parola merge în continuare.</p>
       {list.map((p) => (
         <div className="row" key={p.id}>
-          <span className="small">{p.friendly_name || 'Dispozitiv'} · {new Date(p.created_at).toLocaleDateString()}</span>
+          <span className="small">{p.friendly_name || 'Dispozitiv'} · {scurt(p.created_at)}</span>
           <button type="button" className="btn link" disabled={busy} onClick={() => sterge(p.id)}>Șterge</button>
         </div>
       ))}
@@ -84,7 +84,7 @@ export function PasskeyOffer() {
     <div className="card form">
       <b><Fingerprint size={18} /> <span>Vrei să intri cu amprenta data viitoare?</span></b>
       <button className="btn primary" disabled={busy} onClick={activeaza}>Activează amprenta</button>
-      <button className="btn link" disabled={busy} onClick={nu}>Nu acum</button>
+      <button className="btn link" disabled={busy} onClick={nu}>Nu, mulțumesc</button>
       <Err e={err} />
     </div>
   )

@@ -11,11 +11,20 @@ function b64ToBytes(s) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)))
 }
 
+const OFF = 'pushOprit' // oprite de om pe acest dispozitiv: nu le pornim singuri la loc
+
 async function subscribe() {
   const reg = await navigator.serviceWorker.ready
-  let sub = await reg.pushManager.getSubscription()
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) })
-  await api.savePush(sub)
+  const nou = () => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) })
+  const sub = (await reg.pushManager.getSubscription()) || (await nou())
+  try {
+    await api.savePush(sub)
+  } catch (e) {
+    // abonamentul acestui dispozitiv e al altui cont (a ieșit fără să-l oprească): facem unul nou
+    if (!/row-level security/i.test(e.message)) throw e
+    await sub.unsubscribe()
+    await api.savePush(await nou())
+  }
 }
 
 // Cere permisiunea și activează notificările pe acest telefon
@@ -25,18 +34,20 @@ export async function enablePush() {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Ai blocat notificările. Activează-le din setările browserului pentru acest site.')
   await subscribe()
+  localStorage.removeItem(OFF)
 }
 
 // La intrare: dacă a dat deja permisiunea, reînnoim abonamentul în liniște
 export async function refreshPush() {
   try {
-    if (pushSupported() && Notification.permission === 'granted') await subscribe()
+    if (pushSupported() && Notification.permission === 'granted' && !localStorage.getItem(OFF)) await subscribe()
   } catch {
     /* fără notificări pe acest dispozitiv */
   }
 }
 
 export async function disablePush() {
+  localStorage.setItem(OFF, '1')
   const reg = await navigator.serviceWorker.ready
   const sub = await reg.pushManager.getSubscription()
   if (sub) {
