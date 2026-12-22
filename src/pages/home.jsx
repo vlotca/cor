@@ -6,6 +6,7 @@ import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard } from './events'
 import { AnnouncementForm, AnnBody, Poll, activ } from './announcements'
 import { InstallCard } from '../lib/install'
+import { PasskeyOffer } from './passkey'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
 const VERSETE = [
@@ -63,6 +64,7 @@ export function Home() {
       <main className="home">
         {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
+        <PasskeyOffer />
         {plin >= 80 && (
           <a className="card row cereri" href="#/admin" style={{ borderColor: '#d92d20' }}>
             <span><Database size={18} /> Supabase e plin <b>{Math.round(plin)}%</b> din limita gratuită</span>

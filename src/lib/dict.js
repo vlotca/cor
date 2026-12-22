@@ -279,6 +279,8 @@ export const DICT = [
   ['Intră cu amprenta', 'Sign in with fingerprint', 'Entrar con huella'],
   ['Intrare cu amprenta', 'Fingerprint sign-in', 'Entrar con huella'],
   ['Intri cu amprenta, fața sau PIN-ul telefonului, fără să scrii parola. Parola merge în continuare.', 'Sign in with your fingerprint, face or phone PIN, without typing the password. The password still works.', 'Entras con la huella, la cara o el PIN del móvil, sin escribir la contraseña. La contraseña sigue funcionando.'],
+  ['Vrei să intri cu amprenta data viitoare?', 'Sign in with your fingerprint next time?', '¿Quieres entrar con la huella la próxima vez?'],
+  ['Nu acum', 'Not now', 'Ahora no'],
   ['Activează amprenta', 'Turn on fingerprint', 'Activar huella'],
   ['Adaugă alt dispozitiv', 'Add another device', 'Añadir otro dispositivo'],
   ['Ștergi intrarea cu amprenta de pe acest dispozitiv?', 'Remove fingerprint sign-in for this device?', '¿Quitar la entrada con huella de este dispositivo?'],

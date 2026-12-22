@@ -5,13 +5,20 @@ import { confirmare, Err } from '../ui'
 
 // În profil: activează intrarea cu amprenta / fața / PIN-ul telefonului
 export function PasskeySettings() {
-  const [list, setList] = useState(null)
+  const [list, setList] = useState() // undefined = se încarcă, null = oprit în Supabase
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const load = () => api.passkeyList().then(setList).catch((e) => setErr(e.message))
   useEffect(() => {
     if (api.passkeySupported()) load()
   }, [])
+  if (list === null)
+    return (
+      <div className="card form">
+        <b><Fingerprint size={18} /> <span>Intrare cu amprenta</span></b>
+        <p className="small muted">Intrarea cu amprenta nu e activată încă</p>
+      </div>
+    )
   if (!list) return err ? <Err e={err} /> : null
 
   async function run(fn) {
@@ -43,6 +50,41 @@ export function PasskeySettings() {
         </div>
       ))}
       <button className="btn" disabled={busy} onClick={() => run(api.passkeyAdd)}>{list.length ? 'Adaugă alt dispozitiv' : 'Activează amprenta'}</button>
+      <Err e={err} />
+    </div>
+  )
+}
+
+// Pe prima pagină, după login: propune o dată activarea amprentei
+export function PasskeyOffer() {
+  const [show, setShow] = useState(false)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!api.passkeySupported() || localStorage.getItem('amprentaNu')) return
+    api.passkeyList().then((l) => setShow(l?.length === 0)).catch(() => {})
+  }, [])
+  if (!show) return null
+  async function activeaza() {
+    setErr('')
+    setBusy(true)
+    try {
+      await api.passkeyAdd()
+      setShow(false)
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+  function nu() {
+    localStorage.setItem('amprentaNu', '1')
+    setShow(false)
+  }
+  return (
+    <div className="card form">
+      <b><Fingerprint size={18} /> <span>Vrei să intri cu amprenta data viitoare?</span></b>
+      <button className="btn primary" disabled={busy} onClick={activeaza}>Activează amprenta</button>
+      <button className="btn link" disabled={busy} onClick={nu}>Nu acum</button>
       <Err e={err} />
     </div>
   )
