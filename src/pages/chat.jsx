@@ -17,6 +17,8 @@ export function Chat({ channel }) {
   const ch = channels.some(([k]) => k === channel) ? channel : 'cor'
   const unread = useUnread(cid, ch)
   const e2e = useE2e(cid)
+  // fără cheie nu are rost o listă de lacăte: doar explicația
+  const inchis = e2e.epoch > 0 && (e2e.status === 'wait' || e2e.status === 'recover')
   const [msgs, setMsgs] = useState(null)
   const [older, setOlder] = useState(null)
   const [err, setErr] = useState('')
@@ -134,8 +136,8 @@ export function Chat({ channel }) {
       <main className="chat">
         <Err e={err} />
         <div className="chat-list" style={{ overflowAnchor: 'none' }}>
-          {msgs && older && <AsyncButton className="btn sm" onClick={maiVechi}>Mesaje mai vechi</AsyncButton>}
-          {!msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
+          {!inchis && msgs && older && <AsyncButton className="btn sm" onClick={maiVechi}>Mesaje mai vechi</AsyncButton>}
+          {inchis ? null : !msgs && !err ? <Loading /> : msgs?.length === 0 ? <Empty>Niciun mesaj încă. Scrie primul!</Empty> : msgs?.map((m) => {
             const mine = m.user_id === me
             const recent = now - new Date(m.created_at) < ORA
             return (
@@ -161,7 +163,7 @@ export function Chat({ channel }) {
             <button className="icon-btn" aria-label="Renunță" onClick={() => { setEditing(null); setText('') }}><X size={16} /></button>
           </div>
         )}
-        <form className="chat-input" onSubmit={send}>
+        {!inchis && <form className="chat-input" onSubmit={send}>
         {file && (
           <div className="row small chat-file-pick">
             <span className="ellipsis"><Paperclip size={14} /> {file.name} · {size(file.size)}</span>
@@ -182,7 +184,7 @@ export function Chat({ channel }) {
           <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
           <button className="btn primary" aria-label="Trimite" disabled={sending || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
-        </form>
+        </form>}
       </main>
     </>
   )

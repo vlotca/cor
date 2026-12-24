@@ -788,7 +788,7 @@ export const DICT = [
   ['Fără copie, mesajele apar după ce un alt membru al corului deschide aplicația. Continui?', 'Without a backup, messages appear after another choir member opens the app. Continue?', 'Sin copia, los mensajes aparecen cuando otro miembro del coro abra la aplicación. ¿Continuar?'],
   ['Recuperează chatul pe acest dispozitiv', 'Restore the chat on this device', 'Recupera el chat en este dispositivo'],
   ['Se așteaptă cheia chatului', 'Waiting for the chat key', 'Esperando la clave del chat'],
-  ['Mesajele apar singure când un alt membru al corului deschide aplicația.', 'Messages appear by themselves when another choir member opens the app.', 'Los mensajes aparecen solos cuando otro miembro del coro abra la aplicación.'],
+  ['Contul tău nu are încă cheia chatului. O primește singur când deschide aplicația un membru care o are deja. Poți închide aplicația; când revii, mesajele vor fi aici.', 'Your account does not have the chat key yet. It gets it automatically when a member who already has it opens the app. You can close the app; the messages will be here when you come back.', 'Tu cuenta aún no tiene la clave del chat. La recibe sola cuando abra la aplicación un miembro que ya la tenga. Puedes cerrar la aplicación; cuando vuelvas, los mensajes estarán aquí.'],
   ['Nimeni nu mai are cheia', 'Nobody has the key anymore', 'Ya nadie tiene la clave'],
   ['Mesajele vechi rămân închise până când cineva regăsește cheia lor. Pornești o cheie nouă?', 'Old messages stay locked until someone finds their key. Start a new key?', 'Los mensajes antiguos seguirán cerrados hasta que alguien recupere su clave. ¿Empezar una clave nueva?'],
   ['Pornește', 'Start', 'Empezar'],

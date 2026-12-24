@@ -70,6 +70,8 @@ async function newEpoch(c, s) {
 
 let queue = Promise.resolve()
 export const sync = (c) => (queue = queue.catch(() => {}).then(() => run(c)))
+// Încă în așteptare la un cor: își pregătește perechea de chei, ca dirijorul să îi poată da cheia chiar când îl acceptă
+export const prepare = () => (queue = queue.catch(() => {}).then(identity))
 const inFlight = new Map()
 const syncOnce = (c) => {
   if (!inFlight.has(c)) inFlight.set(c, sync(c).catch(() => {}).finally(() => inFlight.delete(c)))
@@ -108,7 +110,7 @@ async function run(c, again) {
 // Ține cheile la zi cât timp aplicația e deschisă (și face copii pentru membrii noi)
 export function useE2eSync(cid) {
   const { status } = useE2e(cid)
-  const ms = status === 'wait' ? 15000 : 120000
+  const ms = status === 'wait' ? 15000 : 45000
   useEffect(() => {
     if (!cid) return
     const f = () => document.hidden || sync(cid).catch(() => {})
