@@ -6,10 +6,9 @@ import { newPair, sealTo, openFrom, random, digest } from './secret'
 const te = new TextEncoder(), td = new TextDecoder()
 
 // „Windows · Chrome”
-export function deviceName() {
-  const u = navigator.userAgent
+export function deviceName(u = navigator.userAgent) {
   const has = (list) => list.find(([re]) => re.test(u))?.[1]
-  const ipad = /Macintosh/.test(u) && navigator.maxTouchPoints > 1
+  const ipad = u === navigator.userAgent && /Macintosh/.test(u) && navigator.maxTouchPoints > 1
   const os = ipad ? 'iPad' : has([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'Chromebook'], [/Macintosh/, 'Mac'], [/Linux/, 'Linux']])
   const br = has([[/Edg/, 'Edge'], [/OPR/, 'Opera'], [/SamsungBrowser/, 'Samsung'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']])
   return [os, br].filter(Boolean).join(' · ') || '?'

@@ -47,13 +47,6 @@ const passkeyOk = ({ data, error }) => {
   )
 }
 
-// Dispozitiv conectat cu QR: după o lună serverul închide sesiunea, iar aici se cere parola (emailul rămâne completat)
-export const qrDevice = {
-  get: () => localStorage.getItem('qrEmail'),
-  set: (email) => localStorage.setItem('qrEmail', email),
-  clear: () => localStorage.removeItem('qrEmail'),
-}
-
 const uid = async () => {
   const { data } = await sb.auth.getSession()
   const id = data.session?.user?.id
@@ -98,13 +91,9 @@ export const api = {
   },
   async signIn({ email, password }) {
     ok(await sb.auth.signInWithPassword({ email, password }))
-    if (!qrDevice.get()) return
-    qrDevice.set(email)
-    await sb.rpc('qr_renew') // încă o lună
   },
   // Ieșirea oprește și notificările pe acest dispozitiv (altfel ar continua să vină pentru contul vechi)
   async signOut() {
-    qrDevice.clear()
     await dropPush()
     resetE2e()
     return sb.auth.signOut({ scope: 'local' })
@@ -125,7 +114,6 @@ export const api = {
   },
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
-    qrDevice.clear()
     await dropPush()
     await forgetKeys()
     await sb.auth.signOut({ scope: 'local' })
@@ -186,10 +174,15 @@ export const api = {
     if (r.error || !r.data) return false // fără rețea: întreabă din nou
     const { session, user, key } = await openLink(link, r.data)
     if (key) await receiveIdentity(user, key).catch(() => {}) // înainte de intrare, ca chatul să se deschidă direct
-    const s = ok(await sb.auth.setSession(session))
-    qrDevice.set(s.user.email)
+    ok(await sb.auth.setSession(session))
     return true
   },
+  // null = SQL 035 nu e rulat încă
+  async myDevices() {
+    const r = await sb.rpc('my_devices')
+    return r.error?.code === 'PGRST202' ? null : ok(r)
+  },
+  dropDevice: async (d) => ok(await sb.rpc('drop_device', { d })),
   async signOutOthers() {
     ok(await sb.auth.signOut({ scope: 'others' }))
   },
