@@ -194,7 +194,10 @@ export const api = {
   async updateMe(c, patch) {
     ok(await sb.from('members').update(patch).eq('choir_id', c).eq('user_id', await uid()))
   },
-  setMember: async (c, u, role, status) => ok(await sb.rpc('set_member', { c, uid: u, new_role: role, new_status: status })),
+  async setMember(c, u, role, status) {
+    ok(await sb.rpc('set_member', { c, uid: u, new_role: role, new_status: status }))
+    sync(c).catch(() => {}) // membrul acceptat primește imediat cheia chatului
+  },
   leaveChoir: async (c) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', await uid())),
   removeMember: async (c, u) => ok(await sb.from('members').delete().eq('choir_id', c).eq('user_id', u)),
 

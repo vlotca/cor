@@ -93,7 +93,7 @@ export function KeyBanner() {
   if (s.status === 'wait') return (
     <div className="card form">
       <b><Lock size={18} /> <span>Se așteaptă cheia chatului</span></b>
-      <p className="muted small">Mesajele apar singure când un alt membru al corului deschide aplicația.</p>
+      <p className="muted small">Contul tău nu are încă cheia chatului. O primește singur când deschide aplicația un membru care o are deja. Poți închide aplicația; când revii, mesajele vor fi aici.</p>
       {leader && (
         <AsyncButton className="btn link" onClick={async () => {
           if (await confirmare('Mesajele vechi rămân închise până când cineva regăsește cheia lor. Pornești o cheie nouă?', { da: 'Pornește', pericol: true })) await freshKey(cid)

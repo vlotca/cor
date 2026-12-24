@@ -11,7 +11,7 @@ import { Songs, SongDetail, SongForm } from './pages/songs'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 import { useUnread } from './lib/unread'
-import { useE2eSync } from './lib/e2e'
+import { useE2eSync, prepare } from './lib/e2e'
 import { finishDrive } from './pages/cheie'
 
 // Partitura (pdf.js) e mare: se descarcă doar când o deschizi
@@ -84,6 +84,7 @@ function Main() {
   useE2eSync(me?.id && activeCid)
   useEffect(() => {
     if (me?.id && activeCid) finishDrive(me.id, activeCid)
+    else if (me?.id) prepare().catch(() => {})
   }, [me?.id, activeCid])
 
   if (me === undefined) return offline ? <Offline retry={refresh} /> : <Loading />
