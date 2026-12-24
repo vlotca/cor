@@ -4,7 +4,7 @@ import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clien
 import { createClient } from '@supabase/supabase-js'
 import { ACTIVITY_LOG } from './config'
 import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys, shareIdentity, receiveIdentity } from './lib/e2e'
-import { openLink, sealLink, newPin } from './lib/qrlink'
+import { openLink, sealLink } from './lib/qrlink'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -26,6 +26,7 @@ const ERORI = [
   [/rate limit|only request this after|too many requests/i, 'Prea multe încercări. Așteaptă puțin și încearcă din nou.'],
   [/invalid format|Email address .* is invalid/i, 'Emailul nu e scris corect'],
   [/JWT expired|session.*(expired|not found|missing)|refresh token/i, 'Sesiunea a expirat. Intră din nou în cont.'],
+  [/AAL2 session is required/i, 'Pentru asta e nevoie de verificarea în 2 pași. Fă-o de pe telefonul unde ai intrat cu parola.'],
   [/row-level security|permission denied/i, 'Nu ai permisiune'],
   [/mime type .* not supported/i, 'Tipul acesta de fișier nu e acceptat'],
   [/exceeded the maximum allowed size/i, 'Fișierul e prea mare'],
@@ -84,7 +85,8 @@ export const api = {
     const user = data.session?.user
     if (!user) return null
     const aal = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
-    if (aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return { needsMfa: true }
+    // intrat cu QR: verificarea a trecut-o telefonul, iar serverul știe sesiunea (SQL 034)
+    if (aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' && !ok(await sb.rpc('mfa_ok'))) return { needsMfa: true }
     const choirs = ok(await sb.rpc('my_choirs')).map((c) => ({ member: true, ...c }))
     const sup = await sb.rpc('is_super') // înainte de migrarea 012 nu există: false
     return { id: user.id, email: user.email, choirs, super: sup.data === true }
@@ -148,31 +150,30 @@ export const api = {
   },
 
   // ─── Intrare pe alt dispozitiv cu cod QR (SQL 034, funcția „conectare”) ───
-  // Pe telefonul conectat, după confirmare: întoarce codul de scris pe dispozitivul nou
-  async qrApprove({ pub, device }) {
+  // Pe telefonul conectat, după confirmare
+  async qrApprove(link) {
+    const can = await sb.rpc('qr_can')
+    if (can.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    if (!ok(can)) throw new Error('Acest dispozitiv a intrat și el cu QR. Folosește telefonul unde ai intrat cu parola.')
     const user = await uid()
     const key = await shareIdentity().catch(() => null) // fără cheia chatului, intrarea în cont merge oricum
     const { data, error } = await sb.functions.invoke('conectare', { method: 'POST' })
     if (error || !data?.refresh_token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
-    const { id, box } = await sealLink(pub, { session: data, user, key })
-    const pin = newPin()
-    const r = await sb.rpc('qr_put', { link: id, pin, sealed: box, dev: device })
-    if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    const r = await sb.rpc('qr_put', { link: link.id, sealed: await sealLink(link, { session: data, user, key }), dev: link.device })
     if (r.error?.code === '23505') throw new Error('Codul QR a fost deja folosit. Fă unul nou.')
     ok(r)
-    return { pin, key: !!key }
+    return { key: !!key }
   },
-  // Pe dispozitivul nou, cu codul de pe telefon
-  async qrSignIn(link, pin) {
-    const r = await sb.rpc('qr_take', { link: link.id, pin })
+  // Pe dispozitivul nou: false = telefonul nu a confirmat încă
+  async qrSignIn(link) {
+    const r = await sb.rpc('qr_take', { secret: link.secret })
     if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
-    const d = ok(r)
-    if (d.error === 'code') throw new Error('Cod greșit')
-    if (!d.box) throw new Error('Codul a expirat. Scanează din nou codul QR.')
-    const { session, user, key } = await openLink(link, d.box)
+    if (r.error || !r.data) return false // fără rețea: întreabă din nou
+    const { session, user, key } = await openLink(link, r.data)
     if (key) await receiveIdentity(user, key).catch(() => {}) // înainte de intrare, ca chatul să se deschidă direct
     const s = ok(await sb.auth.setSession(session))
     qrDevice.set(s.user.email)
+    return true
   },
   async signOutOthers() {
     ok(await sb.auth.signOut({ scope: 'others' }))
