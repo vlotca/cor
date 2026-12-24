@@ -150,14 +150,29 @@ export const api = {
   },
 
   // ─── Intrare pe alt dispozitiv cu cod QR (SQL 034, funcția „conectare”) ───
-  // Pe telefonul conectat, după confirmare
-  async qrApprove(link) {
+  // Pe telefonul conectat. Cu amprenta (fără password) sau cu parola: o intrare separată, care nu atinge sesiunea curentă,
+  // verificată apoi și pe server.
+  async qrApprove(link, password) {
     const can = await sb.rpc('qr_can')
     if (can.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
     if (!ok(can)) throw new Error('Acest dispozitiv a intrat și el cu QR. Folosește telefonul unde ai intrat cu parola.')
     const user = await uid()
+    const tmp = createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'verif' } })
+    let proof
+    if (password) {
+      const { data: s } = await sb.auth.getSession()
+      const { data: d, error: e } = await tmp.auth.signInWithPassword({ email: s.session?.user?.email, password })
+      if (e) throw new Error(e.code === 'invalid_credentials' ? 'Parolă greșită' : traduce(e.message))
+      proof = d.session
+    } else proof = passkeyOk(await tmp.auth.signInWithPasskey()).session
+    const drop = () => tmp.auth.signOut({ scope: 'local' }).catch(() => {})
+    if (proof.user.id !== user) {
+      await drop()
+      throw new Error('Amprenta e a altui cont. Confirmă cu parola.')
+    }
     const key = await shareIdentity().catch(() => null) // fără cheia chatului, intrarea în cont merge oricum
-    const { data, error } = await sb.functions.invoke('conectare', { method: 'POST' })
+    const { data, error } = await sb.functions.invoke('conectare', { method: 'POST', body: { proof: proof.access_token } })
+    await drop()
     if (error || !data?.refresh_token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
     const r = await sb.rpc('qr_put', { link: link.id, sealed: await sealLink(link, { session: data, user, key }), dev: link.device })
     if (r.error?.code === '23505') throw new Error('Codul QR a fost deja folosit. Fă unul nou.')

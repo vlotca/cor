@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { QrCode, X, Monitor } from 'lucide-react'
+import { QrCode, X, Monitor, Fingerprint } from 'lucide-react'
 import { api } from '../api'
 import { useSession, Header, AsyncButton, confirmare, toast } from '../ui'
 import { readLink } from '../lib/qrlink'
@@ -10,7 +10,15 @@ export function Devices() {
   const [scan, setScan] = useState(false)
   const [link, setLink] = useState(null) // { pub, id, device } din QR
   const [done, setDone] = useState(null) // { key }
-  const reset = () => { setLink(null); setDone(null) }
+  const [finger, setFinger] = useState(null) // are contul amprenta activată? null = se verifică
+  const [pass, setPass] = useState(false)
+  const [p, setP] = useState('')
+  useEffect(() => {
+    if (!api.passkeySupported()) return setFinger(false)
+    api.passkeyList().then((l) => setFinger(!!l?.length), () => setFinger(false))
+  }, [])
+  const approve = async (password) => { setDone(await api.qrApprove(link, password)); setP('') }
+  const reset = () => { setLink(null); setDone(null); setPass(false); setP('') }
 
   return (
     <>
@@ -29,12 +37,23 @@ export function Devices() {
             <div className="row" style={{ justifyContent: 'flex-start' }}><Monitor size={20} /> <b className="pre">{link.device}</b></div>
             <p className="small mt0">{`Va intra în contul ${me.email}`}</p>
             <p className="small card warn">Continuă doar dacă tu ai deschis codul QR și ecranul e în fața ta. Dacă ți l-a trimis altcineva, anulează: ar intra în contul tău și ți-ar citi chatul.</p>
-            <AsyncButton className="btn primary" onClick={async () => setDone(await api.qrApprove(link))}>Conectează</AsyncButton>
+            {finger && !pass ? (
+              <>
+                <AsyncButton className="btn primary" onClick={() => approve()}><Fingerprint size={18} /> <span>Aprobă cu amprenta</span></AsyncButton>
+                <button className="btn link" onClick={() => setPass(true)}>Aprobă cu parola</button>
+              </>
+            ) : finger !== null && (
+              <>
+                <label>Parola<input type="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
+                <AsyncButton className="btn primary" disabled={!p} onClick={() => approve(p)}>Aprobă cu parola</AsyncButton>
+                {!finger && api.passkeySupported() && <p className="muted small mt0">Ca să aprobi cu amprenta, activeaz-o în Profil › Securitate.</p>}
+              </>
+            )}
             <button className="btn link" onClick={reset}>Anulează</button>
           </div>
         ) : (
           <div className="card form">
-            <p className="small mt0">Intri în același cont pe calculator, tabletă sau alt telefon, fără parolă. Vine și chatul.</p>
+            <p className="small mt0">Intri în același cont pe calculator, tabletă sau alt telefon, fără să scrii parola acolo. Vine și chatul.</p>
             <p className="small mt0">{`Pe dispozitivul nou deschide ${location.host} și apasă „Intră cu cod QR”.`}</p>
             <button className="btn primary" onClick={() => setScan(true)}><QrCode size={18} /> <span>Scanează codul QR</span></button>
           </div>
