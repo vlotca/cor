@@ -2,7 +2,7 @@ name: Supabase functions
 on:
   push:
     branches: [main]
-    paths: ['supabase/functions/consum/**', '.github/workflows/supabase-functions.yml']
+    paths: ['supabase/functions/**', '.github/workflows/supabase-functions.yml']
   workflow_dispatch:
 jobs:
   deploy:
@@ -23,3 +23,6 @@ jobs:
         run: supabase secrets set --yes --project-ref $REF MGMT_TOKEN="$SUPABASE_ACCESS_TOKEN"
       - if: steps.chk.outputs.ok
         run: supabase functions deploy consum --project-ref $REF --use-api --yes
+      # push e apelată de baza de date cu x-push-secret, fără JWT
+      - if: steps.chk.outputs.ok
+        run: supabase functions deploy push --no-verify-jwt --project-ref $REF --use-api --yes

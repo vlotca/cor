@@ -82,6 +82,33 @@ function traduce(d, i) {
 }
 const limba = () => caches.open(LANG).then((c) => c.match('./limba')).then((r) => (r ? r.text() : 'ro')).then((l) => ({ en: 1, es: 2 })[l] || 0).catch(() => 0)
 
+// Mesaj de chat criptat: se deschide aici, cu cheia de pe dispozitiv (același format ca src/lib/secret.js)
+const un = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const chei = (sufix) => new Promise((ok) => {
+  const r = indexedDB.open('cor-chei', 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('k')
+  r.onerror = () => ok([])
+  r.onsuccess = () => {
+    const s = r.result.transaction('k').objectStore('k'), out = [], q = s.openCursor()
+    q.onsuccess = () => { const c = q.result; if (!c) { r.result.close(); return ok(out) } if (String(c.key).startsWith('k:') && String(c.key).endsWith(sufix)) out.push(c.value); c.continue() }
+    q.onerror = () => ok(out)
+  }
+})
+async function descifra(d) {
+  const m = d.enc
+  if (!m) return null
+  const te = new TextEncoder(), b = un(m.b)
+  for (const raw of await chei(`:${m.c}:${m.e}`)) {
+    try {
+      const h = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits'])
+      const k = await crypto.subtle.importKey('raw', await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('cor'), info: te.encode('chat') }, h, 256), 'AES-GCM', false, ['decrypt'])
+      const v = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: te.encode(`m:${m.id}:${m.c}:${m.ch}`) }, k, b.slice(12))))
+      return (v.t || '').replace(/[*_~]/g, '').slice(0, 140) || '📎 ' + (v.n || '')
+    } catch { /* altă cheie */ }
+  }
+  return null
+}
+
 self.addEventListener('push', (e) => {
   let d = {}
   try {
@@ -90,7 +117,10 @@ self.addEventListener('push', (e) => {
     d = { title: 'Cor', body: e.data?.text() }
   }
   e.waitUntil(
-    limba().then((i) => traduce(d, i)).then((d) => self.registration.showNotification(d.title || 'Cor', {
+    Promise.all([limba(), descifra(d).catch(() => null)]).then(([i, t]) => {
+      const x = traduce(d, i)
+      return t ? { ...x, body: t } : d.body === 'Mesaj nou' ? { ...x, body: ['Mesaj nou', 'New message', 'Mensaje nuevo'][i] } : x
+    }).then((d) => self.registration.showNotification(d.title || 'Cor', {
       body: d.body || '',
       icon: 'icon-192.png',
       badge: 'icon-192.png',

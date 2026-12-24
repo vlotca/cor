@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useUnread } from '../lib/unread'
-import { Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
+import { useE2e } from '../lib/e2e'
+import { KeyBanner } from './cheie'
+import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
@@ -14,6 +16,7 @@ export function Chat({ channel }) {
   const channels = [['cor', 'Tot corul'], ...Object.entries(VOICES).filter(([v]) => leader || v === choir.voice)]
   const ch = channels.some(([k]) => k === channel) ? channel : 'cor'
   const unread = useUnread(cid, ch)
+  const e2e = useE2e(cid)
   const [msgs, setMsgs] = useState(null)
   const [older, setOlder] = useState(null)
   const [err, setErr] = useState('')
@@ -52,9 +55,16 @@ export function Chat({ channel }) {
       off()
     }
   }, [cid, ch])
+  // a venit cheia: arată mesajele care erau închise
+  useEffect(() => {
+    if (e2e.status !== 'on' || !msgs?.some((m) => m.locked)) return
+    let alive = true
+    api.listMessages(cid, ch).then((r) => alive && (setMsgs(r.list), setOlder(r.older))).catch(() => {})
+    return () => { alive = false }
+  }, [e2e]) // eslint-disable-line
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [msgs?.at(-1)?.id]) // doar la mesaj nou, nu când se încarcă cele vechi
+  }, [msgs?.at(-1)?.id, e2e.status]) // doar la mesaj nou, nu când se încarcă cele vechi
   async function maiVechi() {
     const r = await api.listMessages(cid, ch, older)
     const h = document.documentElement.scrollHeight
@@ -75,7 +85,7 @@ export function Chat({ channel }) {
     setEditing(null)
     setSending(true)
     try {
-      if (ed) await api.editMessage(ed.id, body)
+      if (ed) await api.editMessage(ed, body)
       else {
         await api.sendMessage(cid, ch, body, f)
         api.logActivity(cid, 'mesaj', null, ch)
@@ -131,16 +141,18 @@ export function Chat({ channel }) {
             return (
               <div key={m.id} className={'msg' + (mine ? ' mine' : '')}>
                 {!mine && <b className="small">{m.name}</b>}
-                {m.file_path && <Attachment m={m} mine={mine} />}
+                {m.locked && <div className="muted small"><Lock size={14} /> <span>Mesaj criptat</span></div>}
+                {m.file_path && !m.locked && <Attachment m={m} mine={mine} />}
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at && <> · <span>editat</span></>}</span>
-                  {mine && recent && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
+                  {mine && recent && !m.locked && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
                   {recent && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
             )
           })}
+          <KeyBanner />
           <div ref={end} />
         </div>
         {editing && (
@@ -176,6 +188,7 @@ export function Chat({ channel }) {
   )
 }
 
+const liber = (u) => u?.startsWith('blob:') && URL.revokeObjectURL(u)
 const size = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
 
 // Fișier din mesaj: pozele se văd direct, restul se descarcă
@@ -185,11 +198,18 @@ function Attachment({ m, mine }) {
   const midi = /\.midi?$/i.test(m.file_name || m.file_path || '')
   const [url, setUrl] = useState(null)
   useEffect(() => {
-    if (img) api.chatFileUrl(m.file_path).then(setUrl, () => {})
+    if (!img) return
+    let u, alive = true
+    api.chatFileUrl(m).then((x) => { u = x; if (alive) setUrl(x); else liber(x) }, () => {})
+    return () => { alive = false; liber(u) }
   }, [m.file_path])
   async function open() {
     try {
-      location.href = await api.chatFileUrl(m.file_path, m.file_name || true)
+      const u = await api.chatFileUrl(m, m.file_name || true)
+      if (!m.enc) return (location.href = u)
+      const a = Object.assign(document.createElement('a'), { href: u, download: m.file_name || 'fișier' })
+      a.click()
+      setTimeout(() => liber(u), 60000)
     } catch (e) {
       toast(e.message, 'error')
     }
@@ -198,7 +218,7 @@ function Attachment({ m, mine }) {
   if (midi) return (
     <div className="msg-midi">
       <Suspense fallback={<div className="player muted small">Se încarcă MIDI…</div>}>
-        <MidiPlayer path={m.file_path} getUrl={(p) => api.chatFileUrl(p)} />
+        <MidiPlayer path={m.file_path} getUrl={() => api.chatFileUrl(m)} />
       </Suspense>
       {mine && <button className="btn sm" onClick={open}><Download size={14} /> Descarcă</button>}
     </div>

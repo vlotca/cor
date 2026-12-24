@@ -11,12 +11,12 @@ const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 
 Deno.serve(async (req) => {
   if (req.headers.get('x-push-secret') !== PUSH_SECRET) return new Response('Neautorizat', { status: 401 })
-  const { user_ids, title, body, url } = await req.json()
+  const { user_ids, title, body, url, enc } = await req.json()
   if (!Array.isArray(user_ids) || !user_ids.length) return Response.json({ sent: 0 })
   const { data: subs, error } = await sb.from('push_subscriptions').select('*').in('user_id', user_ids.slice(0, 500))
   if (error) return new Response(error.message, { status: 500 })
 
-  const payload = JSON.stringify({ title, body, url })
+  const payload = JSON.stringify({ title, body, url, enc }) // enc = mesaj de chat criptat, îl deschide telefonul (public/sw.js)
   let sent = 0
   await Promise.all(
     (subs ?? []).map(async (s) => {

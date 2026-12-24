@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock, CloudUpload } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
 import { PasskeySettings } from './passkey'
+import { KeySettings, useKeyInfo } from './cheie'
 import { getTheme, applyTheme } from '../lib/theme'
 import { LANGS, getLang, setLang } from '../lib/i18n'
 import { enablePush, disablePush, pushActive, isIOS, isStandalone } from '../lib/push'
@@ -40,6 +41,7 @@ export function Profile() {
     }
   }
   const [theme, setTheme] = useState(getTheme())
+  const cheie = useKeyInfo()
   const [fold, setFold] = useState(null) // o singură secțiune deschisă
 
   return (
@@ -91,6 +93,12 @@ export function Profile() {
             {LANGS.map(([k, l]) => <button key={k} className={getLang() === k ? 'on' : ''} onClick={() => getLang() !== k && setLang(k)}>{l}</button>)}
           </div>
         </Fold>
+
+        {cheie && (
+          <Fold icon={<CloudUpload size={18} />} title="Copia chatului" open={fold === 'Copia chatului'} onToggle={() => setFold(fold === 'Copia chatului' ? null : 'Copia chatului')} info={<span className={cheie.ok ? 'ok' : 'muted'}>{cheie.text}</span>}>
+            <KeySettings />
+          </Fold>
+        )}
 
         <Fold icon={<Lock size={18} />} title="Securitate" open={fold === 'Securitate'} onToggle={() => setFold(fold === 'Securitate' ? null : 'Securitate')} info="Parolă, amprentă, verificare în 2 pași">
           <ChangePassword />
