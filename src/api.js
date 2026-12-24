@@ -161,7 +161,11 @@ export const api = {
   },
 
   // ─── Cor și membri ───
-  createChoir: async (name, code) => ok(await sb.rpc('create_choir', { cname: name, code })),
+  async createChoir(name, code) {
+    const id = ok(await sb.rpc('create_choir', { cname: name, code }))
+    await sync(id).catch(() => {}) // face și cheia chatului; dacă nu reușește, o face primul care deschide corul
+    return id
+  },
   listChoirs: async () => ok(await sb.rpc('list_choirs')),
   adminChoirs: async () => ok(await sb.rpc('admin_choirs')),
   updateChoir: async (c, name, code) => ok(await sb.rpc('update_choir', { c, cname: name, code })),
