@@ -1,6 +1,7 @@
 // Supabase Edge Function „conectare”: intrarea pe alt dispozitiv cu cod QR (src/lib/qrlink.js, SQL 034).
 // Face pentru un om deja intrat în cont încă o sesiune, limitată la 30 de zile. Telefonul lui o trimite închisă dispozitivului nou.
 // Telefonul trebuie să fi trecut de verificarea în 2 pași (qr_can); dispozitivului nou nu i se mai cere.
+// Cere și dovada că omul e chiar acum la telefon: o intrare proaspătă, cu amprenta sau parola, în același cont.
 // Se publică automat din GitHub (.github/workflows/supabase-functions.yml).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -9,6 +10,15 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { ...cors, 'Cache-Control': 'no-store' } })
+
+const claims = (jwt: string) => JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+// amr.timestamp = momentul intrării; nu se schimbă la reînnoirea sesiunii
+async function proaspata(sb: ReturnType<typeof createClient>, jwt: string, id: string) {
+  const { data } = await sb.auth.getUser(jwt)
+  if (data.user?.id !== id) return false
+  const amr = claims(jwt).amr
+  return Array.isArray(amr) && amr.some((x) => x?.method !== 'otp' && x?.timestamp > Date.now() / 1000 - 120)
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -19,6 +29,8 @@ Deno.serve(async (req) => {
   const { data: { user } } = await sb.auth.getUser(auth.replace(/^Bearer /i, ''))
   const { data: can } = await sb.rpc('qr_can')
   if (!user?.email || can !== true) return json({ error: 'Neautorizat' }, 403)
+  const { proof } = await req.json().catch(() => ({}))
+  if (typeof proof !== 'string' || !(await proaspata(sb, proof, user.id))) return json({ error: 'Lipsește confirmarea' }, 403)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: user.email })
@@ -33,7 +45,7 @@ Deno.serve(async (req) => {
     console.error('verifyOtp', v.error?.message)
     return json({ error: 'Nu s-a putut face sesiunea' }, 502)
   }
-  const { session_id } = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+  const { session_id } = claims(s.access_token)
   const lim = await admin.rpc('qr_limit', { sid: session_id, u: user.id })
   if (lim.error) {
     // fără limită nu o dăm nimănui

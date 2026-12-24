@@ -133,7 +133,7 @@ function QrLogin({ back }) {
     <div className="form card">
       <b>Intră cu telefonul</b>
       <p className="small mt0">1. Pe telefonul unde ești deja în cont, deschide Cor › Profil › „Conectează alt dispozitiv”.</p>
-      <p className="small mt0">2. Scanează acest cod și confirmă pe telefon. Aici intri singur.</p>
+      <p className="small mt0">2. Scanează acest cod și aprobă pe telefon, cu amprenta sau parola. Aici intri singur.</p>
       {old ? <button type="button" className="btn primary" onClick={() => setN(n + 1)}>Arată alt cod QR</button>
         : link ? <img className="qr qr-login" src={link.img} alt="Cod QR" /> : <div className="qr qr-login" />}
       <Err e={err} />
