@@ -3,7 +3,8 @@ export const RECORDING_DAYS = 183
 import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clientului Supabase
 import { createClient } from '@supabase/supabase-js'
 import { ACTIVITY_LOG } from './config'
-import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys } from './lib/e2e'
+import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys, shareIdentity, receiveIdentity } from './lib/e2e'
+import { openLink, sealLink, newPin } from './lib/qrlink'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -43,6 +44,13 @@ const passkeyOk = ({ data, error }) => {
       too_many_passkeys: 'Ai prea multe dispozitive cu amprentă. Șterge unul din listă.',
     }[error.code] || (['NotAllowedError', 'AbortError'].includes(name) ? 'Anulat sau fără amprentă salvată pe acest dispozitiv' : traduce(error.message)),
   )
+}
+
+// Dispozitiv conectat cu QR: după o lună serverul închide sesiunea, iar aici se cere parola (emailul rămâne completat)
+export const qrDevice = {
+  get: () => localStorage.getItem('qrEmail'),
+  set: (email) => localStorage.setItem('qrEmail', email),
+  clear: () => localStorage.removeItem('qrEmail'),
 }
 
 const uid = async () => {
@@ -88,9 +96,13 @@ export const api = {
   },
   async signIn({ email, password }) {
     ok(await sb.auth.signInWithPassword({ email, password }))
+    if (!qrDevice.get()) return
+    qrDevice.set(email)
+    await sb.rpc('qr_renew') // încă o lună
   },
   // Ieșirea oprește și notificările pe acest dispozitiv (altfel ar continua să vină pentru contul vechi)
   async signOut() {
+    qrDevice.clear()
     await dropPush()
     resetE2e()
     return sb.auth.signOut({ scope: 'local' })
@@ -111,6 +123,7 @@ export const api = {
   },
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
+    qrDevice.clear()
     await dropPush()
     await forgetKeys()
     await sb.auth.signOut({ scope: 'local' })
@@ -132,6 +145,37 @@ export const api = {
   },
   async passkeyDelete(passkeyId) {
     passkeyOk(await sb.auth.passkey.delete({ passkeyId }))
+  },
+
+  // ─── Intrare pe alt dispozitiv cu cod QR (SQL 034, funcția „conectare”) ───
+  // Pe telefonul conectat, după confirmare: întoarce codul de scris pe dispozitivul nou
+  async qrApprove({ pub, device }) {
+    const user = await uid()
+    const key = await shareIdentity().catch(() => null) // fără cheia chatului, intrarea în cont merge oricum
+    const { data, error } = await sb.functions.invoke('conectare', { method: 'POST' })
+    if (error || !data?.refresh_token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
+    const { id, box } = await sealLink(pub, { session: data, user, key })
+    const pin = newPin()
+    const r = await sb.rpc('qr_put', { link: id, pin, sealed: box, dev: device })
+    if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    if (r.error?.code === '23505') throw new Error('Codul QR a fost deja folosit. Fă unul nou.')
+    ok(r)
+    return { pin, key: !!key }
+  },
+  // Pe dispozitivul nou, cu codul de pe telefon
+  async qrSignIn(link, pin) {
+    const r = await sb.rpc('qr_take', { link: link.id, pin })
+    if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    const d = ok(r)
+    if (d.error === 'code') throw new Error('Cod greșit')
+    if (!d.box) throw new Error('Codul a expirat. Scanează din nou codul QR.')
+    const { session, user, key } = await openLink(link, d.box)
+    if (key) await receiveIdentity(user, key).catch(() => {}) // înainte de intrare, ca chatul să se deschidă direct
+    const s = ok(await sb.auth.setSession(session))
+    qrDevice.set(s.user.email)
+  },
+  async signOutOthers() {
+    ok(await sb.auth.signOut({ scope: 'others' }))
   },
 
   // ─── Verificare în 2 pași ───

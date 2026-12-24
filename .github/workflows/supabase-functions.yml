@@ -26,3 +26,5 @@ jobs:
       # push e apelată de baza de date cu x-push-secret, fără JWT
       - if: steps.chk.outputs.ok
         run: supabase functions deploy push --no-verify-jwt --project-ref $REF --use-api --yes
+      - if: steps.chk.outputs.ok
+        run: supabase functions deploy conectare --project-ref $REF --use-api --yes

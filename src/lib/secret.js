@@ -37,17 +37,27 @@ export async function openIdentity(seed, { pub, box }) {
   return { seed, pub, box, jwk: JSON.parse(td.decode(await open(await aes(seed, 'box'), un(box), 'id:' + pub))) }
 }
 
-// ─── Cheia corului ───
-export const newKey = () => random(32)
-export async function wrapFor(raw, pub, c, epoch, user) {
+// Plic pe care îl deschide doar cine are cheia privată a lui „pub”
+export async function sealTo(pub, data, info, aad) {
   const e = await crypto.subtle.generateKey(EC, true, ['deriveBits'])
   const epub = new Uint8Array(await crypto.subtle.exportKey('raw', e.publicKey))
-  return b64u(join(epub, await seal(await aes(await shared(e.privateKey, un(pub)), 'wrap'), raw, `k:${c}:${epoch}:${user}`)))
+  return b64u(join(epub, await seal(await aes(await shared(e.privateKey, un(pub)), info), data, aad)))
 }
-export async function unwrap(jwk, wrapped, c, epoch, user) {
-  const w = un(wrapped)
-  return open(await aes(await shared(await priv(jwk), w.slice(0, 65)), 'wrap'), w.slice(65), `k:${c}:${epoch}:${user}`)
+export async function openFrom(key, box, info, aad) {
+  const w = un(box)
+  return open(await aes(await shared(key, w.slice(0, 65)), info), w.slice(65), aad)
 }
+// Pereche de unică folosință, doar în memorie (conectarea cu QR)
+export async function newPair() {
+  const p = await crypto.subtle.generateKey(EC, false, ['deriveBits'])
+  return { key: p.privateKey, pub: b64u(await crypto.subtle.exportKey('raw', p.publicKey)) }
+}
+export const digest = async (s) => b64u(await crypto.subtle.digest('SHA-256', te.encode(s)))
+
+// ─── Cheia corului ───
+export const newKey = () => random(32)
+export const wrapFor = (raw, pub, c, epoch, user) => sealTo(pub, raw, 'wrap', `k:${c}:${epoch}:${user}`)
+export const unwrap = async (jwk, wrapped, c, epoch, user) => openFrom(await priv(jwk), wrapped, 'wrap', `k:${c}:${epoch}:${user}`)
 export const chatKey = (raw) => aes(raw, 'chat')
 export const makeCheck = async (raw) => b64u(await seal(await chatKey(raw), te.encode('ok'), 'check'))
 export const testCheck = async (raw, c) => { try { await open(await chatKey(raw), un(c), 'check'); return true } catch { return false } }

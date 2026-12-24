@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock, CloudUpload } from 'lucide-react'
+import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock, CloudUpload, QrCode } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
 import { VoicePicker } from './choir'
@@ -106,6 +106,7 @@ export function Profile() {
           <MfaSettings />
         </Fold>
 
+        <a className="btn" href="#/dispozitive"><QrCode size={18} /> Conectează alt dispozitiv</a>
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         <a className="btn" href="#/coruri"><Library size={18} /> {sup ? 'Toate corurile' : 'Coruri'}</a>
         <button className="btn" onClick={() => api.signOut()}><LogOut size={18} /> Ieși din cont</button>

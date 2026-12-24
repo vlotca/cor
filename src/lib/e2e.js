@@ -143,6 +143,9 @@ export async function useCode(text, c) {
   me = null
   await sync(c)
 }
+// Conectarea cu QR: cheia mea, pentru alt dispozitiv al meu. null = nu e nici aici.
+export const shareIdentity = () => (queue = queue.catch(() => {}).then(async () => ((await identity()) ? { code: S.toCode(me.seed), jwk: me.jwk, pub: me.pub } : null)))
+export const receiveIdentity = (uid, k) => S.dbPut('id:' + uid, { seed: S.fromCode(k.code), jwk: k.jwk, pub: k.pub })
 export async function resetIdentity(c) {
   const uid = await rpc.uid(), id = await S.newIdentity()
   await rpc.setIdentity(id.pub, id.box, true)
