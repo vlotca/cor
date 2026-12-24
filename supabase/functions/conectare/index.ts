@@ -1,5 +1,5 @@
 // Supabase Edge Function „conectare”: intrarea pe alt dispozitiv cu cod QR (src/lib/qrlink.js, SQL 034).
-// Dă unui om deja intrat în cont un bilet de unică folosință pentru același cont. Telefonul lui îl trimite închis dispozitivului nou.
+// Face pentru un om deja intrat în cont încă o sesiune, limitată la 30 de zile. Telefonul lui o trimite închisă dispozitivului nou.
 // Verificarea în 2 pași rămâne: dispozitivul nou cere și el codul, dacă e activată.
 // Se publică automat din GitHub (.github/workflows/supabase-functions.yml).
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -24,7 +24,22 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: user.email })
   if (error || data.user?.id !== user.id) {
     console.error('generateLink', error?.message)
-    return json({ error: 'Nu s-a putut face biletul' }, 502)
+    return json({ error: 'Nu s-a putut face sesiunea' }, 502)
   }
-  return json({ token: data.properties.hashed_token })
+  const nou = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
+  const v = await nou.auth.verifyOtp({ type: 'magiclink', token_hash: data.properties.hashed_token })
+  const s = v.data.session
+  if (v.error || !s) {
+    console.error('verifyOtp', v.error?.message)
+    return json({ error: 'Nu s-a putut face sesiunea' }, 502)
+  }
+  const { session_id } = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+  const lim = await admin.rpc('qr_limit', { sid: session_id, u: user.id })
+  if (lim.error) {
+    // fără limită nu o dăm nimănui
+    console.error('qr_limit', lim.error.message)
+    await nou.auth.signOut({ scope: 'local' })
+    return json({ error: 'Nu s-a putut limita sesiunea' }, 502)
+  }
+  return json({ access_token: s.access_token, refresh_token: s.refresh_token })
 })

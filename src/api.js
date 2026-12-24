@@ -46,6 +46,13 @@ const passkeyOk = ({ data, error }) => {
   )
 }
 
+// Dispozitiv conectat cu QR: după o lună serverul închide sesiunea, iar aici se cere parola (emailul rămâne completat)
+export const qrDevice = {
+  get: () => localStorage.getItem('qrEmail'),
+  set: (email) => localStorage.setItem('qrEmail', email),
+  clear: () => localStorage.removeItem('qrEmail'),
+}
+
 const uid = async () => {
   const { data } = await sb.auth.getSession()
   const id = data.session?.user?.id
@@ -89,9 +96,13 @@ export const api = {
   },
   async signIn({ email, password }) {
     ok(await sb.auth.signInWithPassword({ email, password }))
+    if (!qrDevice.get()) return
+    qrDevice.set(email)
+    await sb.rpc('qr_renew') // încă o lună
   },
   // Ieșirea oprește și notificările pe acest dispozitiv (altfel ar continua să vină pentru contul vechi)
   async signOut() {
+    qrDevice.clear()
     await dropPush()
     resetE2e()
     return sb.auth.signOut({ scope: 'local' })
@@ -112,6 +123,7 @@ export const api = {
   },
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
+    qrDevice.clear()
     await dropPush()
     await forgetKeys()
     await sb.auth.signOut({ scope: 'local' })
@@ -141,8 +153,8 @@ export const api = {
     const user = await uid()
     const key = await shareIdentity().catch(() => null) // fără cheia chatului, intrarea în cont merge oricum
     const { data, error } = await sb.functions.invoke('conectare', { method: 'POST' })
-    if (error || !data?.token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
-    const { id, box } = await sealLink(pub, { token: data.token, user, key })
+    if (error || !data?.refresh_token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
+    const { id, box } = await sealLink(pub, { session: data, user, key })
     const pin = newPin()
     const r = await sb.rpc('qr_put', { link: id, pin, sealed: box, dev: device })
     if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
@@ -157,9 +169,10 @@ export const api = {
     const d = ok(r)
     if (d.error === 'code') throw new Error('Cod greșit')
     if (!d.box) throw new Error('Codul a expirat. Scanează din nou codul QR.')
-    const { token, user, key } = await openLink(link, d.box)
+    const { session, user, key } = await openLink(link, d.box)
     if (key) await receiveIdentity(user, key).catch(() => {}) // înainte de intrare, ca chatul să se deschidă direct
-    ok(await sb.auth.verifyOtp({ type: 'magiclink', token_hash: token }))
+    const s = ok(await sb.auth.setSession(session))
+    qrDevice.set(s.user.email)
   },
   async signOutOthers() {
     ok(await sb.auth.signOut({ scope: 'others' }))
