@@ -51,8 +51,6 @@ export function Admin() {
                 </div>
               )}
 
-              <a className="card row" href="#/program?trecute" style={{ textDecoration: 'none', color: 'inherit' }}><span><CalendarDays size={18} /> <b>Program trecut</b></span><ChevronRight size={18} /></a>
-
               {pending.length > 0 && (
                 <a className="card row" href="#/membri" style={{ textDecoration: 'none', color: 'inherit' }}>
                   <span><Users size={18} /> <b>{pending.length}</b> {pending.length === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
