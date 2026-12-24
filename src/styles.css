@@ -317,7 +317,7 @@ details.more[open] summary { margin-bottom: 12px; }
 .card { position: relative; }
 .edit-corner { position: absolute; top: 8px; right: 8px; border: 0; background: var(--pr2); color: var(--pr); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
 .ann-card { background: linear-gradient(135deg, #fff8e6, #fff); border-color: #f5d27a; border-left: 4px solid var(--gold); padding-right: 48px; display: flex; flex-direction: column; gap: 4px; }
-.ann-card b { font-size: 1.05rem; }
+.ann-head b { font-size: 1.05rem; }
 .exp-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: var(--red); color: #fff; font-size: 0.75rem; font-weight: 600; }
 .ann-card .pre { margin: 2px 0; }
 .event .event-head { padding-right: 36px; }
@@ -581,10 +581,14 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .ann-scroll { cursor: pointer; }
 .ann-scroll.full { max-height: none; overflow: visible; }
 .ann-scroll:not(:hover):not(:focus) { scrollbar-width: thin; }
+.ann-prev { cursor: pointer; }
+.ann-tot { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--pr); cursor: pointer; }
+.ann-prev .pre { overflow-wrap: anywhere; }
+.ann-prev .strans { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ann-head { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .ann-head .muted { display: inline-flex; align-items: center; gap: 4px; }
 .ann-card.nou { background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 22%, var(--card)), var(--card)); border-left-width: 6px; }
-.ann-card.nou b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; margin-right: 7px; vertical-align: 2px; }
+.ann-card.nou .ann-head b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; margin-right: 7px; vertical-align: 2px; }
 .fold-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
 .fold-head b { display: inline-flex; align-items: center; gap: 6px; }
 .fold-head .muted { display: inline-flex; align-items: center; gap: 4px; }

@@ -1,5 +1,5 @@
 import { DateTimeSel } from '../lib/datepick'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trash2, Plus, X, Check, Lock, LockOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 import { Formatted } from '../lib/format'
@@ -92,6 +92,25 @@ export function AnnouncementForm({ onSent, onCancel, ann }) {
 export function AnnBody({ text }) {
   const [full, setFull] = useState(false)
   return <p className={'pre ann-scroll' + (full ? ' full' : '')} onClick={() => setFull(!full)}><Formatted text={text} /></p>
+}
+
+// Pe Acasă: primele 3 rânduri ale mesajului; atins, apare tot
+export function AnnPreview({ text, open, onToggle }) {
+  const ref = useRef(null)
+  const [lung, setLung] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || open) return
+    const ro = new ResizeObserver(() => setLung(el.scrollHeight > el.clientHeight + 2))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [text, open])
+  return (
+    <div className="ann-prev" onClick={(e) => e.target.closest('a') || onToggle()}>
+      <p ref={ref} className={'pre' + (open ? '' : ' strans')}><Formatted text={text} /></p>
+      {!open && lung && <button className="ann-tot">Citește tot</button>}
+    </div>
+  )
 }
 
 // „Toate”: doar citire. Anunțurile publicate și cele expirate (marcate). Editarea/adăugarea sunt pe Acasă.
