@@ -87,6 +87,8 @@ async function run(c, again) {
   const s = await rpc.state(c)
   const info = { epoch: s.epoch, ready: s.ready, total: s.total, saved: me.saved }
   if (!ok) { st.set(c, { ...info, status: 'recover' }); return changed() }
+  // cor nou, fără mesaje: pornește direct criptat (SQL 033). Dacă altcineva a făcut cheia între timp, o luăm pe a lui.
+  if (!s.epoch && s.empty && !again) { await newEpoch(c, s); return run(c, true) }
   if (!s.epoch) { st.set(c, { ...info, status: 'plain' }); return changed() }
   const eps = await loadKeys(c)
   const has = raws.has(slot(c, s.epoch))
