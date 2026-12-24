@@ -36,7 +36,7 @@ const FAQ = [
     ['Cum schimb limba?', 'În „Profil” › Limba: română, engleză sau spaniolă.'],
     ['Mi-am uitat parola.', 'Pe ecranul de intrare apasă „Am uitat parola” și primești un email pentru parolă nouă.'],
     ['Cum intru cu amprenta?', 'În „Profil” › Securitate › „Activează amprenta”. Data viitoare apeși „Intră cu amprenta” pe ecranul de intrare. Parola merge în continuare.'],
-    ['Cum intru pe calculator sau pe alt dispozitiv?', 'Pe dispozitivul nou deschide Cor și apasă „Intră cu cod QR”. Pe telefonul unde ești deja în cont: „Profil” › „Conectează alt dispozitiv”, scanezi codul și aprobi cu amprenta sau cu parola. Vine și chatul. După o lună se cere parola acolo. Nu scana coduri primite de la alții: ar intra în contul tău.'],
+    ['Cum intru pe calculator sau pe alt dispozitiv?', 'Pe dispozitivul nou deschide Cor și apasă „Intră cu cod QR”. Pe telefonul unde ești deja în cont: „Profil” › „Conectează alt dispozitiv”, scanezi codul și aprobi cu amprenta sau cu parola. Vine și chatul. Nu scana coduri primite de la alții: ar intra în contul tău.'],
     ['Ce e verificarea în doi pași?', 'Opțională, în „Profil” › Securitate: pe lângă parolă ți se cere un cod din aplicația de autentificare (Google Authenticator etc.).'],
   ]],
 ]

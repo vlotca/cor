@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { QrCode, X, Monitor, Fingerprint } from 'lucide-react'
+import { QrCode, X, Monitor, Smartphone, Fingerprint } from 'lucide-react'
 import { api } from '../api'
-import { useSession, Header, AsyncButton, confirmare, toast } from '../ui'
-import { readLink } from '../lib/qrlink'
+import { useSession, useLoad, Header, AsyncButton, confirmare, toast, dataOra, Err } from '../ui'
+import { readLink, deviceName } from '../lib/qrlink'
 
 // Pe telefonul conectat: scanează QR-ul de pe dispozitivul nou, confirmă, iar acela intră singur
 export function Devices() {
@@ -58,18 +58,51 @@ export function Devices() {
             <button className="btn primary" onClick={() => setScan(true)}><QrCode size={18} /> <span>Scanează codul QR</span></button>
           </div>
         )}
-        <div className="card form">
-          <b>Dispozitive conectate</b>
-          <p className="muted small mt0">Dacă ai pierdut un dispozitiv sau nu recunoști o conectare, scoate-le pe toate din cont, în afară de acesta.</p>
-          <AsyncButton onClick={async () => {
-            if (!(await confirmare('Ieși din cont pe toate celelalte dispozitive?', { da: 'Ieși', pericol: true }))) return
-            await api.signOutOthers()
-            toast('Gata. Celelalte dispozitive ies din cont în cel mult o oră.')
-          }}>Ieși din cont pe celelalte dispozitive</AsyncButton>
-        </div>
+        <DeviceList />
       </main>
       {scan && <QrCamera onClose={() => setScan(false)} onLink={(l) => { setScan(false); setLink(l) }} />}
     </>
+  )
+}
+
+function DeviceList() {
+  const { data, error, reload } = useLoad(() => api.myDevices(), [], 20000)
+  const others = data?.filter((d) => !d.current)
+  return (
+    <div className="card form">
+      <b>Dispozitive conectate</b>
+      <Err e={error} />
+      {data?.map((d) => {
+        const name = d.device || (d.current ? deviceName() : deviceName(d.agent || ''))
+        const Icon = /Android|iPhone|iPad/.test(name) ? Smartphone : Monitor
+        return (
+          <div className="row" key={d.id}>
+            <Icon size={20} aria-hidden="true" style={{ flex: 'none' }} />
+            <div className="grow">
+              <b>{name === '?' ? 'Dispozitiv necunoscut' : name}</b>
+              <div className="small muted">{d.current ? <span className="ok">Acest dispozitiv</span> : <span>{`Folosit ultima dată: ${dataOra(d.used_at)}`}</span>}{d.qr && <> · <span>intrat cu QR</span></>}</div>
+            </div>
+            {!d.current && <AsyncButton className="btn sm" onClick={async () => {
+              if (!(await confirmare('Scoți acest dispozitiv din cont?', { da: 'Scoate', pericol: true }))) return
+              await api.dropDevice(d.id)
+              await reload()
+              toast('Scos. Iese din cont în cel mult o oră.')
+            }}>Scoate</AsyncButton>}
+          </div>
+        )
+      })}
+      {(!data || others.length > 0) && (
+        <>
+          <p className="muted small mt0">Dacă ai pierdut un dispozitiv sau nu recunoști o conectare, scoate-l din cont.</p>
+          <AsyncButton onClick={async () => {
+            if (!(await confirmare('Ieși din cont pe toate celelalte dispozitive?', { da: 'Ieși', pericol: true }))) return
+            await api.signOutOthers()
+            await reload()
+            toast('Gata. Celelalte dispozitive ies din cont în cel mult o oră.')
+          }}>Ieși din cont pe celelalte dispozitive</AsyncButton>
+        </>
+      )}
+    </div>
   )
 }
 

@@ -1,5 +1,5 @@
 // Supabase Edge Function „conectare”: intrarea pe alt dispozitiv cu cod QR (src/lib/qrlink.js, SQL 034).
-// Face pentru un om deja intrat în cont încă o sesiune, limitată la 30 de zile. Telefonul lui o trimite închisă dispozitivului nou.
+// Face pentru un om deja intrat în cont încă o sesiune, însemnată ca făcută prin QR. Telefonul lui o trimite închisă dispozitivului nou.
 // Telefonul trebuie să fi trecut de verificarea în 2 pași (qr_can); dispozitivului nou nu i se mai cere.
 // Cere și dovada că omul e chiar acum la telefon: o intrare proaspătă, cu amprenta sau parola, în același cont.
 // Se publică automat din GitHub (.github/workflows/supabase-functions.yml).
@@ -48,10 +48,10 @@ Deno.serve(async (req) => {
   const { session_id } = claims(s.access_token)
   const lim = await admin.rpc('qr_limit', { sid: session_id, u: user.id })
   if (lim.error) {
-    // fără limită nu o dăm nimănui
+    // neînsemnată nu o dăm nimănui
     console.error('qr_limit', lim.error.message)
     await nou.auth.signOut({ scope: 'local' })
-    return json({ error: 'Nu s-a putut limita sesiunea' }, 502)
+    return json({ error: 'Nu s-a putut face sesiunea' }, 502)
   }
   return json({ access_token: s.access_token, refresh_token: s.refresh_token })
 })
