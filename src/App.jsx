@@ -17,6 +17,7 @@ import { finishDrive } from './pages/cheie'
 // Partitura (pdf.js) e mare: se descarcă doar când o deschizi
 const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
 const Profile = lazy(() => import('./pages/profile').then((m) => ({ default: m.Profile })))
+const Devices = lazy(() => import('./pages/devices').then((m) => ({ default: m.Devices })))
 const Faq = lazy(() => import('./pages/faq').then((m) => ({ default: m.Faq })))
 const Choirs = lazy(() => import('./pages/choirs').then((m) => ({ default: m.Choirs })))
 const Chat = lazy(() => import('./pages/chat').then((m) => ({ default: m.Chat })))
@@ -127,13 +128,14 @@ function Main() {
     case 'membri': page = <Members />; break
     case 'admin': page = <Admin />; break
     case 'profil': page = <Profile />; break
+    case 'dispozitive': case 'qr': page = <Devices />; break // qr = codul deschis cu camera telefonului: tot din Cor se scanează
     case 'intrebari': page = <Faq />; break
     case 'coruri': page = <Choirs />; break
     case 'activitate': page = <Activity />; break
     case 'chat': page = <Chat channel={seg[1]} />; break
     default: page = <Home />
   }
-  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', coruri: 'u', intrebari: 'q', chat: 't' }[seg[0]] || 'h'
+  const tab = { cantari: 'c', cantare: 'c', 'cantare-noua': 'c', membri: 'm', admin: 'x', profil: 'u', dispozitive: 'u', qr: 'u', coruri: 'u', intrebari: 'q', chat: 't' }[seg[0]] || 'h'
   const full = seg[0] === 'partitura'
   const tabs = ['', 'cantari', 'chat', ctx.admin && 'admin', 'intrebari', 'profil'].filter((t) => t !== false)
   const swipeAt = seg.length <= (seg[0] === 'chat' ? 2 : 1) ? tabs.indexOf(seg[0] || '') : -1

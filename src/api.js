@@ -3,7 +3,8 @@ export const RECORDING_DAYS = 183
 import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clientului Supabase
 import { createClient } from '@supabase/supabase-js'
 import { ACTIVITY_LOG } from './config'
-import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys } from './lib/e2e'
+import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys, shareIdentity, receiveIdentity } from './lib/e2e'
+import { openLink, sealLink, newPin } from './lib/qrlink'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -132,6 +133,36 @@ export const api = {
   },
   async passkeyDelete(passkeyId) {
     passkeyOk(await sb.auth.passkey.delete({ passkeyId }))
+  },
+
+  // ─── Intrare pe alt dispozitiv cu cod QR (SQL 034, funcția „conectare”) ───
+  // Pe telefonul conectat, după confirmare: întoarce codul de scris pe dispozitivul nou
+  async qrApprove({ pub, device }) {
+    const user = await uid()
+    const key = await shareIdentity().catch(() => null) // fără cheia chatului, intrarea în cont merge oricum
+    const { data, error } = await sb.functions.invoke('conectare', { method: 'POST' })
+    if (error || !data?.token) throw new Error(error?.name === 'FunctionsFetchError' ? 'Fără conexiune. Încearcă din nou.' : 'Conectarea nu a reușit. Încearcă din nou.')
+    const { id, box } = await sealLink(pub, { token: data.token, user, key })
+    const pin = newPin()
+    const r = await sb.rpc('qr_put', { link: id, pin, sealed: box, dev: device })
+    if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    if (r.error?.code === '23505') throw new Error('Codul QR a fost deja folosit. Fă unul nou.')
+    ok(r)
+    return { pin, key: !!key }
+  },
+  // Pe dispozitivul nou, cu codul de pe telefon
+  async qrSignIn(link, pin) {
+    const r = await sb.rpc('qr_take', { link: link.id, pin })
+    if (r.error?.code === 'PGRST202') throw new Error('Conectarea cu QR nu e activată încă')
+    const d = ok(r)
+    if (d.error === 'code') throw new Error('Cod greșit')
+    if (!d.box) throw new Error('Codul a expirat. Scanează din nou codul QR.')
+    const { token, user, key } = await openLink(link, d.box)
+    if (key) await receiveIdentity(user, key).catch(() => {}) // înainte de intrare, ca chatul să se deschidă direct
+    ok(await sb.auth.verifyOtp({ type: 'magiclink', token_hash: token }))
+  },
+  async signOutOthers() {
+    ok(await sb.auth.signOut({ scope: 'others' }))
   },
 
   // ─── Verificare în 2 pași ───

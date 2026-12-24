@@ -54,6 +54,7 @@ const TR = [
   ['Program special', 'Special program', 'Programa especial'],
   ['Bun venit în cor!', 'Welcome to the choir!', '¡Bienvenido al coro!'],
   ['Ai fost acceptat. Deschide aplicația.', 'You have been accepted. Open the app.', 'Te han aceptado. Abre la aplicación.'],
+  ['Dispozitiv nou conectat', 'New device connected', 'Nuevo dispositivo conectado'],
   ['Rol nou în cor', 'New role in the choir', 'Nuevo rol en el coro'],
   ['Ai fost numit dirijor.', 'You are now a conductor.', 'Ahora eres director.'],
 ]
@@ -74,7 +75,7 @@ function traduce(d, i) {
   } else if (title === CERERE[0]) {
     title = CERERE[i]
     body = body.replace(VREA[0], VREA[i])
-  } else if (d.url === '#/') {
+  } else if (d.url === '#/' || d.url === '#/dispozitive') {
     title = fix(title)
     body = fix(body)
   }
