@@ -85,6 +85,7 @@ export function Login() {
       <div className="row gap4" style={{ justifyContent: 'center' }}>
         {LANGS.map(([k, l]) => <button key={k} className={'btn link' + (getLang() === k ? ' on' : '')} onClick={() => getLang() !== k && setLang(k)}>{l}</button>)}
       </div>
+      <a className="btn link" href="./confidentialitate">Confidențialitate</a>
     </main>
   )
 }

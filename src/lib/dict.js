@@ -818,4 +818,5 @@ export const DICT = [
   ['{} de mesaje vechi', '{} old messages', '{} mensajes antiguos'],
   ['Cum îmi păstrez chatul dacă schimb telefonul?', 'How do I keep the chat if I change phones?', '¿Cómo conservo el chat si cambio de móvil?'],
   ['În „Profil” › „Copia chatului” apeși „Salvează în Google Drive” sau notezi codul de recuperare. Pe telefonul nou intri în cont, deschizi chatul și apeși „Recuperează din Google Drive” sau scrii codul.', 'In “Profile” › “Chat backup” tap “Save to Google Drive” or write down the recovery code. On the new phone, sign in, open the chat and tap “Restore from Google Drive” or type the code.', 'En «Perfil» › «Copia del chat» pulsa «Guardar en Google Drive» o anota el código de recuperación. En el móvil nuevo entra en tu cuenta, abre el chat y pulsa «Recuperar de Google Drive» o escribe el código.'],
+  ['Confidențialitate', 'Privacy', 'Privacidad'],
 ]
