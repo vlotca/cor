@@ -281,11 +281,13 @@ export const api = {
       else d.setDate(d.getDate() + (ev.repeat === '2saptamani' ? 14 : 7))
     } while (d < Date.now())
     const zi = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
-    if (!ev.repeat_until || zi <= ev.repeat_until) {
+    const continua = !ev.repeat_until || zi <= ev.repeat_until
+    if (continua) {
       const { choir_id, kind, title, place, notes, repeat, repeat_until } = ev
       await api.saveEvent({ choir_id, kind, title, place, notes, repeat, repeat_until: repeat_until || null, starts_at: d.toISOString() })
     }
     await api.deleteEvent(ev.id)
+    return continua ? d : null // data următoare
   },
   deleteEvent: async (id) => ok(await sb.from('events').delete().eq('id', id)),
   async setAttendance(eventId, status, note = null) {

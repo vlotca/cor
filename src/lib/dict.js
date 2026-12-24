@@ -445,11 +445,9 @@ export const DICT = [
 
   // Evenimente
   ['Editează programul', 'Edit schedule', 'Editar programa'],
-  ['Următoarele', 'Upcoming', 'Próximos'],
+  ['Viitoare', 'Upcoming', 'Próximos'],
   ['Trecute', 'Past', 'Anteriores'],
   ['Nimic încă.', 'Nothing yet.', 'Nada todavía.'],
-  ['Nicio repetiție programată. Adaugă una cu „Nou”.', 'No rehearsals scheduled. Add one with “New”.', 'Ningún ensayo programado. Añade uno con «Nuevo».'],
-  ['Nicio repetiție programată.', 'No rehearsals scheduled.', 'Ningún ensayo programado.'],
   ['Eveniment', 'Event', 'Evento'],
   ['Evenimentul nu mai există.', 'This event no longer exists.', 'Este evento ya no existe.'],
   ['Nicio cântare aleasă încă.', 'No songs chosen yet.', 'Ningún canto elegido todavía.'],
@@ -504,7 +502,7 @@ export const DICT = [
   ['În „Profil” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.', 'In “Profile” tap “Edit”, choose the voice (Soprano, Alto, Tenor, Bass) and save.', 'En «Perfil» pulsa «Editar», elige la voz (Soprano, Contralto, Tenor, Bajo) y guarda.'],
   ['Program și prezență', 'Schedule and attendance', 'Programa y asistencia'],
   ['Unde văd repetițiile și programul?', 'Where do I see rehearsals and the schedule?', '¿Dónde veo los ensayos y el programa?'],
-  ['Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare.', 'On the home page, below: rehearsals, Friday evening, Sabbath School, divine service and special programs, with the songs for each.', 'En la página de inicio, abajo: ensayos, viernes por la noche, Escuela Sabática, culto divino y programas especiales, con los cantos de cada uno.'],
+  ['Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare. Acolo apar următoarele 3 luni; restul e în „Toate programele”.', 'On the home page, below: rehearsals, Friday evening, Sabbath School, divine service and special programs, with the songs for each. It shows the next 3 months; the rest is in “Full schedule”.', 'En la página de inicio, abajo: ensayos, viernes por la noche, Escuela Sabática, culto divino y programas especiales, con los cantos de cada uno. Ahí salen los próximos 3 meses; el resto está en «Todos los programas».'],
   ['Cum confirm că vin?', 'How do I confirm I am coming?', '¿Cómo confirmo que voy?'],
   ['Deschide evenimentul și alege „Vin” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.', 'Open the event and choose “Coming” or “Not coming”. The conductor sees who is coming in each voice.', 'Abre el evento y elige «Voy» o «No voy». El director ve quién viene en cada voz.'],
   ['Cine pune programul și anunțurile?', 'Who sets the schedule and announcements?', '¿Quién pone el programa y los anuncios?'],
@@ -600,7 +598,10 @@ export const DICT = [
   ['Ești adminul principal: predă întâi rolul altui admin (din Membri)', 'You are the main admin: hand over the role to another admin first', 'Eres el administrador principal: cede antes el rol a otro administrador'],
 
   // Program: repetare și dată
-  ['Program trecut', 'Past schedule', 'Programa anterior'],
+  ['Toate programele', 'Full schedule', 'Todos los programas'],
+  ['Nimic în următoarele 3 luni.', 'Nothing in the next 3 months.', 'Nada en los próximos 3 meses.'],
+  ['Salvat. Îl găsești în „Toate programele”.', 'Saved. You will find it in “Full schedule”.', 'Guardado. Lo encuentras en «Todos los programas».'],
+  ['Data a fost anulată. Următoarea e în „Toate programele”.', 'The date was cancelled. The next one is in “Full schedule”.', 'Fecha anulada. La próxima está en «Todos los programas».'],
   ['Anulează doar data aceasta', 'Cancel only this date', 'Anular solo esta fecha'],
   ['Anulezi doar data aceasta? Seria continuă cu următoarea dată.', 'Cancel only this date? The series continues with the next one.', '¿Anular solo esta fecha? La serie sigue con la próxima.'],
   ['Anulează data', 'Cancel the date', 'Anular la fecha'],

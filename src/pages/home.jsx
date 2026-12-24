@@ -3,7 +3,7 @@ import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database
 import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
-import { EventCard } from './events'
+import { EventCard, departe } from './events'
 import { AnnouncementForm, AnnBody, Poll, activ } from './announcements'
 import { InstallCard } from '../lib/install'
 import { PasskeyOffer } from './passkey'
@@ -50,6 +50,8 @@ export function Home() {
   }
   const r = useLoad(() => Promise.all([api.listEvents(cid), api.listAnnouncements(cid, 100).then((l) => l.filter(activ)), admin ? api.listMembers(cid).catch(() => []) : []]), [cid], 60000)
   const [events, anns, mem] = r.data || [[], [], []]
+  const aproape = events.filter((ev) => !departe(ev.starts_at))
+  const maiTarziu = events.length - aproape.length
   const cereri = mem.filter((m) => m.status !== 'activ').length
   const done = () => {
     setEditAnn(null)
@@ -106,9 +108,9 @@ export function Home() {
 
             <section>
               <div className="row"><h2><CalendarDays size={20} /> Program</h2></div>
-              {events.length ? events.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>Nimic programat încă.</Empty>}
+              {aproape.length ? aproape.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>{maiTarziu ? 'Nimic în următoarele 3 luni.' : 'Nimic programat încă.'}</Empty>}
               {leader && <a className="btn add" href="#/eveniment-nou"><Plus size={18} /> Adaugă program</a>}
-              {admin && <a className="card row" href="#/program?trecute" style={{ textDecoration: 'none', color: 'inherit' }}><span><CalendarDays size={18} /> <b>Program trecut</b></span><ChevronRight size={18} /></a>}
+              <a className="card row" href="#/program" style={{ textDecoration: 'none', color: 'inherit' }}><span><CalendarDays size={18} /> <b>Toate programele</b></span><span>{maiTarziu > 0 && <span className="muted small">+{maiTarziu} </span>}<ChevronRight size={18} /></span></a>
             </section>
           </>
         )}
