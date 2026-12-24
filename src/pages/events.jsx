@@ -69,6 +69,14 @@ const countsOf = (ev, voice) => {
 // la trei ore după început nu se mai răspunde (tot atunci trece la „Trecute”)
 const trecut = (ev) => new Date(ev.starts_at) < Date.now() - 3 * 3600e3
 
+// Pe Acasă apar doar programele din următoarele 3 luni; restul, în „Toate programele”
+export const departe = (data) => {
+  const d = new Date()
+  d.setMonth(d.getMonth() + 3)
+  d.setHours(23, 59, 59, 999)
+  return new Date(data) > d
+}
+
 export function EventCard({ ev, reload, edit }) {
   const c = countsOf(ev)
   return (
@@ -104,26 +112,34 @@ export function EventCard({ ev, reload, edit }) {
   )
 }
 
+// Toate programele: viitoare (toți) și trecute (doar dirijorii și administratorul)
 export function Events() {
-  const { cid, leader } = useSession()
+  const { cid, leader, admin } = useSession()
   const { query } = useRoute()
-  const [past, setPast] = useState(query.has('trecute'))
+  const [pastTab, setPastTab] = useState(query.has('trecute'))
+  const past = admin && pastTab
+  // fila rămâne în adresă, ca „Înapoi” dintr-un program să revină tot la ea
+  const setPast = (p) => {
+    history.replaceState(history.state, '', p ? '#/program?trecute' : '#/program')
+    setPastTab(p)
+  }
   const r = useLoad(() => api.listEvents(cid, { past }), [cid, past], 60000)
   return (
     <>
-      <Header title="Program" back="/">
-        {leader && <a className="btn sm primary" href="#/eveniment-nou"><Plus size={18} /> Nou</a>}
-      </Header>
+      <Header title="Toate programele" back="/" />
       <main>
-        <div className="seg">
-          <button className={!past ? 'on' : ''} onClick={() => setPast(false)}>Următoarele</button>
-          <button className={past ? 'on' : ''} onClick={() => setPast(true)}>Trecute</button>
-        </div>
+        {admin && (
+          <div className="seg">
+            <button className={!past ? 'on' : ''} onClick={() => setPast(false)}>Viitoare</button>
+            <button className={past ? 'on' : ''} onClick={() => setPast(true)}>Trecute</button>
+          </div>
+        )}
+        {leader && !past && <a className="btn add" href="#/eveniment-nou"><Plus size={18} /> Adaugă program</a>}
         <Err e={r.error} />
         {r.loading && !r.data ? <Loading /> : r.data?.length ? (
-          <div className="grid">{r.data.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} />)}</div>
+          <div className="grid">{r.data.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader && !past} />)}</div>
         ) : (
-          <Empty>{past ? 'Nimic încă.' : leader ? 'Nicio repetiție programată. Adaugă una cu „Nou”.' : 'Nicio repetiție programată.'}</Empty>
+          <Empty>{past ? 'Nimic încă.' : 'Nimic programat încă.'}</Empty>
         )}
       </main>
     </>
@@ -250,7 +266,7 @@ function EventFormInner({ id, ev, songs }) {
       const row = { id, choir_id: cid, kind: f.kind, title: f.title.trim(), starts_at: fromLocalInput(`${f.date}T${f.time || '09:00'}`), ends_at: null, place: f.place?.trim() || null, notes: f.notes?.trim() || null, ...(f.repeat || ev?.repeat ? { repeat: f.repeat || null, repeat_until: (f.repeat && f.repeat_until) || null } : {}) }
       const saved = await api.saveEvent(row)
       await api.setEventSongs(saved.id, sel)
-      toast('Salvat')
+      toast(departe(saved.starts_at) ? 'Salvat. Îl găsești în „Toate programele”.' : 'Salvat')
       go('/eveniment/' + saved.id)
     } catch (e) {
       setErr(e.message)
@@ -258,14 +274,14 @@ function EventFormInner({ id, ev, songs }) {
   }
   async function sare() {
     if (!(await confirmare('Anulezi doar data aceasta? Seria continuă cu următoarea dată.', { da: 'Anulează data', nu: 'Înapoi', pericol: true }))) return
-    await api.skipEvent(ev)
-    toast('Data a fost anulată')
+    const next = await api.skipEvent(ev)
+    toast(next && departe(next) ? 'Data a fost anulată. Următoarea e în „Toate programele”.' : 'Data a fost anulată')
     go('/')
   }
   async function del() {
     if (!(await confirmare(ev.repeat ? 'Ștergi toată seria? Nu se mai repetă și se pierd și confirmările.' : 'Ștergi evenimentul? Se pierd și confirmările.', { da: 'Șterge', pericol: true }))) return
     await api.deleteEvent(id)
-    go('/')
+    go(departe(ev.starts_at) ? '/program' : '/')
   }
   const byId = Object.fromEntries(songs.map((s) => [s.id, s]))
   const found = songs.filter((s) => !sel.includes(s.id) && norm(s.title + ' ' + (s.number || '')).includes(norm(q)))
