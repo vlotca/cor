@@ -1,7 +1,9 @@
 export const RECORDING_DAYS = 183
 // Legătura cu Supabase (conturi, bază de date, fișiere, notificări).
+import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clientului Supabase
 import { createClient } from '@supabase/supabase-js'
 import { ACTIVITY_LOG } from './config'
+import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys } from './lib/e2e'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -90,6 +92,7 @@ export const api = {
   // Ieșirea oprește și notificările pe acest dispozitiv (altfel ar continua să vină pentru contul vechi)
   async signOut() {
     await dropPush()
+    resetE2e()
     return sb.auth.signOut({ scope: 'local' })
   },
   async resetPassword(email) {
@@ -109,6 +112,7 @@ export const api = {
   async deleteAccount() {
     ok(await sb.rpc('delete_my_account'))
     await dropPush()
+    await forgetKeys()
     await sb.auth.signOut({ scope: 'local' })
   },
 
@@ -323,16 +327,28 @@ export const api = {
     // fără mesajele ascunse de mine (înainte de migrarea 016 tabelul lipsește: nu ascunde nimic)
     const { data: h } = rows.length ? await sb.from('message_hidden').select('message_id').in('message_id', rows.map((r) => r.id)) : { data: [] }
     const hid = new Set((h || []).map((x) => x.message_id))
-    return { list: rows.filter((r) => !hid.has(r.id)).reverse(), older: rows.length === 100 ? rows[99].created_at : null }
+    return { list: await Promise.all(rows.filter((r) => !hid.has(r.id)).reverse().map(reveal)), older: rows.length === 100 ? rows[99].created_at : null }
   },
   hideMessage: async (id) => ok(await sb.from('message_hidden').insert({ message_id: id })),
   async sendMessage(c, channel, body, file) {
-    const row = { choir_id: c, channel, body }
+    try {
+      return await api.postMessage(c, channel, body, file)
+    } catch (e) {
+      // criptarea a pornit cât timp aplicația era deschisă: ia cheia și mai încearcă o dată
+      if (!/^Chatul e criptat acum/.test(e.message)) throw e
+      await sync(c)
+      return api.postMessage(c, channel, body, file)
+    }
+  },
+  async postMessage(c, channel, body, file) {
+    const row = { id: crypto.randomUUID(), choir_id: c, channel, body }
+    const enc = await lock(c, row, { t: body, ...(file ? { n: file.name.slice(0, 200) } : {}) })
+    if (enc) Object.assign(row, enc)
     if (file) {
       const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin'
       const path = `${c}/${channel}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
-      ok(await sb.storage.from('chat').upload(path, file, { contentType: file.type || 'application/octet-stream' }))
-      Object.assign(row, { file_path: path, file_name: file.name.slice(0, 200), file_size: file.size, file_type: (file.type || '').slice(0, 100) })
+      ok(await sb.storage.from('chat').upload(path, enc ? await lockFile(c, row, file) : file, { contentType: enc ? 'application/octet-stream' : file.type || 'application/octet-stream' }))
+      Object.assign(row, { file_path: path, file_name: enc ? null : file.name.slice(0, 200), file_size: file.size, file_type: (file.type || '').slice(0, 100) })
       const r = await sb.from('messages').insert(row)
       if (r.error) await sb.storage.from('chat').remove([path])
       return ok(r)
@@ -344,7 +360,46 @@ export const api = {
     if (error || !data?.length) return
     await sb.storage.from('chat').remove(data)
   },
-  chatFileUrl: async (path, download) => ok(await sb.storage.from('chat').createSignedUrl(path, 3600, download ? { download } : undefined)).signedUrl,
+  // Fișier criptat: se descarcă și se deschide aici; întoarce o adresă locală (blob:)
+  async chatFileUrl(m, download) {
+    if (m.enc) return URL.createObjectURL(await openFile(m, ok(await sb.storage.from('chat').download(m.file_path))))
+    return ok(await sb.storage.from('chat').createSignedUrl(m.file_path, 3600, download ? { download } : undefined)).signedUrl
+  },
+  // Mesajele de dinainte de criptare, pe rând; se poate relua oricând. Întoarce câte au rămas.
+  async encryptOld(c, onProgress) {
+    let done = 0, after = null
+    for (;;) {
+      let q = sb.from('messages').select('*').eq('choir_id', c).is('enc', null).order('created_at').order('id').limit(100)
+      if (after) q = q.gt('created_at', after)
+      const rows = ok(await q)
+      if (!rows.length) break
+      for (const m of rows) {
+        const row = { id: m.id, choir_id: c, channel: m.channel }
+        const enc = await lock(c, row, { t: m.body, ...(m.file_name ? { n: m.file_name } : {}) })
+        const check = await reveal({ ...m, body: enc.body, enc: enc.enc })
+        if (check.locked || check.body !== m.body) throw new Error('Criptarea nu a reușit. Încearcă din nou.')
+        let path = m.file_path
+        if (path) {
+          const r = await sb.storage.from('chat').download(path)
+          if (!r.error) {
+            path = `${c}/${m.channel}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.bin`
+            ok(await sb.storage.from('chat').upload(path, await lockFile(c, row, r.data), { contentType: 'application/octet-stream' }))
+          } else if (!/not.?found/i.test(r.error.message) && ![400, 404].includes(r.error.status)) throw new Error(traduce(r.error.message))
+        }
+        const moved = path !== m.file_path
+        const res = await sb.rpc('chat_convert', { m: m.id, old_body: m.body, new_body: enc.body, e: enc.enc, new_path: path, txt: !!m.body })
+        if (moved) await sb.storage.from('chat').remove([res.data ? m.file_path : path])
+        if (ok(res)) onProgress?.(++done)
+      }
+      after = rows.at(-1).created_at
+    }
+    return api.plainCount(c)
+  },
+  plainCount: async (c) => {
+    const { count, error } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('choir_id', c).is('enc', null)
+    if (error) throw new Error(traduce(error.message))
+    return count
+  },
 
   // ─── Jurnal activitate (SQL 018): scrierea nu blochează niciodată aplicația ───
   logActivity: (c, a, r = null, d = null) => {
@@ -363,18 +418,22 @@ export const api = {
     return data
   },
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
-  editMessage: async (id, body) => ok(await sb.from('messages').update({ body }).eq('id', id)),
+  async editMessage(m, body) {
+    const enc = m.enc && (await lock(m.choir_id, m, { t: body, ...(m.file_name ? { n: m.file_name } : {}) }))
+    ok(await sb.from('messages').update(enc ? { body: enc.body, has_text: enc.has_text } : { body }).eq('id', m.id))
+  },
   async deleteMessage(id, path) {
     ok(await sb.from('messages').delete().eq('id', id))
     if (path) await sb.storage.from('chat').remove([path])
   },
   onMessages(c, cb) {
     const ch = sb.channel('chat-' + c)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, (p) => cb(p))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'choir_id=eq.' + c }, async (p) => cb(p.eventType === 'DELETE' ? p : { eventType: p.eventType, old: p.old, new: await reveal(p.new) }))
       .subscribe()
     return () => sb.removeChannel(ch)
   },
   myId: uid,
+  keySaved: async (saved) => ok(await sb.from('chat_identity').update({ saved }).eq('user_id', await uid())),
   // Mesaje de la alții după `since` (canal + dată), pentru bulinele de necitite
   async unreadSince(c, since) {
     return ok(await sb.from('messages').select('channel, created_at').eq('choir_id', c).gt('created_at', since).neq('user_id', await uid()).limit(500))
@@ -400,3 +459,15 @@ async function withSummary(evs) {
   const { data, error } = await sb.rpc('attendance_summary', { ids: evs.map((e) => e.id) })
   return evs.map((e) => ({ ...e, summary: error ? null : (data || []).filter((r) => r.event_id === e.id) }))
 }
+
+initE2e({
+  uid,
+  identity: async (u) => ok(await sb.from('chat_identity').select('pub, box, saved').eq('user_id', u).maybeSingle()),
+  setIdentity: async (p, b, replace_it) => ok(await sb.rpc('chat_set_identity', { p, b, replace_it })),
+  epochs: async (c) => ok(await sb.from('chat_epochs').select('epoch, chk').eq('choir_id', c).order('epoch')),
+  myKeys: async (c, u) => ok(await sb.from('chat_keys').select('epoch, wrapped').eq('choir_id', c).eq('user_id', u)),
+  dropKey: async (c, epoch, u) => ok(await sb.from('chat_keys').delete().eq('choir_id', c).eq('epoch', epoch).eq('user_id', u)),
+  state: async (c) => ok(await sb.rpc('chat_state', { c })),
+  putKeys: async (c, keys) => ok(await sb.rpc('chat_put_keys', { c, keys })),
+  newEpoch: async (c, e, k_chk, keys) => ok(await sb.rpc('chat_new_epoch', { c, e, k_chk, keys })),
+})

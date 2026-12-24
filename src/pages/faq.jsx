@@ -27,6 +27,7 @@ const FAQ = [
   ]],
   ['Chat', [
     ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active. Fișierele audio și video se păstrează 3 luni.'],
+    ['Cum îmi păstrez chatul dacă schimb telefonul?', 'În „Profil” › „Copia chatului” apeși „Salvează în Google Drive” sau notezi codul de recuperare. Pe telefonul nou intri în cont, deschizi chatul și apeși „Recuperează din Google Drive” sau scrii codul.'],
   ]],
   ['Notificări și cont', [
     ['Cum primesc notificări?', 'În „Profil” › Notificări › „Activează notificările” și accepți. Pe iPhone merge doar după ce ai instalat aplicația pe ecranul principal și o deschizi de acolo.'],

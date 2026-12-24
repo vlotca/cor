@@ -5,6 +5,7 @@ import { usageBars } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { Invite } from './members'
+import { EncryptCard } from './cheie'
 
 // Administrare. Adminul principal numește/scoate dirijori (= admini secundari, rolul „admin” în bază).
 // Dirijorii văd un panou limitat: cereri, invitație, scurtături și lista dirijorilor.
@@ -40,6 +41,7 @@ export function Admin() {
           <Err e={r.error} />
           {sup && <a className="card row" href="#/coruri" style={{ textDecoration: 'none', color: 'inherit' }}><span><Crown size={18} /> <b>Toate corurile</b></span><ChevronRight size={18} /></a>}
           {sup && ACTIVITY_LOG && <a className="card row" href="#/activitate" style={{ textDecoration: 'none', color: 'inherit' }}><span><Activity size={18} /> <b>Activitate membri</b></span><ChevronRight size={18} /></a>}
+          {sup && <EncryptCard />}
           {sup && <Usage open={sec === 'consum'} onToggle={() => setSec(sec === 'consum' ? null : 'consum')} />}
           {r.loading && !r.data ? <Loading /> : (
             <>

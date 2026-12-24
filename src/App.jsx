@@ -11,6 +11,8 @@ import { Songs, SongDetail, SongForm } from './pages/songs'
 import { refreshPush } from './lib/push'
 import { APP_NAME } from './config'
 import { useUnread } from './lib/unread'
+import { useE2eSync } from './lib/e2e'
+import { finishDrive } from './pages/cheie'
 
 // Partitura (pdf.js) e mare: se descarcă doar când o deschizi
 const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
@@ -78,6 +80,11 @@ function Main() {
   useEffect(() => {
     if (me?.id && !me.super && activeCid) track(activeCid, seg)
   }, [me?.id, activeCid, path]) // eslint-disable-line
+
+  useE2eSync(me?.id && activeCid)
+  useEffect(() => {
+    if (me?.id && activeCid) finishDrive(me.id, activeCid)
+  }, [me?.id, activeCid])
 
   if (me === undefined) return offline ? <Offline retry={refresh} /> : <Loading />
   if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
