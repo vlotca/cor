@@ -123,7 +123,10 @@ export function Events() {
     history.replaceState(history.state, '', p ? '#/program?trecute' : '#/program')
     setPastTab(p)
   }
-  const r = useLoad(() => api.listEvents(cid, { past }), [cid, past], 60000)
+  // ambele file se încarcă de la deschidere, ca trecerea de la una la alta să fie instantanee
+  const viitoare = useLoad(() => api.listEvents(cid), [cid], 60000)
+  const trecute = useLoad(() => (admin ? api.listEvents(cid, { past: true }) : []), [cid, admin])
+  const r = past ? trecute : viitoare
   return (
     <>
       <Header title="Toate programele" back="/" />
