@@ -4,7 +4,7 @@ import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard, departe } from './events'
-import { AnnouncementForm, AnnBody, Poll, activ } from './announcements'
+import { AnnouncementForm, AnnPreview, Poll, activ } from './announcements'
 import { InstallCard } from '../lib/install'
 import { PasskeyOffer } from './passkey'
 
@@ -33,7 +33,7 @@ export function Home() {
   const us = useLoad(() => (sup ? api.adminUsage().catch(() => null) : Promise.resolve(null)), [sup])
   const plin = us.data ? usageMax(us.data) : 0
   const [editAnn, setEditAnn] = useState(null) // 'nou' | id anunț
-  // Anunțurile apar strânse; cele nedeschise pe acest dispozitiv sunt evidențiate
+  // Anunțurile arată începutul mesajului, atingerea îl deschide tot; cele nedeschise pe acest dispozitiv sunt evidențiate
   const [open, setOpen] = useState(null)
   const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem('annSeen') || '[]') } catch { return [] } })
   // anunțul repetat redevine „nou” la fiecare dată
@@ -93,12 +93,8 @@ export function Home() {
                     <b>{a.title}</b>
                     <span className="muted small">{a.ends_at && dataOra(a.ends_at)}{a.ends_at && a.poll && ' · '}{a.poll && <span>vot</span>}{nou(a) && <>{(a.ends_at || a.poll) && ' · '}<span>nou</span></>} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
-                  {open === a.id && (
-                    <>
-                      {a.body && <AnnBody text={a.body} />}
-                      {a.poll && <Poll ann={a} reload={r.reload} />}
-                    </>
-                  )}
+                  {a.body && <AnnPreview text={a.body} open={open === a.id} onToggle={() => toggle(a)} />}
+                  {open === a.id && a.poll && <Poll ann={a} reload={r.reload} />}
                 </div>
               ))}
               {leader && (editAnn === 'nou'

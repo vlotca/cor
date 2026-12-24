@@ -116,6 +116,7 @@ export const DICT = [
   ['Anunțuri', 'Announcements', 'Anuncios'],
   ['Niciun anunț.', 'No announcements.', 'Ningún anuncio.'],
   ['Modifică anunțul', 'Edit announcement', 'Editar anuncio'],
+  ['Citește tot', 'Read more', 'Leer todo'],
   ['Adaugă anunț', 'Add announcement', 'Añadir anuncio'],
   ['Program', 'Schedule', 'Programa'],
   ['Cele trecute', 'Past ones', 'Anteriores'],
