@@ -28,7 +28,13 @@ export function goDrive(mode, uid) {
 
 const call = async (token, url, op = {}) => {
   const r = await fetch('https://www.googleapis.com/' + url, { ...op, headers: { ...op.headers, Authorization: 'Bearer ' + token } }).catch(() => null)
-  if (!r?.ok) throw new Error('Google Drive nu a răspuns. Încearcă din nou.')
+  if (!r) throw new Error('Google Drive nu a răspuns. Încearcă din nou.')
+  if (!r.ok) {
+    const e = (await r.json().catch(() => null))?.error
+    const motiv = e?.details?.find((d) => d.reason)?.reason || e?.errors?.[0]?.reason || ''
+    if (/SERVICE_DISABLED|accessNotConfigured/.test(motiv)) throw new Error('Google Drive API nu e activat în proiectul Google')
+    throw new Error(`Eroare Google Drive: ${r.status} ${motiv}`.trim())
+  }
   return r.json()
 }
 const name = (uid) => `cor-${uid}.json`
