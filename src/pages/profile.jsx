@@ -109,6 +109,7 @@ export function Profile() {
         <a className="btn" href="#/membri"><Users size={18} /> Membrii corului</a>
         <a className="btn" href="#/coruri"><Library size={18} /> {sup ? 'Toate corurile' : 'Coruri'}</a>
         <button className="btn" onClick={() => api.signOut()}><LogOut size={18} /> Ieși din cont</button>
+        <a className="btn link" href="./confidentialitate">Confidențialitate</a>
         <DeleteAccount />
       </main>
     </>
