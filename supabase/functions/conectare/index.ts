@@ -1,6 +1,6 @@
 // Supabase Edge Function „conectare”: intrarea pe alt dispozitiv cu cod QR (src/lib/qrlink.js, SQL 034).
 // Face pentru un om deja intrat în cont încă o sesiune, limitată la 30 de zile. Telefonul lui o trimite închisă dispozitivului nou.
-// Verificarea în 2 pași rămâne: dispozitivul nou cere și el codul, dacă e activată.
+// Telefonul trebuie să fi trecut de verificarea în 2 pași (qr_can); dispozitivului nou nu i se mai cere.
 // Se publică automat din GitHub (.github/workflows/supabase-functions.yml).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -17,8 +17,8 @@ Deno.serve(async (req) => {
   const auth = req.headers.get('Authorization') ?? ''
   const sb = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
   const { data: { user } } = await sb.auth.getUser(auth.replace(/^Bearer /i, ''))
-  const { data: mfa } = await sb.rpc('mfa_ok')
-  if (!user?.email || mfa !== true) return json({ error: 'Neautorizat' }, 403)
+  const { data: can } = await sb.rpc('qr_can')
+  if (!user?.email || can !== true) return json({ error: 'Neautorizat' }, 403)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: user.email })

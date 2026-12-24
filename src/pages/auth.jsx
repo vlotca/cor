@@ -3,7 +3,6 @@ import { Fingerprint, QrCode } from 'lucide-react'
 import { api, qrDevice } from '../api'
 import { Err, invitatie } from '../ui'
 import { APP_NAME } from '../config'
-import { CodeInput } from './mfa'
 import { newLink } from '../lib/qrlink'
 import { LANGS, getLang, setLang } from '../lib/i18n'
 
@@ -96,44 +95,50 @@ export function Login() {
   )
 }
 
-// Pe dispozitivul nou: QR-ul îl scanează telefonul deja conectat, care arată codul de scris aici
+// Pe dispozitivul nou: QR-ul îl scanează telefonul deja conectat; după confirmarea de acolo, intră singur
+const QR_MS = 5 * 60e3
 function QrLogin({ back }) {
   const [link, setLink] = useState(null)
-  const [code, setCode] = useState('')
+  const [old, setOld] = useState(false)
   const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function make() {
-    const l = await newLink()
-    const { toDataURL } = await import('qrcode')
-    setLink({ ...l, img: await toDataURL(l.url, { margin: 2, width: 520 }) })
-  }
+  const [n, setN] = useState(0)
   useEffect(() => {
-    make().catch((e) => setErr(e.message))
-  }, [])
-  async function submit(e) {
-    e.preventDefault()
+    let off = false, timer
+    setLink(null)
+    setOld(false)
     setErr('')
-    setBusy(true)
-    try {
-      await api.qrSignIn(link, code)
-    } catch (e) {
-      setErr(e.message)
-      setCode('')
+    ;(async () => {
+      const l = await newLink()
+      const { toDataURL } = await import('qrcode')
+      const img = await toDataURL(l.url, { margin: 2, width: 520 })
+      if (off) return
+      setLink({ img })
+      const t0 = Date.now()
+      const ask = async () => {
+        if (off) return
+        const age = Date.now() - t0
+        if (age > QR_MS) setOld(true)
+        if (age > QR_MS + 60e3) return // încă un minut pentru cine tocmai l-a scanat
+        if (!document.hidden && (await api.qrSignIn(l))) return
+        timer = setTimeout(() => ask().catch(fail), 2000)
+      }
+      await ask()
+    })().catch(fail)
+    function fail(e) {
+      if (!off) { setErr(e.message); setOld(true) }
     }
-    setBusy(false)
-  }
+    return () => { off = true; clearTimeout(timer) }
+  }, [n])
   return (
-    <form className="form card" onSubmit={submit}>
+    <div className="form card">
       <b>Intră cu telefonul</b>
       <p className="small mt0">1. Pe telefonul unde ești deja în cont, deschide Cor › Profil › „Conectează alt dispozitiv”.</p>
-      <p className="small mt0">2. Scanează acest cod:</p>
-      {link ? <img className="qr qr-login" src={link.img} alt="Cod QR" /> : <div className="qr qr-login" />}
-      <p className="small mt0">3. Scrie codul de 6 cifre arătat pe telefon:</p>
-      <CodeInput value={code} onChange={setCode} aria-label="Codul de pe telefon" />
+      <p className="small mt0">2. Scanează acest cod și confirmă pe telefon. Aici intri singur.</p>
+      {old ? <button type="button" className="btn primary" onClick={() => setN(n + 1)}>Arată alt cod QR</button>
+        : link ? <img className="qr qr-login" src={link.img} alt="Cod QR" /> : <div className="qr qr-login" />}
       <Err e={err} />
-      <button className="btn primary" disabled={busy || !link || code.length !== 6}>{busy ? '…' : 'Intră'}</button>
       <button type="button" className="btn link" onClick={back}>Înapoi</button>
-    </form>
+    </div>
   )
 }
 

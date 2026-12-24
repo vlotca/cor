@@ -4,7 +4,7 @@ import { api } from '../api'
 import { APP_NAME } from '../config'
 import { confirmare, Err } from '../ui'
 
-export const CodeInput = (p) => (
+const CodeInput = (p) => (
   <input className="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" {...p} onChange={(e) => p.onChange(e.target.value.replace(/\D/g, ''))} required />
 )
 

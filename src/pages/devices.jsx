@@ -4,19 +4,12 @@ import { api } from '../api'
 import { useSession, Header, AsyncButton, confirmare, toast } from '../ui'
 import { readLink } from '../lib/qrlink'
 
-// Pe telefonul conectat: scanează QR-ul de pe dispozitivul nou, confirmă și arată codul de scris acolo
+// Pe telefonul conectat: scanează QR-ul de pe dispozitivul nou, confirmă, iar acela intră singur
 export function Devices() {
   const { me } = useSession()
   const [scan, setScan] = useState(false)
-  const [link, setLink] = useState(null) // { pub, device } din QR
-  const [done, setDone] = useState(null) // { pin, key }
-  const [expired, setExpired] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    setExpired(false)
-    const t = setTimeout(() => setExpired(true), 115000)
-    return () => clearTimeout(t)
-  }, [done])
+  const [link, setLink] = useState(null) // { pub, id, device } din QR
+  const [done, setDone] = useState(null) // { key }
   const reset = () => { setLink(null); setDone(null) }
 
   return (
@@ -25,9 +18,8 @@ export function Devices() {
       <main className="narrow">
         {done ? (
           <div className="card form center">
-            <b>{expired ? 'Codul a expirat' : 'Scrie acest cod pe dispozitivul nou'}</b>
-            {!expired && <div className="pin">{done.pin}</div>}
-            {!expired && <p className="muted small mt0">Merge 2 minute, o singură dată. Nu îl spune nimănui.</p>}
+            <b>Confirmat</b>
+            <p className="small mt0">Dispozitivul nou intră singur în cont în câteva secunde.</p>
             {!done.key && <p className="small mt0">Cheia chatului nu e pe acest telefon, deci chatul trebuie recuperat și pe dispozitivul nou.</p>}
             <button className="btn primary" onClick={reset}>Gata</button>
           </div>
