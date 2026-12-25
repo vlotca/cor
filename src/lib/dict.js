@@ -863,4 +863,5 @@ export const DICT = [
   ['Dispozitiv necunoscut', 'Unknown device', 'Dispositivo desconocido'],
   ['Scoți acest dispozitiv din cont?', 'Remove this device from the account?', '¿Quitar este dispositivo de la cuenta?'],
   ['Scos. Iese din cont în cel mult o oră.', 'Removed. It will be signed out within an hour.', 'Quitado. Saldrá de la cuenta en una hora como máximo.'],
+  ['Știai că…?', 'Did you know…?', '¿Sabías que…?'],
 ]

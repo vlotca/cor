@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp, Music } from 'lucide-react'
 import { usageMax } from '../lib/usage'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
@@ -7,6 +7,7 @@ import { EventCard, departe } from './events'
 import { AnnouncementForm, AnnPreview, Poll, activ } from './announcements'
 import { InstallCard } from '../lib/install'
 import { PasskeyOffer } from './passkey'
+import { factOf, saptamana } from '../lib/facts'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
 const VERSETE = [
@@ -20,11 +21,7 @@ const VERSETE = [
   ['Voi cânta Domnului câtă vreme voi trăi, voi lăuda pe Dumnezeul meu câtă vreme voi fi.', 'Psalmul 104:33'],
   ['Lăudați pe Domnul! Căci este frumos să lăudăm pe Dumnezeul nostru, căci este plăcut și se cuvine să-L lăudăm.', 'Psalmul 147:1'],
 ]
-const versetulZilei = () => {
-  const d = new Date()
-  const zi = Math.floor((d - d.getTimezoneOffset() * 60000) / 86400000) // 4 ian. 1970 = zi 3, duminică
-  return VERSETE[Math.floor((zi - 3) / 7) % VERSETE.length]
-}
+const versetulZilei = () => VERSETE[saptamana() % VERSETE.length]
 
 // Prima pagină: sus anunțurile, jos programul (cu cântări).
 // Dirijorii: creion mic în dreapta sus pe fiecare (modifică), „Adaugă” sub fiecare secțiune.
@@ -107,6 +104,11 @@ export function Home() {
               {aproape.length ? aproape.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>{maiTarziu ? 'Nimic în următoarele 3 luni.' : 'Nimic programat încă.'}</Empty>}
               {leader && <a className="btn add" href="#/eveniment-nou"><Plus size={18} /> Adaugă program</a>}
               <a className="card row" href="#/program" style={{ textDecoration: 'none', color: 'inherit' }}><span><CalendarDays size={18} /> <b>Toate programele</b></span><span>{maiTarziu > 0 && <span className="muted small">+{maiTarziu} </span>}<ChevronRight size={18} /></span></a>
+            </section>
+
+            <section className="card stiai">
+              <h2><Music size={18} /> Știai că…?</h2>
+              <p>{factOf()}</p>
             </section>
           </>
         )}

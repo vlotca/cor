@@ -641,3 +641,8 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 :root[data-theme='dark'] .cal-grid button.on { color: #10141d; }
 :root .ann-card.ann-exp, :root[data-theme="dark"] .ann-card.ann-exp { background: var(--card); border-left: 4px solid #8a8f99; opacity: 0.6; box-shadow: none; }
 .tag-filter { margin: 0 0 10px; }
+
+/* „Știai că…?”, jos pe Acasă */
+.home .stiai { gap: 6px; }
+.home .stiai h2 { margin: 0; font-size: 1.05em; color: var(--gold); }
+.stiai p { margin: 0; line-height: 1.5; }
