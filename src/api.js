@@ -494,6 +494,9 @@ export const api = {
     return () => sb.removeChannel(ch)
   },
   myId: uid,
+  // Emailul contului Google cu copia stă în datele contului: îl vede doar titularul, pe orice dispozitiv
+  driveMail: async () => (await sb.auth.getSession()).data.session?.user?.user_metadata?.drive_mail || null,
+  setDriveMail: async (drive_mail) => ok(await sb.auth.updateUser({ data: { drive_mail } })),
   keySaved: async (saved) => ok(await sb.from('chat_identity').update({ saved }).eq('user_id', await uid())),
   // Mesaje de la alții după `since` (canal + dată), pentru bulinele de necitite
   async unreadSince(c, since) {

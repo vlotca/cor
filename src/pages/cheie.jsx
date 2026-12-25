@@ -3,7 +3,7 @@ import { KeyRound, Lock, Copy } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, toast, confirmare, AsyncButton, nr } from '../ui'
 import { useE2e, sync, myCode, useCode as recupereaza, resetIdentity, freshKey, startEncryption } from '../lib/e2e'
-import { driveOn, goDrive, takeDrive, driveSave, driveLoad } from '../lib/drive'
+import { driveOn, goDrive, takeDrive, driveSave, driveLoad, driveMail } from '../lib/drive'
 
 const GDrive = ({ mode, children, className = 'btn' }) => {
   const { me } = useSession()
@@ -22,11 +22,20 @@ export async function finishDrive(uid, cid) {
       if (!code) throw new Error('Cheia chatului lipsește pe acest dispozitiv')
       await driveSave(b.token, uid, code)
       await api.keySaved('drive')
+      await api.setDriveMail(await driveMail(b.token)).catch(() => {})
       toast('Copia e în Google Drive')
     } else {
       const code = await driveLoad(b.token, uid)
       if (!code) throw new Error('Nu e nicio copie în acest cont Google')
+      const mail = await driveMail(b.token)
+      if (b.mode === 'mail') { // copia exista deja: aflăm doar contul
+        if (code !== myCode()) throw new Error('Copia din acest cont Google nu e cea actuală')
+        if (!mail) throw new Error('Google Drive nu a răspuns. Încearcă din nou.')
+        await api.setDriveMail(mail)
+        return toast('Contul Google a fost găsit')
+      }
       await recupereaza(code, cid)
+      if (mail) await api.setDriveMail(mail).catch(() => {})
       toast('Chatul a fost recuperat')
     }
     await sync(cid)
@@ -44,6 +53,17 @@ export function useKeyInfo() {
   return s.saved ? { ok: true, text: s.saved === 'drive' ? 'În Google Drive' : 'Cod notat' } : { text: 'Nesalvată' }
 }
 
+function DriveAccount() {
+  const r = useLoad(() => api.driveMail(), [])
+  return (
+    <>
+      <p className="muted small">Copia e în Google Drive</p>
+      {r.data ? <p className="small" style={{ overflowWrap: 'anywhere' }}>{`Cont Google: ${r.data}`}</p>
+        : !r.loading && <GDrive mode="mail" className="btn link">Vezi în ce cont Google este</GDrive>}
+    </>
+  )
+}
+
 // În Profil: copia în Drive sau codul de recuperare
 export function KeySettings() {
   const { cid } = useSession()
@@ -51,7 +71,7 @@ export function KeySettings() {
   const [code, setCode] = useState(null)
   if (s.status === 'recover') return <Recover />
   // Cu copia în Drive nu mai e nimic de făcut: nici salvare, nici cod. La o cheie nouă, „saved” se golește și butoanele revin
-  if (driveOn && s.saved === 'drive') return <p className="muted small">Copia e în Google Drive</p>
+  if (driveOn && s.saved === 'drive') return <DriveAccount />
   return (
     <>
       <p className="muted small">Cu ea îți recuperezi chatul pe alt telefon.</p>
