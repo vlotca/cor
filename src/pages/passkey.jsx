@@ -49,7 +49,7 @@ export function PasskeySettings() {
           <button type="button" className="btn link" disabled={busy} onClick={() => sterge(p.id)}>Șterge</button>
         </div>
       ))}
-      <button className="btn" disabled={busy} onClick={() => run(api.passkeyAdd)}>{list.length ? 'Adaugă alt dispozitiv' : 'Activează amprenta'}</button>
+      {!api.passkeyHere(list) && <button className="btn" disabled={busy} onClick={() => run(api.passkeyAdd)}>{list.length ? 'Adaugă acest dispozitiv' : 'Activează amprenta'}</button>}
       <Err e={err} />
     </div>
   )

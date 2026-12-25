@@ -4,6 +4,7 @@ import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clien
 import { createClient } from '@supabase/supabase-js'
 import { ACTIVITY_LOG } from './config'
 import { initE2e, sync, lock, lockFile, openFile, reveal, resetE2e, forgetKeys, shareIdentity, receiveIdentity } from './lib/e2e'
+import { signIn as cuAmprenta, resolveUsed, markHere, isHere } from './lib/amprenta'
 import { openLink, sealLink } from './lib/qrlink'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL
@@ -123,16 +124,25 @@ export const api = {
   // Merge doar pe adresa setată în Supabase la Authentication → Passkeys
   passkeySupported: () => !!window.PublicKeyCredential,
   async passkeySignIn() {
-    passkeyOk(await sb.auth.signInWithPasskey())
+    passkeyOk(await cuAmprenta(() => sb.auth.signInWithPasskey()))
   },
   async passkeyAdd() {
-    passkeyOk(await sb.auth.registerPasskey())
+    const r = await sb.auth.registerPasskey()
+    if (['ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED', 'webauthn_credential_exists'].includes(r.error?.code)) {
+      markHere(...((await api.passkeyList()) || []).map((p) => p.id)) // era deja aici
+      return
+    }
+    markHere(passkeyOk(r).id)
   },
   // null = nu e activat în Supabase
   async passkeyList() {
     const r = await sb.auth.passkey.list()
-    return r.error?.code === 'passkey_disabled' ? null : passkeyOk(r)
+    if (r.error?.code === 'passkey_disabled') return null
+    const list = passkeyOk(r)
+    resolveUsed(list)
+    return list
   },
+  passkeyHere: isHere, // e dispozitivul acesta în listă?
   async passkeyDelete(passkeyId) {
     passkeyOk(await sb.auth.passkey.delete({ passkeyId }))
   },
@@ -152,7 +162,7 @@ export const api = {
       const { data: d, error: e } = await tmp.auth.signInWithPassword({ email: s.session?.user?.email, password })
       if (e) throw new Error(e.code === 'invalid_credentials' ? 'Parolă greșită' : traduce(e.message))
       proof = d.session
-    } else proof = passkeyOk(await tmp.auth.signInWithPasskey()).session
+    } else proof = passkeyOk(await cuAmprenta(() => tmp.auth.signInWithPasskey())).session
     const drop = () => tmp.auth.signOut({ scope: 'local' }).catch(() => {})
     if (proof.user.id !== user) {
       await drop()
