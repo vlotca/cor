@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, Database, ChevronDown, ChevronUp, Music } from 'lucide-react'
-import { usageMax } from '../lib/usage'
+import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, ChevronDown, ChevronUp, Music } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard, departe } from './events'
@@ -27,8 +26,6 @@ const versetulZilei = () => VERSETE[saptamana() % VERSETE.length]
 // Dirijorii: creion mic în dreapta sus pe fiecare (modifică), „Adaugă” sub fiecare secțiune.
 export function Home() {
   const { cid, choir, leader, admin, sup } = useSession()
-  const us = useLoad(() => (sup ? api.adminUsage().catch(() => null) : Promise.resolve(null)), [sup])
-  const plin = us.data ? usageMax(us.data) : 0
   const [editAnn, setEditAnn] = useState(null) // 'nou' | id anunț
   // Anunțurile arată începutul mesajului, atingerea îl deschide tot; cele nedeschise pe acest dispozitiv sunt evidențiate
   const [open, setOpen] = useState(null)
@@ -64,12 +61,6 @@ export function Home() {
         {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
         <PasskeyOffer />
-        {plin >= 80 && (
-          <a className="card row cereri" href="#/admin" style={{ borderColor: '#d92d20' }}>
-            <span><Database size={18} /> Supabase e plin <b>{Math.round(plin)}%</b> din limita gratuită</span>
-            <ChevronRight size={18} />
-          </a>
-        )}
         {cereri > 0 && (
           <a className="card row cereri" href="#/membri">
             <span><UserPlus size={18} /> <b>{cereri}</b> {cereri === 1 ? 'cerere nouă' : 'cereri noi'} de intrare în cor</span>
