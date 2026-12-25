@@ -778,7 +778,6 @@ export const DICT = [
   ['Nesalvată', 'Not saved', 'Sin guardar'],
   ['Cu ea îți recuperezi chatul pe alt telefon.', 'It lets you restore the chat on another phone.', 'Con ella recuperas el chat en otro móvil.'],
   ['Salvează în Google Drive', 'Save to Google Drive', 'Guardar en Google Drive'],
-  ['Salvează din nou în Google Drive', 'Save to Google Drive again', 'Guardar de nuevo en Google Drive'],
   ['Arată codul de recuperare', 'Show recovery code', 'Mostrar el código de recuperación'],
   ['Copiază codul', 'Copy the code', 'Copiar el código'],
   ['L-am notat', 'I wrote it down', 'Ya lo he anotado'],

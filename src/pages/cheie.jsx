@@ -50,10 +50,12 @@ export function KeySettings() {
   const s = useE2e(cid)
   const [code, setCode] = useState(null)
   if (s.status === 'recover') return <Recover />
+  // Cu copia în Drive nu mai e nimic de făcut: nici salvare, nici cod. La o cheie nouă, „saved” se golește și butoanele revin
+  if (driveOn && s.saved === 'drive') return <p className="muted small">Copia e în Google Drive</p>
   return (
     <>
       <p className="muted small">Cu ea îți recuperezi chatul pe alt telefon.</p>
-      <GDrive mode="save" className="btn primary">{s.saved === 'drive' ? 'Salvează din nou în Google Drive' : 'Salvează în Google Drive'}</GDrive>
+      <GDrive mode="save" className="btn primary">Salvează în Google Drive</GDrive>
       {!code ? <button className="btn" onClick={() => setCode(myCode())}><KeyRound size={18} /> Arată codul de recuperare</button> : (
         <>
           <div className="code pre center" style={{ fontFamily: 'monospace', userSelect: 'all', overflowWrap: 'anywhere' }}>{code}</div>
