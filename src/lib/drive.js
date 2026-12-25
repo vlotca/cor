@@ -23,7 +23,7 @@ export const takeDrive = () => { const b = back; back = null; return b }
 export function goDrive(mode, uid) {
   const state = 'drive.' + crypto.randomUUID()
   localStorage.setItem('drive', JSON.stringify({ state, mode, uid, hash: location.hash }))
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: CLIENT, redirect_uri: redirect(), response_type: 'token', scope: SCOPE, state })
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: CLIENT, redirect_uri: redirect(), response_type: 'token', scope: SCOPE, state, ...(mode === 'mail' && { prompt: 'select_account' }) })
 }
 
 const call = async (token, url, op = {}) => {
@@ -37,6 +37,8 @@ const call = async (token, url, op = {}) => {
   }
   return r.json()
 }
+// Contul Google în care e copia, ca să-l arătăm în Profil
+export const driveMail = (token) => call(token, 'drive/v3/about?fields=user(emailAddress)').then((d) => d.user?.emailAddress || null, () => null)
 const name = (uid) => `cor-${uid}.json`
 const find = async (token, uid) => (await call(token, 'drive/v3/files?' + new URLSearchParams({ spaces: 'appDataFolder', q: `name='${name(uid)}'`, orderBy: 'modifiedTime desc', fields: 'files(id)' }))).files[0]?.id
 
