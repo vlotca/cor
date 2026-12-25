@@ -478,17 +478,6 @@ export const api = {
     if (!ACTIVITY_LOG || !c) return
     sb.rpc('log_activity', { c, a, r, d }).then(() => {}, () => {})
   },
-  adminUsage: async () => ok(await sb.rpc('admin_usage')),
-  adminEgress: async () => {
-    const { data, error } = await sb.functions.invoke('consum')
-    if (data?.error) throw new Error(data.error)
-    if (error) {
-      const res = error.context
-      const t = res?.text ? await res.text().catch(() => '') : ''
-      throw new Error((res?.status ? res.status + ' ' : '') + (t.slice(0, 200) || error.message))
-    }
-    return data
-  },
   adminActivity: async (c) => ok(await sb.rpc('admin_activity', { c, lim: 500 })),
   async editMessage(m, body) {
     const enc = m.enc && (await lock(m.choir_id, m, { t: body, ...(m.file_name ? { n: m.file_name } : {}) }))

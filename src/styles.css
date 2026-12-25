@@ -547,9 +547,6 @@ main.home { margin-top: -62px; position: relative; }
 .midi-voci { align-self: flex-start; }
 .midi-inst-list { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 200px; }
 .midi-inst-list .chip { text-align: left; }
-.usage { margin: 8px 0; }
-.usage-bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 4px; }
-.usage-bar i { display: block; height: 100%; border-radius: 4px; }
 
 .chat-input { box-shadow: 0 -6px 12px -8px #0006; }
 .top-actions:has(.chat-seg) { min-width: 0; flex: 0 1 auto; }
@@ -563,7 +560,6 @@ main.home { margin-top: -62px; position: relative; }
   .chat-seg button { padding: 5px 8px; min-width: 30px; }
 }
 @media (max-width: 340px) { .chat-seg button { padding: 4px 6px; min-width: 0; } }
-.usage-card { display: block; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
 .poll { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .poll-opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 6px 2px; color: var(--ink); font: inherit; cursor: pointer; }
 .poll-opt:disabled { cursor: default; }

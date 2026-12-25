@@ -724,21 +724,7 @@ export const DICT = [
   ['— se încarcă când apeși Salvează', '— uploaded when you tap Save', '— se sube al pulsar Guardar'],
   ['Are deja înregistrare. Alege alt fișier ca s-o înlocuiești.', 'It already has a recording. Choose another file to replace it.', 'Ya tiene grabación. Elige otro archivo para reemplazarla.'],
 
-  // Administrator general: consum și activitate
-  ['Consum:', 'Usage:', 'Consumo:'],
-  ['Consum Supabase', 'Supabase usage', 'Consumo de Supabase'],
-  ['· aproape de limită!', '· close to the limit!', '· ¡cerca del límite!'],
-  ['fișiere.', 'files.', 'archivos.'],
-  ['Trafic luna aceasta', 'Traffic this month', 'Tráfico de este mes'],
-  ['Fișiere (partituri, audio, chat)', 'Files (scores, audio, chat)', 'Archivos (partituras, audio, chat)'],
-  ['Baza de date', 'Database', 'Base de datos'],
-  ['Utilizatori activi (30 zile)', 'Active users (30 days)', 'Usuarios activos (30 días)'],
-  ['{} din 50.000 ({} conturi)', '{} of 50,000 ({} accounts)', '{} de 50.000 ({} cuentas)'],
-  ['{} din 5 GB', '{} of 5 GB', '{} de 5 GB'],
-  ['{} din 1 GB', '{} of 1 GB', '{} de 1 GB'],
-  ['{} din 500 MB', '{} of 500 MB', '{} de 500 MB'],
-  ['Supabase e plin', 'Supabase is', 'Supabase está al'],
-  ['din limita gratuită', 'full (free limit)', 'del límite gratuito'],
+  // Administrator general: activitate
   ['Lipsește migrarea {} în Supabase', 'Migration {} is missing in Supabase', 'Falta la migración {} en Supabase'],
   ['lipsește migrarea {}', 'migration {} is missing', 'falta la migración {}'],
   ['Lipsește migrarea {}', 'Migration {} is missing', 'Falta la migración {}'],
