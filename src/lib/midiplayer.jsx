@@ -33,6 +33,15 @@ function jumpOf(header, gaps, now, ahead) {
 }
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
 
+// Nuanțe: tăria fiecărei note față de media cântării, cu diferențe destul de mari ca p și f să se audă și pe telefon.
+// Un MIDI cu toate notele egale sună la fel de tare ca înainte
+const volOf = (vel, avg, base) => base * (0.35 + avg * 0.65) * Math.min(2, Math.max(0.35, (vel / avg) ** 1.7))
+
+const avgVel = (tracks) => {
+  const v = tracks.flatMap((t) => t.notes.map((n) => n.velocity))
+  return v.reduce((a, b) => a + b, 0) / v.length || 0.6
+}
+
 // Instrumente reale (FluidR3 GM, CC BY 3.0): o mostră la fiecare 3 semitonuri, restul prin transpunere
 export const INSTR = { pian: 'Pian', cor: 'Cor (aaa)', orga: 'Orgă', flaut: 'Flaut' }
 const SAMPLES = Array.from({ length: 17 }, (_, i) => 36 + i * 3)
@@ -42,13 +51,12 @@ function loadBank(ac, inst) {
     fetch(`${import.meta.env.BASE_URL}sf/${inst}/${m}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((buf) => [m, buf])
   )).then(Object.fromEntries).catch((e) => { delete banks[inst]; throw e }))
 }
-function sample(ac, out, bank, inst, n, t, dur, vel) {
+function sample(ac, out, bank, inst, n, t, dur, v) {
   const s = SAMPLES.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a))
   const src = ac.createBufferSource()
   src.buffer = bank[s]
   src.playbackRate.value = 2 ** ((n - s) / 12)
   const g = ac.createGain()
-  const v = 0.9 * (0.35 + vel * 0.65)
   const end = t + Math.max(0.1, dur)
   const rel = inst === 'pian' ? 0.35 : 0.15
   g.gain.setValueAtTime(0, t)
@@ -61,10 +69,9 @@ function sample(ac, out, bank, inst, n, t, dur, vel) {
 }
 
 // O notă: triunghi + armonică, atac scurt și stingere ca la pian
-function note(ac, out, n, t, dur, vel) {
+function note(ac, out, n, t, dur, v) {
   const f = 440 * 2 ** ((n - 69) / 12)
   const g = ac.createGain()
-  const v = 0.22 * (0.4 + vel * 0.6)
   const end = t + Math.max(0.12, dur)
   g.gain.setValueAtTime(0, t)
   g.gain.linearRampToValueAtTime(v, t + 0.012)
@@ -112,7 +119,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         const voice = Object.keys(VOICE_RX).find((v) => VOICE_RX[v].test(name))
         return { name, voice, notes: t.notes }
       })
-      setSong({ tracks, duration: m.duration, header: m.header })
+      setSong({ tracks, duration: m.duration, header: m.header, avg: avgVel(tracks) })
       setVols(Object.fromEntries(tracks.map((_, i) => [i, 1])))
     }).catch(() => !off && setErr('Fișierul MIDI nu se poate citi.'))
     return () => { off = true; stop() }
@@ -163,8 +170,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       while (i >= 0 && i < t.notes.length && t.notes[i].time < until) {
         const n = t.notes[i]
         const when = m.t0 + (n.time - m.from) / r
-        if (bank) sample(ac, gains[k], bank, ins, n.midi, when, n.duration / r, n.velocity)
-        else note(ac, gains[k], n.midi, when, n.duration / r, n.velocity)
+        if (bank) sample(ac, gains[k], bank, ins, n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.9))
+        else note(ac, gains[k], n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.22))
         i++
       }
       idx[k] = i
