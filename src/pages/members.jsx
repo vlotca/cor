@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Download, Eye, EyeOff, MessageCircle } from 'lucide-react'
+import { Copy, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
@@ -43,7 +43,6 @@ export function Invite({ owner, open: o, onToggle }) {
       {qr && (
         <div style={{ textAlign: 'center', marginTop: 10 }}>
           <img src={qr} alt="Cod QR pentru invitație" style={{ width: '100%', maxWidth: 260, borderRadius: 12, background: '#fff' }} />
-          <a className="btn sm" href={qr} download={`QR ${choir.choir_name}.png`}><Download size={16} /> Descarcă</a>
         </div>
       )}
       </>}
