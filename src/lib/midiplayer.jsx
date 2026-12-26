@@ -19,6 +19,18 @@ function gapsOf(tracks, vols) {
   }
   return gaps
 }
+// Saltul peste pauză: un număr întreg de timpi, ca intrarea să cadă în ritm, și rămâne cel puțin LEAD de liniște.
+// `now` = poziția curentă (poate fi deja în pauză), `ahead` = până unde se programează notele
+function jumpOf(header, gaps, now, ahead) {
+  const g = gaps.find(([a, b]) => ahead >= a && now < b)
+  if (!g) return null
+  const dep = Math.max(g[0], now)
+  const tick = header.secondsToTicks(dep)
+  const [num, den] = header.timeSignatures.findLast((t) => t.ticks <= tick)?.timeSignature || [4, 4]
+  const beat = (header.ppq * 4 / den) * (den === 8 && num % 3 === 0 ? 3 : 1)
+  const k = Math.floor((header.secondsToTicks(g[1] - LEAD) - tick) / beat)
+  return k > 0 ? { dep, land: header.ticksToSeconds(tick + k * beat) } : null
+}
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)())
 
 // Instrumente reale (FluidR3 GM, CC BY 3.0): o mostră la fiecare 3 semitonuri, restul prin transpunere
@@ -100,7 +112,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         const voice = Object.keys(VOICE_RX).find((v) => VOICE_RX[v].test(name))
         return { name, voice, notes: t.notes }
       })
-      setSong({ tracks, duration: m.duration })
+      setSong({ tracks, duration: m.duration, header: m.header })
       setVols(Object.fromEntries(tracks.map((_, i) => [i, 1])))
     }).catch(() => !off && setErr('Fișierul MIDI nu se poate citi.'))
     return () => { off = true; stop() }
@@ -123,12 +135,14 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
 
   async function start(from = 0, r = rate, ins = inst) {
     stop(true)
+    const turn = st.current
     const ac = audio()
     if (ac.state === 'suspended') ac.resume()
     let bank = null
     setLoading(true)
     try { bank = await loadBank(ac, ins) } catch {}
     setLoading(false)
+    if (st.current !== turn) return // între timp s-a apăsat Stop sau alt Play
     // Volum mai tare implicit (slider-ele pornesc de la maxim); compresorul evită distorsiunea
     const out = ac.createGain()
     out.gain.value = 1.6
@@ -137,28 +151,39 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     comp.ratio.value = 6
     out.connect(comp).connect(ac.destination)
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
-    const t0 = ac.currentTime + 0.08
     const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
     const s = { out, gains, timer: 0, skip, gaps: gapsOf(song.tracks, vols) }
     st.current = s
-    const tick = () => {
-      const songNow = from + (ac.currentTime - t0) * r
-      if (s.skip) {
-        const g = s.gaps.find(([a, b]) => songNow >= a && songNow < b - LEAD - 0.2)
-        if (g) return start(g[1] - LEAD, r, ins)
+    // Reper: poziția `from` din cântec sună la momentul `t0`. Saltul peste pauză schimbă doar reperul, sunetul nu se oprește
+    let cur = { from, t0: ac.currentTime + 0.08 }
+    let next = null
+    const at = (m, t) => m.from + (t - m.t0) * r
+    const schedule = (m, until) => song.tracks.forEach((t, k) => {
+      let i = idx[k]
+      while (i >= 0 && i < t.notes.length && t.notes[i].time < until) {
+        const n = t.notes[i]
+        const when = m.t0 + (n.time - m.from) / r
+        if (bank) sample(ac, gains[k], bank, ins, n.midi, when, n.duration / r, n.velocity)
+        else note(ac, gains[k], n.midi, when, n.duration / r, n.velocity)
+        i++
       }
-      const ahead = songNow + 0.6 * r
-      song.tracks.forEach((t, k) => {
-        let i = idx[k]
-        while (i >= 0 && i < t.notes.length && t.notes[i].time < ahead) {
-          const n = t.notes[i]
-          if (bank) sample(ac, gains[k], bank, ins, n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
-          else note(ac, gains[k], n.midi, t0 + (n.time - from) / r, n.duration / r, n.velocity)
-          i++
+      idx[k] = i
+    })
+    const tick = () => {
+      const now = ac.currentTime
+      if (next && now >= next.t0) { cur = next; next = null }
+      const songNow = at(cur, now)
+      if (s.skip && !next) {
+        const j = jumpOf(song.header, s.gaps, Math.max(cur.from, songNow), songNow + 0.6 * r)
+        if (j) {
+          schedule(cur, j.dep)
+          next = { from: j.land, t0: cur.t0 + (j.dep - cur.from) / r }
+          song.tracks.forEach((t, k) => { idx[k] = t.notes.findIndex((n) => n.time >= j.land) })
         }
-        idx[k] = i
-      })
-      setPos(Math.max(from, Math.min(songNow, song.duration)))
+      }
+      const m = next || cur
+      schedule(m, at(m, now) + 0.6 * r)
+      setPos(Math.max(cur.from, Math.min(songNow, song.duration)))
       if (songNow >= song.duration + 0.5) {
         if (s.loop) start(0, r, ins)
         else stop()
