@@ -1,7 +1,7 @@
 # Cor
 
 Aplicație web (PWA) pentru cor: program de repetiții cu confirmare de prezență pe voci,
-bibliotecă de cântări (versuri, partitură PDF pe tot ecranul, ton de start, audio pe voci S/A/T/B)
+bibliotecă de cântări (versuri, partitură PDF pe tot ecranul, audio pe voci S/A/T/B)
 și anunțuri cu notificări push. Merge pe telefon, tabletă (mod partitură pe pupitru) și PC (panou dirijor).
 
 **Aplicația:** https://cor-azs.pages.dev/ (Cloudflare Pages; vechea adresă https://cor-8m9.pages.dev/ rămâne activă în tranziție) (pe telefon: meniul browserului › „Adaugă pe ecranul principal”)

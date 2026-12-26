@@ -8,7 +8,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay, Settings2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
-import { StartTones, AudioSection, MidiSection, YouTubeSection, ytId } from './songs'
+import { AudioSection, MidiSection, YouTubeSection, ytId } from './songs'
 import { VOICES } from '../config'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
@@ -377,7 +377,6 @@ export function Score({ id }) {
         <div className="score-bar">
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{page} / {total}</span></div>
-          {!annotate && <StartTones notes={song.data.start_notes} myVoice={choir.voice} />}
           {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice) && (
             <button className={'icon-btn light' + (audioOpen || midiOn ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setAudioSeen(true); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
           )}
