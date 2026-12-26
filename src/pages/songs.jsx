@@ -3,7 +3,6 @@ import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, 
 import { api, RECORDING_DAYS } from '../api'
 import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
 import { VOICES } from '../config'
-import { play, notesFor, solfege } from '../lib/tone'
 
 const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
@@ -100,28 +99,6 @@ export function Songs() {
         )}
       </main>
     </>
-  )
-}
-
-// Diapazon: apeși pe voce și auzi nota de start
-export function StartTones({ notes, myVoice }) {
-  const has = Object.keys(VOICES).filter((v) => notes?.[v])
-  if (!has.length) return null
-  return (
-    <div className="tones">
-      {has.map((v) => (
-        <button key={v} className={'tone v' + v + (v === myVoice ? ' mine' : '')} onClick={() => play(notes[v])}>
-          <b>{v}</b>
-          <span>{solfege(notes[v])}</span>
-        </button>
-      ))}
-      {has.length > 1 && (
-        <button className="tone all" onClick={() => play(has.map((v) => notes[v]), 2.5)}>
-          <b>Acord</b>
-          <span>toate</span>
-        </button>
-      )}
-    </div>
   )
 }
 
@@ -330,9 +307,9 @@ function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
 // Ce se salvează din editarea unei cântări și dacă diferă de ce e în bază
 const rand = (f) => ({
   title: f.title.trim(),
-  lyrics: f.lyrics.trim() || null, tags: f.tags, start_notes: Object.fromEntries(Object.entries(f.start_notes).filter(([, n]) => n)),
+  lyrics: f.lyrics.trim() || null, tags: f.tags,
 })
-const schimbat = (row, s) => Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'start_notes' || k === 'tags' ? (s[k] || (k === 'tags' ? [] : {})) : (s[k] ?? null)))
+const schimbat = (row, s) => Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'tags' ? (s[k] || []) : (s[k] ?? null)))
 
 export function SongDetail({ id, editing = false }) {
   const { cid, leader, choir, me } = useSession()
@@ -342,7 +319,7 @@ export function SongDetail({ id, editing = false }) {
   const [sing, setSing] = useState(false)
   const [lyr, setLyr] = useState(null) // versuri în editare
   const [midiVoices, setMidiVoices] = useState(false)
-  const [f, setF] = useState(null) // titlu, etichete, detalii, ton, versuri în editare (se salvează la Gata)
+  const [f, setF] = useState(null) // titlu, etichete, detalii, versuri în editare (se salvează la Gata)
   const [scan, setScan] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const m = { sec, setSec, ed }
@@ -354,7 +331,7 @@ export function SongDetail({ id, editing = false }) {
     if (ed && s0 && !f) {
       let ciorna = null
       try { ciorna = JSON.parse(sessionStorage.getItem(draftKey)) } catch { /* fără ciornă */ }
-      setF(ciorna || { title: s0.title || '', lyrics: s0.lyrics || '', tags: s0.tags || [], start_notes: s0.start_notes || {} })
+      setF(ciorna || { title: s0.title || '', lyrics: s0.lyrics || '', tags: s0.tags || [] })
       if (ciorna) toast('Am pus la loc modificările nesalvate')
     }
     if (!ed && f) setF(null)
@@ -488,19 +465,6 @@ export function SongDetail({ id, editing = false }) {
           </div>}
           {sing && <Sing song={s} reload={r.reload} onClose={() => setSing(false)} />}
           <div className="card list menu">
-            {ed && f ? (
-              <Sec {...m} k="ton" icon={Music} label="Ton de start">
-                <div className="notes-grid">
-                  {Object.keys(VOICES).map((v) => (
-                    <NotePick key={v} v={v} value={f.start_notes[v]} onChange={(n) => setF({ ...f, start_notes: { ...f.start_notes, [v]: n } })} />
-                  ))}
-                </div>
-              </Sec>
-            ) : Object.keys(s.start_notes || {}).length > 0 && (
-              <Sec {...m} k="ton" icon={Music} label="Ton de start">
-                <StartTones notes={s.start_notes} myVoice={choir.voice} />
-              </Sec>
-            )}
             {ed && f ? (
               <Sec {...m} k="lyr" icon={BookOpen} label="Versuri">
                 <textarea rows={16} value={f.lyrics} onChange={(e) => setF({ ...f, lyrics: e.target.value })} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} />
@@ -643,24 +607,9 @@ export function SongForm({ id }) {
   return <SongFormInner id={id} song={r.data} reload={r.reload} />
 }
 
-function NotePick({ v, value, onChange }) {
-  return (
-    <label className="note-pick">
-      <span><VoiceTag v={v} /> {VOICES[v]}</span>
-      <div className="row gap4">
-        <select value={value || ''} onChange={(e) => onChange(e.target.value)}>
-          <option value="">—</option>
-          {notesFor(v).map((n) => <option key={n} value={n}>{solfege(n)} ({n})</option>)}
-        </select>
-        <button type="button" className="icon-btn" disabled={!value} onClick={() => play(value)} aria-label="Ascultă"><Volume2 size={16} /></button>
-      </div>
-    </label>
-  )
-}
-
 function SongFormInner({ id, song, reload }) {
   const { cid, leader } = useSession()
-  const [f, setF] = useState(() => song ? { ...song, tags: song.tags || [] } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: [], start_notes: {} })
+  const [f, setF] = useState(() => song ? { ...song, tags: song.tags || [] } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: [] })
   const [pdf, setPdf] = useState(null)
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
   const [audio, setAudio] = useState({})
@@ -676,10 +625,9 @@ function SongFormInner({ id, song, reload }) {
     try {
       for (const file of [pdf, ...Object.values(audio)].filter(Boolean)) if (file.size > MAX) throw new Error(`„${file.name}” are peste 25 MB`)
       setBusy('Se salvează…')
-      const notes = Object.fromEntries(Object.entries(f.start_notes || {}).filter(([, n]) => n))
       const row = {
         id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
-        song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null, start_notes: notes,
+        song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null,
         tags: f.tags || [], pdf_path: song?.pdf_path || null,
         ...(leader ? {} : { approved: false }), // coristul doar propune; aprobă un dirijor
       }
