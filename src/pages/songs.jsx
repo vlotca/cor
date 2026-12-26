@@ -18,8 +18,50 @@ const markOpened = (uid, id) => localStorage.setItem(openedKey(uid), JSON.string
 
 // Ordonarea listei, ținută minte pe dispozitiv
 const SORTS = { recent: 'Ultima deschidere', az: 'Alfabetic A–Z', nou: 'Cele mai noi' }
-// Etichete pentru gruparea cântărilor; o cântare poate avea mai multe
-export const TAGS = ['Crăciun', 'Paște', 'Concert', 'Nuntă', 'Botez', 'Cina Domnului', 'Laudă', 'Rugăciune']
+// Etichetele cântărilor sunt scrise liber; „de ex. Crăciun, Botez” adaugă două deodată.
+// Cele folosite deja în cor își păstrează scrierea, ca să nu apară „craciun” lângă „Crăciun”.
+const eticheteDin = (songs) => [...new Set((songs || []).flatMap((s) => s.tags || []))].sort((a, b) => a.localeCompare(b, 'ro'))
+function cuEtichete(tags, text, folosite = []) {
+  const out = [...(tags || [])]
+  for (const x of (text || '').split(',')) {
+    const t = x.trim().replace(/\s+/g, ' ')
+    if (t && !out.some((o) => norm(o) === norm(t))) out.push(folosite.find((o) => norm(o) === norm(t)) || t)
+  }
+  return out
+}
+
+// f.tagNou = ce e scris și încă neadăugat; se pune și la salvare, ca să nu se piardă
+function Etichete({ f, setF, folosite }) {
+  const tags = f.tags || []
+  const nou = f.tagNou || ''
+  const adauga = (t) => setF({ ...f, tags: cuEtichete(tags, t, folosite), tagNou: '' })
+  const cauta = norm(nou.split(',').pop().trim())
+  const inainte = nou.split(',').slice(0, -1).join(',')
+  const sugestii = cauta ? folosite.filter((t) => norm(t).includes(cauta) && !tags.includes(t)).slice(0, 5) : []
+  return (
+    <div>
+      <div className="label">Etichete</div>
+      {tags.length > 0 && (
+        <div className="tags">
+          {tags.map((t) => (
+            <button key={t} type="button" className="chip on" title="Scoate eticheta" onClick={() => setF({ ...f, tags: tags.filter((x) => x !== t) })}>{t} <X size={14} aria-hidden="true" /></button>
+          ))}
+        </div>
+      )}
+      <div className="row" style={{ marginTop: 8 }}>
+        <input className="grow" value={nou} maxLength={60} enterKeyHint="done" placeholder="Scrie o etichetă…" aria-label="Scrie o etichetă…"
+          onChange={(e) => setF({ ...f, tagNou: e.target.value })}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adauga(nou) } }} />
+        <button type="button" className="btn" disabled={!nou.trim()} onClick={() => adauga(nou)} aria-label="Adaugă eticheta"><Plus size={18} /></button>
+      </div>
+      {sugestii.length > 0 && (
+        <div className="tags">
+          {sugestii.map((t) => <button key={t} type="button" className="chip" onClick={() => adauga(inainte + ',' + t)}>{t}</button>)}
+        </div>
+      )}
+    </div>
+  )
+}
 
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
 
@@ -41,8 +83,7 @@ export function Songs() {
   const all = r.data || []
   const pending = all.filter((s) => s.approved === false)
   const seen = opened(me?.id)
-  const tagsUsed = [...TAGS, ...[...new Set(all.flatMap((s) => s.tags || []))].filter((t) => !TAGS.includes(t)).sort()]
-    .filter((t) => all.some((s) => s.approved !== false && s.tags?.includes(t)))
+  const tagsUsed = eticheteDin(all.filter((s) => s.approved !== false))
   const list = all.filter((s) => s.approved !== false).filter((s) => !tag || s.tags?.includes(tag)).filter((s) => norm(`${s.title} ${s.number} ${s.author} ${s.tags?.join(' ')}`).includes(norm(q)))
     .sort(sort === 'az' ? abc
       : sort === 'nou' ? (a, b) => (b.created_at || '').localeCompare(a.created_at || '') || abc(a, b)
@@ -305,9 +346,9 @@ function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
 }
 
 // Ce se salvează din editarea unei cântări și dacă diferă de ce e în bază
-const rand = (f) => ({
+const rand = (f, folosite) => ({
   title: f.title.trim(),
-  lyrics: f.lyrics.trim() || null, tags: f.tags,
+  lyrics: f.lyrics.trim() || null, tags: cuEtichete(f.tags, f.tagNou, folosite),
 })
 const schimbat = (row, s) => Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'tags' ? (s[k] || []) : (s[k] ?? null)))
 
@@ -326,6 +367,7 @@ export function SongDetail({ id, editing = false }) {
   const draftKey = 'ciorna-' + id
   const r = useLoad(() => Promise.all([api.getSong(id), api.songHistory(id)]), [id])
   const s0 = r.data?.[0]
+  const folosite = eticheteDin(useLoad(() => (ed ? api.listSongs(cid) : null), [cid, ed]).data)
   useEffect(() => localStorage.setItem('lyricsSize', size), [size])
   useEffect(() => {
     if (ed && s0 && !f) {
@@ -363,7 +405,7 @@ export function SongDetail({ id, editing = false }) {
   async function finish() {
     if (!f) return setEd(false)
     if (!f.title.trim()) return toast('Titlul nu poate fi gol')
-    const row = rand(f)
+    const row = rand(f, folosite)
     if (schimbat(row, s)) {
       await api.saveSong({ id, ...row })
       toast('Salvat')
@@ -433,14 +475,7 @@ export function SongDetail({ id, editing = false }) {
           {ed && f ? (
             <div className="card form">
               <label>Titlu<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-              <div className="label">Etichete</div>
-              <div className="tags">
-                {[...TAGS, ...f.tags.filter((t) => !TAGS.includes(t))].map((t) => {
-                  const on = f.tags.includes(t)
-                  return <button key={t} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                    onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...f.tags, t] })}>{t}</button>
-                })}
-              </div>
+              <Etichete f={f} setF={setF} folosite={folosite} />
               <div className="label">Partitura (PDF)</div>
               <span className="muted small">{pdfBusy ? 'Se încarcă partitura…' : s.pdf_path ? 'Are partitură. Scanează sau alege alt fișier ca s-o înlocuiești.' : 'Fără partitură.'}</span>
               <div className="pdf-pick">
@@ -610,6 +645,7 @@ export function SongForm({ id }) {
 function SongFormInner({ id, song, reload }) {
   const { cid, leader } = useSession()
   const [f, setF] = useState(() => song ? { ...song, tags: song.tags || [] } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: [] })
+  const folosite = eticheteDin(useLoad(() => api.listSongs(cid), [cid]).data)
   const [pdf, setPdf] = useState(null)
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
   const [audio, setAudio] = useState({})
@@ -628,7 +664,7 @@ function SongFormInner({ id, song, reload }) {
       const row = {
         id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
         song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null,
-        tags: f.tags || [], pdf_path: song?.pdf_path || null,
+        tags: cuEtichete(f.tags, f.tagNou, folosite), pdf_path: song?.pdf_path || null,
         ...(leader ? {} : { approved: false }), // coristul doar propune; aprobă un dirijor
       }
       let saved = await api.saveSong(row)
@@ -691,14 +727,7 @@ function SongFormInner({ id, song, reload }) {
               </Suspense>
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
-            <div className="label">Etichete</div>
-            <div className="tags">
-              {[...TAGS, ...(f.tags || []).filter((t) => !TAGS.includes(t))].map((t) => {
-                const on = f.tags?.includes(t)
-                return <button key={t} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                  onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...(f.tags || []), t] })}>{t}</button>
-              })}
-            </div>
+            <Etichete f={f} setF={setF} folosite={folosite} />
             {leader && (
               <label>Înregistrare cor (audio)
                 <input type="file" accept={AUDIO_ACCEPT} onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
