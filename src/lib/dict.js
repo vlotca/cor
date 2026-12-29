@@ -357,7 +357,7 @@ export const DICT = [
   ['Parolă nouă', 'New password', 'Contraseña nueva'],
 
   // Cântări
-  ['Caută după titlu sau etichetă…', 'Search by title or tag…', 'Buscar por título o etiqueta…'],
+  ['Caută după titlu…', 'Search by title…', 'Buscar por título…'],
   ['Propunerile mele', 'My proposals', 'Mis propuestas'],
   ['De aprobat', 'To approve', 'Por aprobar'],
   ['De aprobat ({})', 'To approve ({})', 'Por aprobar ({})'],
@@ -411,10 +411,6 @@ export const DICT = [
   ['Tonalitate', 'Key', 'Tonalidad'],
   ['ex. Sol major', 'e.g. G major', 'p. ej. Sol mayor'],
   ['Autor / compozitor', 'Author / composer', 'Autor / compositor'],
-  ['Etichete', 'Tags', 'Etiquetas'],
-  ['Scrie o etichetă…', 'Type a tag…', 'Escribe una etiqueta…'],
-  ['Adaugă eticheta', 'Add tag', 'Añadir etiqueta'],
-  ['Scoate eticheta', 'Remove tag', 'Quitar etiqueta'],
   ['Crăciun', 'Christmas', 'Navidad'],
   ['Paște', 'Easter', 'Pascua'],
   ['Sabat', 'Sabbath', 'Sábado'],

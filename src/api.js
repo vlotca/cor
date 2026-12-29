@@ -306,7 +306,7 @@ export const api = {
 
   // ─── Cântări ───
   async listSongs(c) {
-    const cols = 'id, title, number, author, song_key, tags, pdf_path, created_at, song_audio(voice, created_at)'
+    const cols = 'id, title, number, author, song_key, pdf_path, created_at, song_audio(voice, created_at)'
     const r = await sb.from('songs').select(cols + ', approved, created_by').eq('choir_id', c).order('title')
     // înainte de migrarea 007 coloana „approved” nu există: lista merge ca înainte
     if (r.error && /approved/.test(r.error.message)) return ok(await sb.from('songs').select(cols).eq('choir_id', c).order('title'))
