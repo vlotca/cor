@@ -108,7 +108,6 @@ header.top h1 { font-size: 1.2rem; margin: 0; flex: 1; white-space: nowrap; over
 .icon-btn.light { color: #fff; }
 .chip { border: 1px solid var(--line); background: var(--card); border-radius: 20px; padding: 5px 11px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
 .chip.on { background: var(--pr); color: #fff; border-color: var(--pr); }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .badge { font-size: 0.75rem; background: var(--pr2); color: var(--pr); border-radius: 6px; padding: 2px 7px; font-weight: 600; }
 
 .form { display: flex; flex-direction: column; gap: 12px; }
@@ -623,7 +622,6 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .cal-grid button.on { background: var(--pr); color: #fff; }
 :root[data-theme='dark'] .cal-grid button.on { color: #10141d; }
 :root .ann-card.ann-exp, :root[data-theme="dark"] .ann-card.ann-exp { background: var(--card); border-left: 4px solid #8a8f99; opacity: 0.6; box-shadow: none; }
-.tag-filter { margin: 0 0 10px; }
 
 /* „Știai că…?”, jos pe Acasă */
 .home .stiai { gap: 6px; }
