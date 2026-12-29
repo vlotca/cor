@@ -87,13 +87,15 @@ function played(label) {
 }
 
 // MIDI: dirijorul urcă un .mid, toți îl ascultă în browser (tempo, piste separate)
+const midiGresit = (file) => !/\.(mid|midi)$/i.test(file.name) ? 'Alege un fișier .mid' : file.size > 5 * 1024 * 1024 ? `„${file.name}” are peste 5 MB` : ''
+const midiEroare = (e) => /voice_check/.test(e.message) ? 'Lipsește migrarea 019_midi.sql în Supabase' : e.message
 export function MidiSection({ song, row, reload, edit, onPlaying, voicesOpen, onVoices }) {
   const { cid, choir } = useSession()
   const [busy, setBusy] = useState(false)
   async function upload(file) {
     if (!file) return
-    if (!/\.(mid|midi)$/i.test(file.name)) return toast('Alege un fișier .mid', 'error')
-    if (file.size > 5 * 1024 * 1024) return toast(`„${file.name}” are peste 5 MB`, 'error')
+    const gresit = midiGresit(file)
+    if (gresit) return toast(gresit, 'error')
     setBusy(true)
     try {
       await api.setAudio(song.id, 'midi', await api.upload(cid, song.id, file))
@@ -101,7 +103,7 @@ export function MidiSection({ song, row, reload, edit, onPlaying, voicesOpen, on
       toast('MIDI salvat')
       reload()
     } catch (e) {
-      toast(/voice_check/.test(e.message) ? 'Lipsește migrarea 019_midi.sql în Supabase' : e.message, 'error')
+      toast(midiEroare(e), 'error')
     }
     setBusy(false)
   }
@@ -186,7 +188,7 @@ function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
   const open = sec === k
   return (
     <>
-      <button className="list-row" onClick={() => setSec(sec === k ? null : k)} aria-expanded={open}>
+      <button type="button" className="list-row" onClick={() => setSec(sec === k ? null : k)} aria-expanded={open}>
         <I size={18} className="menu-ic" /><span className="grow">{label}</span>
         {note && <span className="muted small">{note}</span>}
         {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -484,6 +486,9 @@ function SongFormInner({ id, song }) {
   const { cid, leader } = useSession()
   const [f, setF] = useState(() => song || { title: '', number: '', author: '', song_key: '', lyrics: '' })
   const [pdf, setPdf] = useState(null)
+  const [midi, setMidi] = useState(null)
+  const [sec, setSec] = useState(null)
+  const creata = useRef(null) // dacă pică un fișier după ce cântarea s-a creat, „Salvează” o continuă pe aceeași
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
@@ -495,25 +500,35 @@ function SongFormInner({ id, song }) {
     e.preventDefault()
     setErr('')
     try {
+      const yt = f.youtube_url?.trim()
+      if (yt && !ytId(yt)) { setSec('yt'); throw new Error('Nu pare un link YouTube valid.') }
       if (pdf?.size > MAX) throw new Error(`„${pdf.name}” are peste 25 MB`)
       setBusy('Se salvează…')
       const row = {
-        id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
+        id: id || creata.current?.id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
         song_key: f.song_key?.trim() || null, lyrics: f.lyrics?.trim() || null,
-        pdf_path: song?.pdf_path || null,
+        pdf_path: (creata.current || song)?.pdf_path || null,
+        ...(yt || song || creata.current ? { youtube_url: yt || null } : {}),
         ...(leader ? {} : { approved: false }), // coristul doar propune; aprobă un dirijor
       }
       let saved = await api.saveSong(row)
+      creata.current = saved
       if (pdf) {
         setBusy('Se încarcă partitura…')
         const path = await api.upload(cid, saved.id, pdf)
         saved = await api.saveSong({ id: saved.id, pdf_path: path })
         await api.removeFile(song?.pdf_path)
+        creata.current = saved
+        setPdf(null)
+      }
+      if (midi) {
+        setBusy('Se încarcă MIDI…')
+        await api.setAudio(saved.id, 'midi', await api.upload(cid, saved.id, midi))
       }
       toast(leader ? 'Salvat' : 'Trimis dirijorilor spre aprobare')
       go('/cantare/' + saved.id)
     } catch (e) {
-      setErr(e.message)
+      setErr(midiEroare(e))
     }
     setBusy('')
   }
@@ -551,6 +566,31 @@ function SongFormInner({ id, song }) {
               </Suspense>
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
+          </div>
+          <div className="card list menu">
+            <Sec k="lyr" icon={BookOpen} label="Versuri" note={f.lyrics?.trim() && '✓'} sec={sec} setSec={setSec}>
+              <textarea rows={12} value={f.lyrics || ''} onChange={set('lyrics')} aria-label="Versuri" placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} />
+            </Sec>
+            <Sec k="midi" icon={Music} label="MIDI" note={midi && '✓'} sec={sec} setSec={setSec}>
+              <div className="row gap4">
+                {midi && <span className="grow ellipsis small">{midi.name}</span>}
+                <label className="btn sm">
+                  {midi ? 'Înlocuiește' : <><Plus size={14} /> Urcă MIDI</>}
+                  <input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={(e) => {
+                    const file = e.target.files[0]
+                    e.target.value = ''
+                    if (!file) return
+                    const gresit = midiGresit(file)
+                    if (gresit) toast(gresit, 'error')
+                    else setMidi(file)
+                  }} />
+                </label>
+                {midi && <button type="button" className="icon-btn" onClick={() => setMidi(null)} aria-label="Șterge MIDI"><Trash2 size={16} /></button>}
+              </div>
+            </Sec>
+            <Sec k="yt" icon={MonitorPlay} label="Video YouTube" note={ytId(f.youtube_url) && '✓'} sec={sec} setSec={setSec}>
+              <input value={f.youtube_url || ''} onChange={set('youtube_url')} placeholder="Lipește linkul YouTube" aria-label="Video YouTube" inputMode="url" />
+            </Sec>
           </div>
           <div className="col-full form">
             <Err e={err} />
