@@ -51,7 +51,7 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
       <form className="form card" onSubmit={submit}>
         <label>
           Codul corului
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ex. EMAUS-MAD" maxLength={12} required autoCapitalize="characters" />
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ex. COR-1234" maxLength={12} required autoCapitalize="characters" />
         </label>
         <label>
           Numele tău

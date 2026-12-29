@@ -3,7 +3,7 @@ import { Header, useSession } from '../ui'
 // Întrebări frecvente: text static. Cele marcate 'L' le văd doar dirijorii și adminul.
 const FAQ = [
   ['Început', [
-    ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. EMAUS-MAD) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
+    ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. COR-1234) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
     ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Invită în cor” trimiți linkul pe WhatsApp, arăți codul QR sau vezi codul (ochiul).'],
     ['Pot fi în mai multe coruri?', 'Da. Din „Profil” › „Coruri”: vezi toate corurile, ceri să intri cu codul și treci de la unul la altul.'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
