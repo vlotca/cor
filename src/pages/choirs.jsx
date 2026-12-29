@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Plus, Pencil, LogIn, LogOut, Check } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, Header, Loading, Err, toast, confirmare, AsyncButton, go, nr } from '../ui'
+import { useSession, useLoad, Header, Loading, Err, toast, confirmare, AsyncButton, go, nr, invitatie } from '../ui'
 import { VoicePicker } from './choir'
 
-// Coruri: oricine vede lista și cere să intre cu codul. Administratorul general le gestionează pe toate.
+// Coruri: fiecare le vede doar pe ale lui; în altul se intră cu codul. Administratorul general le gestionează pe toate.
 export function Choirs() {
   const { sup } = useSession()
   return (
@@ -16,49 +16,31 @@ export function Choirs() {
 }
 
 function ChoirList() {
-  const { choir, cid, pick, refresh } = useSession()
+  const { cid, pick, refresh } = useSession()
   const r = useLoad(() => api.listChoirs(), [])
-  const [open, setOpen] = useState(null)
-  const [code, setCode] = useState('')
   if (r.loading && !r.data) return <Loading />
   return (
     <>
       <Err e={r.error} />
-      <p className="muted small mt0">Fiecare cor e separat: program, cântări, anunțuri. Ca să intri, ai nevoie de codul corului; dirijorul te acceptă apoi.</p>
-      {(r.data || []).map((c) => (
+      {(r.data || []).filter((c) => c.my_status).map((c) => (
         <div key={c.id} className="card form">
           <div className="row">
             <span><b>{c.name}</b> <span className="muted small">· <span>{nr(c.members, 'membru', 'membri')}</span></span></span>
             {c.my_status === 'activ' ? (
               c.id === cid ? <span className="ok small"><Check size={14} /> deschis</span> : <button className="btn sm" data-ctx="cor" onClick={() => { pick(c.id); go('/') }}>Intră</button>
-            ) : c.my_status ? <span className="muted small">în așteptare</span> : (
-              <button className="btn sm" onClick={() => { setOpen(c.id); setCode('') }}>Cere să intri</button>
-            )}
+            ) : <span className="muted small">în așteptare</span>}
           </div>
-          {c.my_status && (
-            <AsyncButton className="btn link" onClick={async () => {
-              const activ = c.my_status === 'activ'
-              if (!(await confirmare(activ ? `Ieși din ${c.name}? Ca să revii, trebuie să te accepte din nou dirijorul.` : `Retragi cererea pentru ${c.name}?`, { da: activ ? 'Ieși' : 'Retrage', pericol: true }))) return
-              await api.leaveChoir(c.id)
-              toast(activ ? 'Ai ieșit din cor' : 'Cerere retrasă')
-              r.reload()
-              await refresh()
-            }}>{c.my_status === 'activ' ? 'Ieși din cor' : 'Retrage cererea'}</AsyncButton>
-          )}
-          {open === c.id && (
-            <>
-              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Codul corului" maxLength={12} autoCapitalize="characters" />
-              <AsyncButton className="btn primary" onClick={async () => {
-                await api.joinChoir(code, choir.name, choir.voice || 'S', c.id)
-                toast('Cerere trimisă. Aștepți acceptul dirijorului.')
-                setOpen(null)
-                r.reload()
-                refresh()
-              }}>Trimite cererea</AsyncButton>
-            </>
-          )}
+          <AsyncButton className="btn link" onClick={async () => {
+            const activ = c.my_status === 'activ'
+            if (!(await confirmare(activ ? `Ieși din ${c.name}? Ca să revii, trebuie să te accepte din nou dirijorul.` : `Retragi cererea pentru ${c.name}?`, { da: activ ? 'Ieși' : 'Retrage', pericol: true }))) return
+            await api.leaveChoir(c.id)
+            toast(activ ? 'Ai ieșit din cor' : 'Cerere retrasă')
+            r.reload()
+            await refresh()
+          }}>{c.my_status === 'activ' ? 'Ieși din cor' : 'Retrage cererea'}</AsyncButton>
         </div>
       ))}
+      <button className="btn add" onClick={() => { invitatie.set(''); refresh() }}><LogIn size={18} /> Am codul altui cor</button>
     </>
   )
 }
