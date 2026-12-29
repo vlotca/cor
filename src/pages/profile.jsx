@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Bell, LogOut, Users, Pencil, Library, ChevronDown, ChevronUp, Palette, Languages, Lock, CloudUpload, QrCode } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Err, toast, confirmare, AsyncButton, VoiceTag } from '../ui'
-import { VoicePicker } from './choir'
 import { MfaSettings } from './mfa'
 import { PasskeySettings } from './passkey'
 import { KeySettings, useKeyInfo } from './cheie'
@@ -14,7 +13,6 @@ import { ROLES, VOICES } from '../config'
 export function Profile() {
   const { me, choir, cid, refresh, sup } = useSession()
   const [name, setName] = useState(choir.name)
-  const [voice, setVoice] = useState(choir.voice)
   const [push, setPush] = useState(null)
   const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
@@ -25,7 +23,7 @@ export function Profile() {
   }, [])
 
   async function save() {
-    await api.updateMe(cid, { name: name.trim(), voice })
+    await api.updateMe(cid, { name: name.trim() })
     await refresh()
     setEdit(false)
     toast('Salvat')
@@ -57,10 +55,8 @@ export function Profile() {
           <div className="card form">
             <div className="muted small">{me.email}{rol && <> · <span>{rol}</span></>} · {choir.choir_name}</div>
             <label>Numele<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-            <div className="label">Vocea</div>
-            <VoicePicker value={voice} onChange={setVoice} />
             <AsyncButton className="btn primary" onClick={save}>Salvează</AsyncButton>
-            <button className="btn link" onClick={() => { setName(choir.name); setVoice(choir.voice); setEdit(false) }}>Anulează</button>
+            <button className="btn link" onClick={() => { setName(choir.name); setEdit(false) }}>Anulează</button>
           </div>
         ) : (
           <div className="card me-card">

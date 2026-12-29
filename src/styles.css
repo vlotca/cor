@@ -178,6 +178,7 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .audio-pick > span { display: flex; align-items: center; gap: 6px; }
 .voice { flex: none; }
 .member { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); }
+.member-name { background: none; border: 0; padding: 0; text-align: left; }
 .member select { width: auto; padding: 4px 6px; font-size: 0.85rem; }
 .invite-code { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--pr2); }
 .invite-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
