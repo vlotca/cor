@@ -4,10 +4,12 @@ import { Header, useSession } from '../ui'
 const FAQ = [
   ['Început', [
     ['Cum intru în cor?', 'Îți faci cont cu emailul, apoi scrii codul corului (de ex. COR-1234) sau deschizi linkul primit de la dirijor. Rămâi „în așteptare” până te acceptă un dirijor.'],
-    ['De unde iau codul corului?', 'De la dirijor sau de la orice membru al corului: în „Profil” › „Membrii corului” › „Invită în cor” trimiți linkul pe WhatsApp, arăți codul QR sau vezi codul (ochiul).'],
-    ['Pot fi în mai multe coruri?', 'Da. Din „Profil” › „Coruri”: vezi toate corurile, ceri să intri cu codul și treci de la unul la altul.'],
+    ['De unde iau codul corului?', 'De la dirijorul corului. Îți poate trimite și un link sau îți arată un cod QR.'],
+    ['Pot fi în mai multe coruri?', 'Da, dacă ai codul celuilalt cor de la dirijorul lui. În „Profil” › „Coruri” apasă „Am codul altui cor”. După ce ești acceptat, tot de acolo treci de la unul la altul.'],
+    ['Cum invit pe cineva în cor?', '„Admin” › „Invită în cor”: trimiți linkul pe WhatsApp, arăți codul QR sau vezi codul (ochiul). Apoi accepți cererea din „Membrii corului”.', 'L'],
     ['Cum instalez aplicația pe telefon?', 'Android (Chrome): meniul ⋮ › „Instalează aplicația” sau „Adaugă pe ecranul de pornire”. iPhone (Safari): butonul Partajează › „Adaugă pe ecranul principal”. Apoi o deschizi din iconița nouă, ca pe orice aplicație.'],
-    ['Cum îmi schimb numele sau vocea?', 'În „Profil” apasă „Modifică”, alege vocea (Sopran, Alto, Tenor, Bas) și salvează.'],
+    ['Cum îmi schimb numele sau vocea?', 'Numele: în „Profil” apasă „Modifică”. Vocea o alegi doar la înscriere; dacă se schimbă, o modifică dirijorul.'],
+    ['Cum schimb vocea unui corist?', '„Profil” › „Membrii corului”: deschizi vocea lui, apeși pe nume și alegi vocea nouă.', 'L'],
   ]],
   ['Program și prezență', [
     ['Unde văd repetițiile și programul?', 'Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare. Acolo apar următoarele 3 luni; restul e în „Toate programele”.'],
@@ -16,9 +18,9 @@ const FAQ = [
     ['Cine pune programul și anunțurile?', 'Dirijorii, de pe prima pagină: creionul din colț sau „Adaugă” sub fiecare secțiune.', 'L'],
   ]],
   ['Cântări', [
-    ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul.', 'L'],
+    ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul. Tot acolo poți pune versurile, fișierul MIDI și linkul YouTube.', 'L'],
     ['Cum scanez o partitură de hârtie?', 'În formularul cântării apasă „Scanează cu camera”. Pune foaia pe o masă, cu lumină bună. Aplicația găsește colțurile, îndreaptă pagina și o face alb-negru. Poți scana mai multe pagini, apoi se salvează ca PDF.', 'L'],
-    ['Cum ascult vocea mea?', 'În pagina cântării, la audio, găsești înregistrarea pentru vocea ta și cea cu tot corul. Cele cu tot corul se păstrează 6 luni.'],
+    ['Cum ascult vocea mea?', 'Dacă are MIDI, deschide cântarea › „MIDI” › „Voci” și apasă „Solo” lângă vocea ta. Poți și să încetinești sau să repeți.'],
   ]],
   ['Partitura și adnotări', [
     ['Cum scriu pe partitură?', 'Deschide partitura și alege creionul, markerul, textul sau guma. Mărești cu două degete.'],
@@ -27,6 +29,7 @@ const FAQ = [
   ]],
   ['Chat', [
     ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active. Fișierele audio și video se păstrează 3 luni.'],
+    ['Pot programa un mesaj?', 'Da. Scrie mesajul, apasă ceasul de lângă „Trimite” și alege data și ora. Se trimite singur, chiar cu telefonul închis. Până atunci îl vezi doar tu și îl poți șterge. Merge doar cu text, fără fișiere.'],
     ['Cum îmi păstrez chatul dacă schimb telefonul?', 'În „Profil” › „Copia chatului” apeși „Salvează în Google Drive” sau notezi codul de recuperare. Pe telefonul nou intri în cont, deschizi chatul și apeși „Recuperează din Google Drive” sau scrii codul.'],
   ]],
   ['Notificări și cont', [
