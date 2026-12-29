@@ -1,4 +1,3 @@
-export const RECORDING_DAYS = 183
 // Legătura cu Supabase (conturi, bază de date, fișiere, notificări).
 import './lib/drive' // primul: ia răspunsul Google din adresă înaintea clientului Supabase
 import { createClient } from '@supabase/supabase-js'
@@ -314,10 +313,7 @@ export const api = {
     return ok(r)
   },
   async getSong(id) {
-    const s = ok(await sb.from('songs').select('*, song_audio(id, voice, path, created_at)').eq('id', id).maybeSingle())
-    const limit = Date.now() - RECORDING_DAYS * 864e5
-    if (s) s.song_audio = s.song_audio.filter((a) => a.voice !== 'toate' || new Date(a.created_at) > limit)
-    return s
+    return ok(await sb.from('songs').select('*, song_audio(id, voice, path, created_at)').eq('id', id).maybeSingle())
   },
   async saveSong(s) {
     const { id, song_audio, ...row } = s
@@ -346,15 +342,6 @@ export const api = {
   },
   async setAudio(songId, voice, path) {
     ok(await sb.from('song_audio').upsert({ song_id: songId, voice, path, created_at: new Date().toISOString() }, { onConflict: 'song_id,voice' }))
-  },
-  // înregistrările „Tot corul” se șterg după 6 luni (le curăță un dirijor când deschide Cântări)
-  async cleanOldRecordings(c) {
-    const limit = new Date(Date.now() - RECORDING_DAYS * 864e5).toISOString()
-    const { data } = await sb.from('song_audio').select('id, path, songs!inner(choir_id)').eq('voice', 'toate').eq('songs.choir_id', c).lt('created_at', limit)
-    for (const a of data || []) {
-      await sb.storage.from('cor').remove([a.path])
-      await sb.from('song_audio').delete().eq('id', a.id)
-    }
   },
   deleteAudio: async (id) => ok(await sb.from('song_audio').delete().eq('id', id)),
 

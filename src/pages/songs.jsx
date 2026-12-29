@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { Plus, Pencil, FileText, Music, Search, Volume2, Trash2, Repeat, Minus, ScanLine, Check, X, MonitorPlay, ChevronDown, ChevronUp, Maximize2, ChevronLeft, ChevronRight, BookOpen, Headphones } from 'lucide-react'
-import { api, RECORDING_DAYS } from '../api'
-import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, VoiceTag, scurt, norm } from '../ui'
-import { VOICES } from '../config'
+import { api } from '../api'
+import { useSession, useLoad, Header, Loading, Err, Empty, go, toast, confirmare, AsyncButton, scurt, norm } from '../ui'
 
 const Scanner = lazy(() => import('./scanner'))
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
-
-// application/ogg + extensii: Android deschide selectorul de fișiere (cu dosare), nu doar biblioteca audio, care ascunde notele WhatsApp
-const AUDIO_ACCEPT = 'audio/*,application/ogg,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav,.flac'
-const AUDIO_VOICES = { ...VOICES, toate: 'Tot corul' }
 
 // Momentul ultimei deschideri a fiecărei cântări, pentru fiecare utilizator (ținut pe dispozitiv)
 const openedKey = (uid) => 'songOpened-' + uid
@@ -66,20 +61,12 @@ function Etichete({ f, setF, folosite }) {
 const abc = (a, b) => a.title.localeCompare(b.title, 'ro', { sensitivity: 'base' })
 
 export function Songs() {
-  const { cid, leader, me, choir } = useSession()
-  // iconița de sunet doar dacă omul chiar are ce asculta (coristul: vocea lui, tot corul, MIDI)
-  const areSunet = (s) => s.song_audio?.some((a) => (a.voice === 'toate' ? new Date(a.created_at) > Date.now() - RECORDING_DAYS * 864e5 : leader || a.voice === 'midi' || a.voice === choir.voice))
+  const { cid, leader, me } = useSession()
   const [q, setQ] = useState('')
   const [sort, setSort] = useState(() => SORTS[localStorage.getItem('songSort')] ? localStorage.getItem('songSort') : 'recent')
   const pickSort = (v) => { setSort(v); localStorage.setItem('songSort', v) }
   const [tag, setTag] = useState('')
   const r = useLoad(() => api.listSongs(cid), [cid])
-  useEffect(() => {
-    const k = 'recClean-' + cid
-    if (!leader || Date.now() - (+localStorage.getItem(k) || 0) < 864e5) return
-    localStorage.setItem(k, Date.now())
-    api.cleanOldRecordings(cid).catch(() => {})
-  }, [cid, leader])
   const all = r.data || []
   const pending = all.filter((s) => s.approved === false)
   const seen = opened(me?.id)
@@ -131,7 +118,7 @@ export function Songs() {
                   {s.author && <span className="muted small"> · {s.author}</span>}
                 </span>
                 {s.pdf_path && <FileText size={16} className="muted" aria-label="are partitură" />}
-                {areSunet(s) && <Volume2 size={16} className="muted" aria-label="are audio" />}
+                {s.song_audio?.some((a) => a.voice === 'midi') && <Volume2 size={16} className="muted" aria-label="are MIDI" />}
               </a>
             ))}
           </div>
@@ -149,34 +136,6 @@ function played(label) {
   lastPlay = Date.now()
   const id = location.hash.split('/')[2]
   api.logActivity(localStorage.getItem('choir'), 'audio', /^[0-9a-f-]{36}$/.test(id || '') ? id : null, label)
-}
-
-function Player({ path, label, mine }) {
-  const [url, setUrl] = useState(null)
-  const [rate, setRate] = useState(1)
-  const [loop, setLoop] = useState(false)
-  const [el, setEl] = useState(null)
-  useEffect(() => {
-    api.fileUrl(path).then(setUrl, () => {})
-  }, [path])
-  useEffect(() => {
-    if (el) {
-      el.playbackRate = rate
-      el.preservesPitch = true
-    }
-  }, [el, rate, url])
-  return (
-    <div className={'player' + (mine ? ' mine' : '')}>
-      <div className="row">
-        <b>{label}{mine ? ' (vocea ta)' : ''}</b>
-        <div className="row gap4">
-          <button className="chip" onClick={() => setRate(rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1)} title="Viteza">{rate === 1 ? '1×' : rate + '×'}</button>
-          <button className={'chip' + (loop ? ' on' : '')} onClick={() => setLoop(!loop)} aria-pressed={loop} title="Repetă"><Repeat size={14} /></button>
-        </div>
-      </div>
-      {url ? <audio ref={setEl} src={url} onPlay={() => played(label)} controls loop={loop} preload="none" /> : <div className="muted small">…</div>}
-    </div>
-  )
 }
 
 // MIDI: dirijorul urcă un .mid, toți îl ascultă în browser (tempo, piste separate)
@@ -220,62 +179,6 @@ export function MidiSection({ song, row, reload, edit, onPlaying, voicesOpen, on
           {row && <button className="icon-btn" onClick={del} aria-label="Șterge MIDI"><Trash2 size={16} /></button>}
         </div>
       )}
-    </div>
-  )
-}
-
-// Audio pe voci: toți ascultă; dirijorii urcă / înlocuiesc / șterg direct aici, pe fiecare voce
-export function AudioSection({ song, reload, edit }) {
-  const { cid, choir, leader } = useSession()
-  const [busy, setBusy] = useState('')
-  // coristul aude doar vocea lui (și înregistrarea cu toate vocile); dirijorii le văd pe toate
-  const order = leader ? ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)] : ['toate', choir.voice]
-  const voices = [...new Set(order)].filter((v) => AUDIO_VOICES[v])
-  const have = (v) => song.song_audio?.find((a) => a.voice === v)
-  const shown = edit ? voices : voices.filter(have)
-  if (!shown.length) return null
-  async function upload(v, file) {
-    if (!file) return
-    if (file.size > 25 * 1024 * 1024) return toast(`„${file.name}” are peste 25 MB`, 'error')
-    setBusy(v)
-    try {
-      const old = have(v)?.path
-      await api.setAudio(song.id, v, await api.upload(cid, song.id, file))
-      await api.removeFile(old)
-      toast('Audio salvat: ' + AUDIO_VOICES[v])
-      reload()
-    } catch (e) {
-      toast(e.message, 'error')
-    }
-    setBusy('')
-  }
-  async function del(a) {
-    if (!(await confirmare(`Ștergi audio pentru ${AUDIO_VOICES[a.voice]}?`, { da: 'Șterge', pericol: true }))) return
-    await api.deleteAudio(a.id)
-    await api.removeFile(a.path)
-    reload()
-  }
-  return (
-    <div className="audio-section">
-      {shown.map((v) => {
-        const a = have(v)
-        return (
-          <div key={v} className="audio-slot">
-            {a ? <Player key={a.path} path={a.path} label={AUDIO_VOICES[v]} mine={v === choir.voice} /> : (
-              <div className="player empty-slot"><b>{v !== 'toate' && <VoiceTag v={v} />} {AUDIO_VOICES[v]}</b> <span className="muted small">fără audio</span></div>
-            )}
-            {edit && (
-              <div className="row gap4 audio-actions">
-                <label className="btn sm">
-                  {busy === v ? 'Se încarcă…' : a ? 'Înlocuiește' : <><Plus size={14} /> Urcă audio</>}
-                  <input type="file" accept={AUDIO_ACCEPT} hidden disabled={!!busy} onChange={(e) => { upload(v, e.target.files[0]); e.target.value = '' }} />
-                </label>
-                {a && <button className="icon-btn" onClick={() => del(a)} aria-label={'Șterge audio ' + AUDIO_VOICES[v]}><Trash2 size={16} /></button>}
-              </div>
-            )}
-          </div>
-        )
-      })}
     </div>
   )
 }
@@ -330,7 +233,7 @@ export function YouTubeSection({ song, reload, edit }) {
   )
 }
 
-// Meniu: o singură secțiune deschisă; audio/MIDI rămân montate (nu se oprește sunetul la închidere)
+// Meniu: o singură secțiune deschisă; MIDI rămâne montat (nu se oprește sunetul la închidere)
 function Sec({ k, icon: I, label, note, keep, children, sec, setSec }) {
   const open = sec === k
   return (
@@ -353,7 +256,7 @@ const rand = (f, folosite) => ({
 const schimbat = (row, s) => Object.entries(row).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === 'tags' ? (s[k] || []) : (s[k] ?? null)))
 
 export function SongDetail({ id, editing = false }) {
-  const { cid, leader, choir, me } = useSession()
+  const { cid, leader, me } = useSession()
   const [ed, setEd] = useState(editing)
   const [sec, setSec] = useState(null) // o singură secțiune deschisă
   const [size, setSize] = useState(() => +localStorage.getItem('lyricsSize') || 18)
@@ -391,9 +294,7 @@ export function SongDetail({ id, editing = false }) {
   if (r.loading && !r.data) return <><Header title="Cântare" back="/cantari" /><Loading /></>
   const [s, hist] = r.data || []
   if (!s) return <><Header title="Cântare" back="/cantari" /><main><Err e={r.error || 'Cântarea nu mai există.'} /></main></>
-  const order = ['toate', choir.voice, ...Object.keys(VOICES).filter((v) => v !== choir.voice)]
   const midiRow = s.song_audio.find((a) => a.voice === 'midi')
-  const audio = s.song_audio.filter((a) => a.voice !== 'midi').sort((a, b) => order.indexOf(a.voice) - order.indexOf(b.voice))
   const proposal = s.approved === false
   const canEdit = leader
   async function saveLyrics() {
@@ -440,7 +341,7 @@ export function SongDetail({ id, editing = false }) {
     go('/cantari')
   }
   async function delSong() {
-    if (!(await confirmare(`Ștergi „${s.title}” din repertoriu? Se șterg și partitura, audio și MIDI.`, { da: 'Șterge', pericol: true }))) return
+    if (!(await confirmare(`Ștergi „${s.title}” din repertoriu? Se șterg și partitura și MIDI.`, { da: 'Șterge', pericol: true }))) return
     await Promise.all([api.removeFile(s.pdf_path), ...(s.song_audio || []).map((a) => api.removeFile(a.path))])
     await api.deleteSong(id)
     nesalvat.current = false
@@ -528,11 +429,6 @@ export function SongDetail({ id, editing = false }) {
                 )}
               </Sec>
             )}
-            {((leader && ed) || audio.some((a) => a.voice === 'toate' || a.voice === choir.voice) || (leader && audio.length > 0)) && (
-              <Sec {...m} k="audio" icon={Volume2} label="Audio" keep>
-                <AudioSection song={s} reload={r.reload} edit={leader && ed} />
-              </Sec>
-            )}
             {((leader && ed) || midiRow) && (
               <Sec {...m} k="midi" icon={Music} label="MIDI" keep>
                 <MidiSection song={s} row={midiRow} reload={r.reload} edit={leader && ed} voicesOpen={midiVoices} onVoices={() => setMidiVoices(!midiVoices)} />
@@ -571,11 +467,9 @@ function strofe(text) {
 }
 
 function Sing({ song, reload, onClose }) {
-  const { leader, choir } = useSession()
   const title = song.title
   const parts = strofe(song.lyrics)
   const midi = song.song_audio?.find((a) => a.voice === 'midi')
-  const hasAudio = song.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice)
   const [i, setI] = useState(0)
   const [ui, setUi] = useState(true) // bara de sus/jos; atingerea pe mijloc o ascunde
   const [audio, setAudio] = useState(false)
@@ -604,15 +498,14 @@ function Sing({ song, reload, onClose }) {
         <button className="sing-chip" onClick={onClose} aria-label="Închide"><X size={18} /></button>
         <span className="sing-title">{title}</span>
         <span className="row gap4">
-          {hasAudio && <button className={'sing-chip' + (audio || midiOn ? ' gold' : '')} onClick={() => { setAudio(!audio); setAudioSeen(true) }} aria-label="Audio și MIDI"><Headphones size={16} /></button>}
+          {midi && <button className={'sing-chip' + (audio || midiOn ? ' gold' : '')} onClick={() => { setAudio(!audio); setAudioSeen(true) }} aria-label="MIDI"><Headphones size={16} /></button>}
           <button className="sing-chip" onClick={() => setSize(Math.max(18, size - 3))} aria-label="Litere mai mici"><Minus size={16} /></button>
           <button className="sing-chip" onClick={() => setSize(Math.min(56, size + 3))} aria-label="Litere mai mari"><Plus size={16} /></button>
         </span>
       </div>}
       {audioSeen && (
         <div className="score-audio" style={audio ? undefined : { display: 'none' }} onClick={(e) => e.stopPropagation()}>
-          <AudioSection song={song} reload={reload} />
-          {midi && <MidiSection song={song} row={midi} reload={reload} onPlaying={setMidiOn} />}
+          <MidiSection song={song} row={midi} reload={reload} onPlaying={setMidiOn} />
         </div>
       )}
       <div className="sing-body" onClick={(e) => {
@@ -639,16 +532,15 @@ export function SongForm({ id }) {
   const r = useLoad(() => (id ? api.getSong(id) : null), [id])
   if (!leader) return <><Header title="Cântare" back /><main><Empty>Doar dirijorii adaugă și modifică cântări.</Empty></main></>
   if (r.loading) return <><Header title={id ? 'Editează' : 'Cântare nouă'} back /><Loading /></>
-  return <SongFormInner id={id} song={r.data} reload={r.reload} />
+  return <SongFormInner id={id} song={r.data} />
 }
 
-function SongFormInner({ id, song, reload }) {
+function SongFormInner({ id, song }) {
   const { cid, leader } = useSession()
   const [f, setF] = useState(() => song ? { ...song, tags: song.tags || [] } : { title: '', number: '', author: '', song_key: '', lyrics: '', tags: [] })
   const folosite = eticheteDin(useLoad(() => api.listSongs(cid), [cid]).data)
   const [pdf, setPdf] = useState(null)
   const [scan, setScan] = useState(() => location.hash.includes('scan=1'))
-  const [audio, setAudio] = useState({})
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -659,7 +551,7 @@ function SongFormInner({ id, song, reload }) {
     e.preventDefault()
     setErr('')
     try {
-      for (const file of [pdf, ...Object.values(audio)].filter(Boolean)) if (file.size > MAX) throw new Error(`„${file.name}” are peste 25 MB`)
+      if (pdf?.size > MAX) throw new Error(`„${pdf.name}” are peste 25 MB`)
       setBusy('Se salvează…')
       const row = {
         id, choir_id: cid, title: f.title.trim(), number: f.number?.trim() || null, author: f.author?.trim() || null,
@@ -674,12 +566,6 @@ function SongFormInner({ id, song, reload }) {
         saved = await api.saveSong({ id: saved.id, pdf_path: path })
         await api.removeFile(song?.pdf_path)
       }
-      for (const [v, file] of Object.entries(audio)) {
-        setBusy(`Se încarcă audio ${AUDIO_VOICES[v]}…`)
-        const old = song?.song_audio?.find((a) => a.voice === v)?.path
-        await api.setAudio(saved.id, v, await api.upload(cid, saved.id, file))
-        await api.removeFile(old)
-      }
       toast(leader ? 'Salvat' : 'Trimis dirijorilor spre aprobare')
       go('/cantare/' + saved.id)
     } catch (e) {
@@ -687,14 +573,8 @@ function SongFormInner({ id, song, reload }) {
     }
     setBusy('')
   }
-  async function delAudio(a) {
-    if (!(await confirmare(`Ștergi audio pentru ${AUDIO_VOICES[a.voice]}?`, { da: 'Șterge', pericol: true }))) return
-    await api.deleteAudio(a.id)
-    await api.removeFile(a.path)
-    reload()
-  }
   async function del() {
-    if (!(await confirmare('Ștergi cântarea cu partitura și audio?', { da: 'Șterge', pericol: true }))) return
+    if (!(await confirmare('Ștergi cântarea cu partitura și MIDI?', { da: 'Șterge', pericol: true }))) return
     await Promise.all([api.removeFile(song.pdf_path), ...song.song_audio.map((a) => api.removeFile(a.path))])
     await api.deleteSong(id)
     go('/cantari')
@@ -728,13 +608,6 @@ function SongFormInner({ id, song, reload }) {
             )}
             <label>Titlu<input value={f.title} onChange={set('title')} required /></label>
             <Etichete f={f} setF={setF} folosite={folosite} />
-            {leader && (
-              <label>Înregistrare cor (audio)
-                <input type="file" accept={AUDIO_ACCEPT} onChange={(e) => setAudio(e.target.files[0] ? { ...audio, toate: e.target.files[0] } : {})} />
-                {audio.toate ? <span className="ok small">✓ {audio.toate.name} — se încarcă când apeși Salvează</span>
-                  : song?.song_audio?.some((a) => a.voice === 'toate') && <span className="muted small">Are deja înregistrare. Alege alt fișier ca s-o înlocuiești.</span>}
-              </label>
-            )}
           </div>
           <div className="col-full form">
             <Err e={err} />

@@ -8,7 +8,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, X, Pencil, Highlighter, Type, Eraser, Undo2, Eye, EyeOff, Check, Minimize2, Headphones, MonitorPlay, Settings2 } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Err, go, toast } from '../ui'
-import { AudioSection, MidiSection, YouTubeSection, ytId } from './songs'
+import { MidiSection, YouTubeSection, ytId } from './songs'
 import { VOICES } from '../config'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
@@ -318,7 +318,7 @@ export function Score({ id }) {
   }
   const onClick = (e) => {
     if (annotate || Date.now() - gestured.current < 400) return
-    if (audioOpen) return setAudioOpen(false) // panoul audio se retrage, MIDI-ul cântă mai departe
+    if (audioOpen) return setAudioOpen(false) // panoul se retrage, MIDI-ul cântă mai departe
     if (zr.current.s > 1) return setUi(!ui)
     const x = e.clientX / innerWidth
     if (x > 0.66) next()
@@ -369,6 +369,7 @@ export function Score({ id }) {
   const pages = [page]
   const draw = annotate ? { tool, color, add, remove } : null
   const visible = show || annotate ? anns : []
+  const midi = song.data.song_audio?.find((a) => a.voice === 'midi')
   const scopes = [['eu', 'Doar eu'], ...(choir.voice ? [['voce', 'Vocea mea (' + VOICES[choir.voice] + ')']] : []), ...(leader ? [['toti', 'Tot corul']] : [])]
 
   return (
@@ -377,8 +378,8 @@ export function Score({ id }) {
         <div className="score-bar">
           <button className="icon-btn light" onClick={() => go('/cantare/' + id)} aria-label="Închide"><X size={22} /></button>
           <div className="grow ellipsis"><b>{song.data.title}</b> <span className="muted">{page} / {total}</span></div>
-          {!annotate && song.data.song_audio?.some((a) => leader || a.voice === 'toate' || a.voice === 'midi' || a.voice === choir.voice) && (
-            <button className={'icon-btn light' + (audioOpen || midiOn ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setAudioSeen(true); setYtOpen(false) }} aria-label="Audio pe voci" title="Audio pe voci"><Headphones size={20} /></button>
+          {!annotate && midi && (
+            <button className={'icon-btn light' + (audioOpen || midiOn ? ' on' : '')} onClick={() => { setAudioOpen(!audioOpen); setAudioSeen(true); setYtOpen(false) }} aria-label="MIDI" title="MIDI"><Headphones size={20} /></button>
           )}
           {!annotate && (ytId(song.data.youtube_url) || leader) && (
             <button className={'icon-btn light' + (ytOpen ? ' on' : '')} onClick={() => { setYtOpen(!ytOpen); setAudioOpen(false) }} aria-label="Video YouTube" title="Video YouTube"><MonitorPlay size={20} /></button>
@@ -389,7 +390,7 @@ export function Score({ id }) {
             </button>
           )}
           {!annotate && leader && (
-            <button className="btn sm" onClick={() => go('/cantare/' + id + '/editare')} title="Voci, audio și video"><Settings2 size={16} /> <span>Editează</span></button>
+            <button className="btn sm" onClick={() => go('/cantare/' + id + '/editare')} title="MIDI și video"><Settings2 size={16} /> <span>Editează</span></button>
           )}
           <button className={'btn sm ' + (annotate ? 'primary' : '')} onClick={() => setAnnotate(!annotate)}>
             {annotate ? <><Check size={16} /> <span>Gata</span></> : <><Pencil size={16} /> <span>Adnotează</span></>}
@@ -398,8 +399,7 @@ export function Score({ id }) {
       )}
       {audioSeen && (
         <div className="score-audio" style={audioOpen && !annotate ? undefined : { display: 'none' }} onClick={(e) => e.stopPropagation()}>
-          <AudioSection song={song.data} reload={song.reload} />
-          {song.data.song_audio?.find((a) => a.voice === 'midi') && <MidiSection song={song.data} row={song.data.song_audio.find((a) => a.voice === 'midi')} reload={song.reload} onPlaying={setMidiOn} />}
+          {midi && <MidiSection song={song.data} row={midi} reload={song.reload} onPlaying={setMidiOn} />}
         </div>
       )}
       {ytOpen && !annotate && (
