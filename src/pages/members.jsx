@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Copy, RefreshCw, Check, X, Pencil, KeyRound, ChevronDown, ChevronUp, UserPlus, QrCode, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Header, Loading, Err, VoiceTag, toast, confirmare, AsyncButton } from '../ui'
 import { VOICES, ROLES } from '../config'
+import { VoicePicker } from './choir'
 
 export function Invite({ owner, open: o, onToggle }) {
   const { cid, choir, leader } = useSession()
@@ -58,6 +59,19 @@ export function Members() {
   const [openV, setOpenV] = useState(null)
   // Pe cine pot modifica: adminul principal pe oricine (în afară de el); adminii secundari doar dirijori și coriști
   const canEdit = (m) => admin && m.user_id !== me.id && m.user_id !== owner && (isOwner || m.role === 'corist')
+  // Vocea o schimbă doar dirijorul sau administratorul general (SQL 036)
+  const canVoice = (m) => admin && (m.user_id !== owner || isOwner)
+  const [voiceOf, setVoiceOf] = useState(null)
+  const changeVoice = async (m, v) => {
+    if (v === m.voice) return setVoiceOf(null)
+    if (!(await confirmare(`Muți pe ${m.name} la ${VOICES[v]}?`))) return
+    await act(async () => {
+      await api.setVoice(cid, m.user_id, v)
+      setVoiceOf(null)
+      setOpenV(v)
+      toast('Salvat')
+    })
+  }
   const roleOptions = [['admin', 'Dirijor'], ['corist', 'Corist']]
   const [reset, setReset] = useState(null)
   // Adminul general pune o parolă temporară (generată aici) unui membru care a uitat-o
@@ -122,10 +136,13 @@ export function Members() {
                     <span className="muted">{ms.length} {ms.length > 0 && (openV === v ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}</span>
                   </button>
                   {openV === v && ms.map((m) => (
-                    <div key={m.user_id} className="member">
-                      <span className="grow">
-                        {m.name}{m.user_id === me.id ? ' (tu)' : ''}
-                      </span>
+                    <Fragment key={m.user_id}>
+                    <div className="member">
+                      {canVoice(m) ? (
+                        <button className="grow member-name" aria-expanded={voiceOf === m.user_id} onClick={() => setVoiceOf(voiceOf === m.user_id ? null : m.user_id)}>
+                          <span>{m.name}{m.user_id === me.id ? ' (tu)' : ''}</span> <Pencil size={13} className="muted" />
+                        </button>
+                      ) : <span className="grow">{m.name}{m.user_id === me.id ? ' (tu)' : ''}</span>}
                       {canEdit(m) && isOwner ? (
                         <select value={m.role === 'dirijor' ? 'admin' : m.role} aria-label={'Rolul lui ' + m.name} onChange={(e) => act(() => api.setMember(cid, m.user_id, e.target.value, 'activ'))}>
                           {roleOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -136,6 +153,8 @@ export function Members() {
                         <button className="icon-btn" aria-label={'Scoate pe ' + m.name} onClick={() => act(async () => { if (await confirmare(`Scoți pe ${m.name} din cor?`, { da: 'Scoate', pericol: true })) await api.removeMember(cid, m.user_id) })}><X size={16} /></button>
                       )}
                     </div>
+                    {voiceOf === m.user_id && canVoice(m) && <VoicePicker value={m.voice} onChange={(v) => changeVoice(m, v)} />}
+                    </Fragment>
                   ))}
                 </div>
               )

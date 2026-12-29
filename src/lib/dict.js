@@ -250,6 +250,7 @@ export const DICT = [
   ['Scoate', 'Remove', 'Quitar'],
   ['Scoți pe {} din cor?', 'Remove {} from the choir?', '¿Quitar a {} del coro?'],
   ['Rolul lui {}', 'Role of {}', 'Rol de {}'],
+  ['Muți pe {} la {}?', 'Move {} to {}?', '¿Pasar a {} a {}?'],
   ['Scoate pe {}', 'Remove {}', 'Quitar a {}'],
   ['Membrii corului', 'Choir members', 'Miembros del coro'],
 
