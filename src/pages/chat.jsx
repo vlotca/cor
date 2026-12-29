@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useUnread } from '../lib/unread'
 import { useE2e } from '../lib/e2e'
 import { KeyBanner } from './cheie'
-import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download } from 'lucide-react'
+import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, ChevronDown, ChevronUp } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
+import { DateSel, TimeSel } from '../lib/datepick'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
 import { VOICES } from '../config'
@@ -37,6 +38,12 @@ export function Chat({ channel }) {
   const input = useRef(null)
   const [file, setFile] = useState(null)
   const [sending, setSending] = useState(false)
+  const [prog, setProg] = useState(null) // mesajele mele programate aici; null = fără SQL 039, ceasul nu apare
+  const [progOpen, setProgOpen] = useState(false)
+  const [ceas, setCeas] = useState(false)
+  const chRef = useRef(ch)
+  chRef.current = ch
+  const loadProg = () => api.listScheduled(cid, ch).then((l) => chRef.current === ch && setProg(l), () => {})
 
   useEffect(() => {
     api.myId().then(setMe).catch(() => {})
@@ -46,8 +53,12 @@ export function Chat({ channel }) {
     setMsgs(null)
     setEditing(null)
     setErr('')
+    setProg(null)
+    setCeas(false)
+    loadProg()
     api.listMessages(cid, ch).then((r) => alive && (setMsgs(r.list), setOlder(r.older))).catch((e) => alive && setErr(/messages/.test(e.message) ? 'Chatul nu e activat încă (lipsește migrarea 013_chat.sql).' : e.message))
     const off = api.onMessages(cid, ({ eventType, new: n, old }) => {
+      if (eventType === 'INSERT') setProg((l) => l && l.filter((x) => x.id !== n.id))
       if (eventType === 'INSERT' && n.channel === ch) setMsgs((m) => (m && !m.some((x) => x.id === n.id) ? [...m, n] : m))
       if (eventType === 'UPDATE' && n.channel === ch) setMsgs((m) => m && m.map((x) => (x.id === n.id ? n : x)))
       if (eventType === 'DELETE') setMsgs((m) => m && m.filter((x) => x.id !== old.id))
@@ -101,6 +112,29 @@ export function Chat({ channel }) {
       toast(/file_path|file_name|body_check|Bucket not found/.test(e.message) ? 'Lipsește migrarea 021_chat_fisiere.sql în Supabase' : e.message, 'error')
     }
     setSending(false)
+  }
+  async function programeaza(at) {
+    const body = text.trim()
+    if (!body) return
+    if (!(at > Date.now())) return toast('Alege o oră din viitor', 'error')
+    try {
+      await api.scheduleMessage(cid, ch, body, at)
+      setText('')
+      setCeas(false)
+      toast('Mesaj programat')
+      loadProg()
+    } catch (e) {
+      toast(e.message, 'error')
+    }
+  }
+  async function renunta(m) {
+    if (!(await confirmare('Ștergi mesajul programat?', { da: 'Șterge', pericol: true }))) return
+    try {
+      if (!(await api.dropScheduled(m.id))) toast('Mesajul a fost deja trimis')
+      loadProg()
+    } catch (e) {
+      toast(e.message, 'error')
+    }
   }
   function pick(f) {
     if (!f) return
@@ -163,11 +197,26 @@ export function Chat({ channel }) {
             <button className="icon-btn" aria-label="Renunță" onClick={() => { setEditing(null); setText('') }}><X size={16} /></button>
           </div>
         )}
+        {ceas && <Programare onClose={() => setCeas(false)} onPick={programeaza} />}
         {!inchis && <form className="chat-input" onSubmit={send}>
         {file && (
           <div className="row small chat-file-pick">
             <span className="ellipsis"><Paperclip size={14} /> {file.name} · {size(file.size)}</span>
             <button type="button" className="icon-btn" aria-label="Scoate fișierul" onClick={() => setFile(null)}><X size={16} /></button>
+          </div>
+        )}
+        {prog?.length > 0 && (
+          <div className="chat-prog">
+            <button type="button" className="fold-head small" aria-expanded={progOpen} onClick={() => setProgOpen(!progOpen)}>
+              <span><Clock size={14} /> <span>Mesaje programate ({prog.length})</span></span>
+              {progOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            </button>
+            {progOpen && prog.map((m) => (
+              <div key={m.id} className="row small">
+                <span className="grow ellipsis"><span className="muted">{dataOra(m.send_at)}</span> · {m.locked ? <span>Mesaj criptat</span> : <span className="pre">{m.body}</span>}</span>
+                <button type="button" className="icon-btn" aria-label="Șterge mesajul programat" onClick={() => renunta(m)}><Trash2 size={14} /></button>
+              </div>
+            ))}
           </div>
         )}
         <div className="chat-tools">
@@ -183,10 +232,47 @@ export function Chat({ channel }) {
         </div>
           <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
+          {prog && text.trim() && !editing && !file && e2e.status === 'on' && (
+            <button type="button" className="btn" aria-label="Programează mesajul" title="Programează mesajul" onClick={() => setCeas(true)}><Clock size={18} /></button>
+          )}
           <button className="btn primary" aria-label="Trimite" disabled={sending || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
         </form>}
       </main>
     </>
+  )
+}
+
+// Când pleacă mesajul: câteva ore gata alese sau data și ora mea
+function Programare({ onClose, onPick }) {
+  const la = (zile, h) => { const d = new Date(); d.setDate(d.getDate() + zile); d.setHours(h, 0, 0, 0); return d }
+  const p2 = (n) => String(n).padStart(2, '0')
+  const [alta, setAlta] = useState(false)
+  const [zi, setZi] = useState(() => { const d = la(1, 9); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` })
+  const [ora, setOra] = useState('09:00')
+  const gata = [
+    ['Peste o oră', () => new Date(Date.now() + ORA)],
+    new Date().getHours() < 20 && ['Diseară la 20:00', () => la(0, 20)],
+    ['Mâine la 09:00', () => la(1, 9)],
+    ['Mâine la 20:00', () => la(1, 20)],
+  ].filter(Boolean)
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal form prog-pick" role="dialog" aria-label="Programează mesajul" onClick={(e) => e.stopPropagation()}>
+        <div className="row"><b><Clock size={18} /> <span>Programează mesajul</span></b><button className="icon-btn" aria-label="Închide" onClick={onClose}><X size={18} /></button></div>
+        {alta ? (
+          <>
+            <DateSel value={zi} onChange={(e) => setZi(e.target.value)} />
+            <TimeSel value={ora} onChange={(e) => setOra(e.target.value)} />
+            <AsyncButton className="btn primary" onClick={() => onPick(new Date(`${zi}T${ora}`))}>Programează</AsyncButton>
+          </>
+        ) : (
+          <>
+            {gata.map(([l, f]) => <AsyncButton key={l} className="btn" onClick={() => onPick(f())}>{l}</AsyncButton>)}
+            <button className="btn" onClick={() => setAlta(true)}>Alege data și ora</button>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 

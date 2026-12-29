@@ -411,6 +411,18 @@ export const api = {
     }
     return ok(await sb.from('messages').insert(row))
   },
+  // Mesaje programate (SQL 039): criptate aici, trimise de server la ora aleasă
+  async listScheduled(c, channel) {
+    return Promise.all(ok(await sb.from('scheduled_messages').select('*').eq('choir_id', c).eq('channel', channel).order('send_at')).map(reveal))
+  },
+  async scheduleMessage(c, channel, body, at) {
+    const row = { id: crypto.randomUUID(), choir_id: c, channel }
+    const enc = await lock(c, row, { t: body })
+    if (!enc) throw new Error('Cheia chatului lipsește pe acest dispozitiv')
+    ok(await sb.from('scheduled_messages').insert({ ...row, body: enc.body, enc: enc.enc, send_at: at.toISOString() }))
+  },
+  // false = a plecat deja
+  dropScheduled: async (id) => ok(await sb.from('scheduled_messages').delete().eq('id', id).select('id')).length > 0,
   async cleanOldChatFiles(c) {
     const { data, error } = await sb.rpc('chat_expire_files', { c })
     if (error || !data?.length) return
