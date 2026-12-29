@@ -4,7 +4,7 @@ import { useE2e } from '../lib/e2e'
 import { KeyBanner } from './cheie'
 import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, ChevronDown, ChevronUp } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
-import { DateSel, TimeSel } from '../lib/datepick'
+import { locale } from '../lib/i18n'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
 import { VOICES } from '../config'
@@ -197,7 +197,7 @@ export function Chat({ channel }) {
             <button className="icon-btn" aria-label="Renunță" onClick={() => { setEditing(null); setText('') }}><X size={16} /></button>
           </div>
         )}
-        {ceas && <Programare onClose={() => setCeas(false)} onPick={programeaza} />}
+        {ceas && <Programare text={text} setText={setText} onClose={() => setCeas(false)} onPick={programeaza} />}
         {!inchis && <form className="chat-input" onSubmit={send}>
         {file && (
           <div className="row small chat-file-pick">
@@ -242,35 +242,25 @@ export function Chat({ channel }) {
   )
 }
 
-// Când pleacă mesajul: câteva ore gata alese sau data și ora mea
-function Programare({ onClose, onPick }) {
-  const la = (zile, h) => { const d = new Date(); d.setDate(d.getDate() + zile); d.setHours(h, 0, 0, 0); return d }
+// Mesajul, data și ora la care pleacă (implicit mâine la 09:00)
+function Programare({ text, setText, onClose, onPick }) {
   const p2 = (n) => String(n).padStart(2, '0')
-  const [alta, setAlta] = useState(false)
-  const [zi, setZi] = useState(() => { const d = la(1, 9); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` })
+  const data = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+  const [zi, setZi] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 1); return data(d) })
   const [ora, setOra] = useState('09:00')
-  const gata = [
-    ['Peste o oră', () => new Date(Date.now() + ORA)],
-    new Date().getHours() < 20 && ['Diseară la 20:00', () => la(0, 20)],
-    ['Mâine la 09:00', () => la(1, 9)],
-    ['Mâine la 20:00', () => la(1, 20)],
-  ].filter(Boolean)
+  const at = new Date(`${zi}T${ora}`)
+  const bun = !isNaN(at)
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal form prog-pick" role="dialog" aria-label="Programează mesajul" onClick={(e) => e.stopPropagation()}>
-        <div className="row"><b><Clock size={18} /> <span>Programează mesajul</span></b><button className="icon-btn" aria-label="Închide" onClick={onClose}><X size={18} /></button></div>
-        {alta ? (
-          <>
-            <DateSel value={zi} onChange={(e) => setZi(e.target.value)} />
-            <TimeSel value={ora} onChange={(e) => setOra(e.target.value)} />
-            <AsyncButton className="btn primary" onClick={() => onPick(new Date(`${zi}T${ora}`))}>Programează</AsyncButton>
-          </>
-        ) : (
-          <>
-            {gata.map(([l, f]) => <AsyncButton key={l} className="btn" onClick={() => onPick(f())}>{l}</AsyncButton>)}
-            <button className="btn" onClick={() => setAlta(true)}>Alege data și ora</button>
-          </>
-        )}
+    <div className="modal-bg sheet-bg" onClick={onClose}>
+      <div className="modal sheet form" role="dialog" aria-label="Programează mesajul" onClick={(e) => e.stopPropagation()}>
+        <div className="row"><b className="sheet-title">Programează mesajul</b><button className="icon-btn" aria-label="Închide" onClick={onClose}><X size={22} /></button></div>
+        <textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" aria-label="Scrie un mesaj…" />
+        <div className="sheet-when">
+          <label>Data<input type="date" min={data(new Date())} value={zi} onChange={(e) => setZi(e.target.value)} /></label>
+          <label>Ora<input type="time" value={ora} onChange={(e) => setOra(e.target.value)} /></label>
+        </div>
+        {bun && <p className="muted">{`Se trimite ${at.toLocaleString(locale(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Până atunci îl vezi doar tu.`}</p>}
+        <div className="row end"><AsyncButton className="btn primary" disabled={!bun || !text.trim()} onClick={() => onPick(at)}>Programează</AsyncButton></div>
       </div>
     </div>
   )

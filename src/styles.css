@@ -219,6 +219,13 @@ a.list-row:hover, button.list-row:hover { background: #faf9fe; }
 .modal-bg { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; z-index: 100; padding: 20px; }
 .modal { background: var(--card); border-radius: 16px; padding: 18px; max-width: 380px; width: 100%; }
 .modal p { margin: 0 0 16px; }
+.sheet-bg { place-items: end center; padding: 0; }
+.modal.sheet { max-width: 560px; border-radius: 22px 22px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+.sheet-title { font-size: 1.2rem; }
+.sheet textarea { resize: none; }
+.sheet p { margin: 0; }
+.sheet-when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sheet-when input { min-width: 0; }
 
 /* Adnotări pe partitură */
 .page-wrap { position: relative; flex: none; }
@@ -388,9 +395,6 @@ details.more[open] summary { margin-bottom: 12px; }
 .chat-prog { flex: 1 0 100%; min-width: 0; max-height: 35vh; overflow: auto; }
 .chat-prog .row { border-top: 1px solid var(--line); }
 .chat-prog .pre { white-space: nowrap; }
-.prog-pick .cal-wrap { flex-wrap: wrap; }
-.prog-pick .cal-field { width: 100%; }
-.prog-pick .cal-pop { position: static; width: 100%; max-width: none; box-shadow: none; margin-top: 6px; }
 .chat-file-pick { justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2px 4px 2px 10px; }
 .chat-tools .icon-btn { width: 34px; height: 30px; display: grid; place-items: center; cursor: pointer; font-family: Georgia, serif; font-size: 1rem; }
 .msg-img { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin: 4px 0; }
