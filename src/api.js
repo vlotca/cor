@@ -233,12 +233,8 @@ export const api = {
   adminChoirs: async () => ok(await sb.rpc('admin_choirs')),
   updateChoir: async (c, name, code) => ok(await sb.rpc('update_choir', { c, cname: name, code })),
   superMembership: async (c, join, myName, voice) => ok(await sb.rpc('super_membership', { c, join_it: join, my_name: myName, my_voice: voice })),
-  // c = corul ales din listă: codul trebuie să fie al lui (SQL 031; fără el contează doar codul)
-  async joinChoir(code, myName, voice, c) {
-    const p = { code, my_name: myName, my_voice: voice }
-    let r = await sb.rpc('join_choir', c ? { ...p, c } : p)
-    if (c && r.error?.code === 'PGRST202') r = await sb.rpc('join_choir', p)
-    const id = ok(r)
+  async joinChoir(code, myName, voice) {
+    const id = ok(await sb.rpc('join_choir', { code, my_name: myName, my_voice: voice }))
     if (!id) throw new Error('Cod greșit. Cere-l din nou dirijorului.')
     return id
   },

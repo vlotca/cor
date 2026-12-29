@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Err, AsyncButton, useLoad, invitatie } from '../ui'
+import { Err, AsyncButton, invitatie } from '../ui'
 import { enablePush, pushActive } from '../lib/push'
 import { VOICES } from '../config'
 
@@ -17,15 +17,13 @@ export function VoicePicker({ value, onChange }) {
   )
 }
 
-// Prima intrare: aleg corul din listă și intru cu codul lui (rămân în așteptare până mă acceptă dirijorul)
+// Intrarea într-un cor: doar cu codul lui (rămân în așteptare până mă acceptă dirijorul)
 export function ChoirSetup({ me, refresh, pick, code: invited }) {
   const [code, setCode] = useState(invited || '')
   const [name, setName] = useState(me.choirs[0]?.name || '')
   const [voice, setVoice] = useState(me.choirs[0]?.voice || 'S')
-  const [sel, setSel] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const list = useLoad(() => api.listChoirs().catch(() => []), [])
 
   async function submit(e) {
     e.preventDefault()
@@ -33,7 +31,7 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
     setBusy(true)
     try {
       if (name.trim().length < 2) throw new Error('Scrie-ți numele')
-      const id = await api.joinChoir(code, name, voice, sel || undefined)
+      const id = await api.joinChoir(code, name, voice)
       invitatie.clear()
       pick(id)
       await refresh()
@@ -43,24 +41,14 @@ export function ChoirSetup({ me, refresh, pick, code: invited }) {
     setBusy(false)
   }
 
-  const choirs = (list.data || []).filter((c) => !c.my_status)
   return (
     <main className="login">
       <div className="brand">
         <img className="logo" src="./logo.svg" alt="" />
         <h1>Bun venit!</h1>
-        <p>Alege corul și intră cu codul primit de la dirijor.</p>
+        <p>Intră cu codul primit de la dirijor.</p>
       </div>
       <form className="form card" onSubmit={submit}>
-        {choirs.length > 0 && (
-          <label>
-            Corul
-            <select value={sel} onChange={(e) => setSel(e.target.value)}>
-              <option value="">Alege corul…</option>
-              {choirs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-        )}
         <label>
           Codul corului
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ex. EMAUS-MAD" maxLength={12} required autoCapitalize="characters" />
