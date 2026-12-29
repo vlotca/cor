@@ -6,7 +6,7 @@ import { VOICES, ROLES } from '../config'
 import { VoicePicker } from './choir'
 
 export function Invite({ owner, open: o, onToggle }) {
-  const { cid, choir, leader } = useSession()
+  const { cid, choir } = useSession()
   const r = useLoad(() => api.choirCode(cid), [cid])
   const [code, setCode] = useState(null)
   const [show, setShow] = useState(false)
@@ -32,7 +32,6 @@ export function Invite({ owner, open: o, onToggle }) {
         </div>
         <button className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Ascunde codul' : 'Arată codul'}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
       </div>
-      {!leader && <p className="muted small">Trimite linkul cuiva care vrea să intre în cor. Un dirijor îl acceptă.</p>}
       <div className="invite-actions">
         <a className="btn wa" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer"><MessageCircle size={18} /> WhatsApp</a>
         <button className={'btn' + (qr ? ' primary' : '')} onClick={async () => {
@@ -101,7 +100,7 @@ export function Members() {
     <>
       <Header title="Membri" back="/profil" />
       <main>
-        <Invite owner={isOwner} open={openV === 'inv'} onToggle={() => setOpenV(openV === 'inv' ? null : 'inv')} />
+        {leader && <Invite owner={isOwner} open={openV === 'inv'} onToggle={() => setOpenV(openV === 'inv' ? null : 'inv')} />}
         <Err e={r.error} />
         {reset && (
           <div className="card">
