@@ -541,6 +541,7 @@ main.home { margin-top: -62px; position: relative; }
 .nowrap { white-space: nowrap; }
 .midi-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .midi-voci { align-self: flex-start; }
+.note-rand { display: block; width: 100%; height: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; touch-action: pan-y; }
 .midi-inst-list { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 200px; }
 .midi-inst-list .chip { text-align: left; }
 
