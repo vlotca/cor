@@ -134,7 +134,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     const g = st.current.gains
     if (g) g.forEach((n, i) => n.gain.setTargetAtTime(vols[i] ?? 1, n.context.currentTime, 0.03))
   }, [vols])
-  const gapsNow = () => gapsOf(song.tracks, vols, noteOpen ? noteTrack : null)
+  const gapsNow = () => gapsOf(song.tracks, vols, noteOpen && noteTrack >= 0 ? noteTrack : null)
   useEffect(() => { if (song && st.current.out) st.current.gaps = gapsNow() }, [vols, noteOpen, noteTrack])
 
   function stop(keep) {
@@ -250,7 +250,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         )}
         <button className={'chip' + (noteOpen ? ' on' : '')} onClick={() => setNoteOpen(!noteOpen)} aria-expanded={noteOpen}>Note {noteOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
       </div>
-      {noteOpen && song.tracks[noteTrack] && (
+      {noteOpen && (
         <>
           <Suspense fallback={<div className="note-rand" />}>
             <NoteRand song={song} track={noteTrack} pos={pos} playing={playing} live={() => st.current.live?.()}
@@ -259,6 +259,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
           {song.tracks.length > 1 && (
             <div className="midi-inst" role="group" aria-label="Note">
               {song.tracks.map((t, i) => <button key={i} className={'chip' + (i === noteTrack ? ' on' : '')} aria-pressed={i === noteTrack} onClick={() => setNoteTrack(i)}>{t.name}</button>)}
+              <button className={'chip' + (noteTrack < 0 ? ' on' : '')} aria-pressed={noteTrack < 0} onClick={() => setNoteTrack(-1)}>Tot</button>
             </div>
           )}
         </>
