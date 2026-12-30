@@ -174,7 +174,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     s.live = () => {
       const t = ac.currentTime - (ac.outputLatency || 0)
       const m = next && t >= next.t0 ? next : prev && t < cur.t0 ? prev : cur
-      return { pos: Math.max(0, Math.min(at(m, t), song.duration)), id: m.from }
+      return Math.max(0, Math.min(at(m, t), song.duration))
     }
     const schedule = (m, until) => song.tracks.forEach((t, k) => {
       let i = idx[k]
