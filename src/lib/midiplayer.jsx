@@ -258,8 +258,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
           </Suspense>
           {song.tracks.length > 1 && (
             <div className="midi-inst" role="group" aria-label="Note">
-              {song.tracks.map((t, i) => <button key={i} className={'chip' + (i === noteTrack ? ' on' : '')} aria-pressed={i === noteTrack} onClick={() => setNoteTrack(i)}>{t.name}</button>)}
               <button className={'chip' + (noteTrack < 0 ? ' on' : '')} aria-pressed={noteTrack < 0} onClick={() => setNoteTrack(-1)}>Tot</button>
+              {song.tracks.map((t, i) => <button key={i} className={'chip' + (i === noteTrack ? ' on' : '')} aria-pressed={i === noteTrack} onClick={() => setNoteTrack(i)}>{t.name}</button>)}
             </div>
           )}
         </>
