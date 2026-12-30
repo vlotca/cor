@@ -123,9 +123,10 @@ function oVoce(c, iv) {
           })
           e.de = b.n.a; e.pana = b.n.z
         }
+        else if (ev.at(-1)?.cap && ev.at(-1).fel >= 8) acc = 0.5 // loc pentru steguleț
         x += acc
         e.x = x
-        x += intreaga ? 9 : Math.max(2.3, 4.4 * (d / ppq) ** 0.6) + (pct ? 0.3 : 0)
+        x += intreaga ? 5.5 : Math.max(1.9, 3.2 * (d / ppq) ** 0.6) + (pct ? 0.3 : 0)
         ev.push(e)
         // bare de grupare: optimi și șaisprezecimi din același timp
         const g = Math.floor(q / (ternar ? 1.5 : 1) + 0.001)
@@ -134,6 +135,7 @@ function oVoce(c, iv) {
         } else grup = null
       })
     }
+    x += 0.4
     t = T
   }
   bare.push({ x, fin: true })
@@ -219,7 +221,7 @@ export function randuri(s, w) {
     const ultima = Math.max(m.t, ...s.ev.filter((q) => q.x >= m.x && q.x < x1).map((q) => q.t0))
     // Rândul se schimbă puțin înainte de capăt, ca prima notă de dincolo să se vadă la timp
     const devreme = s.mas[j] ? Math.min(0.35, (t1 - ultima) / 2) : 0
-    out.push({ x0: m.dupa, x1, k: m.k, t0: m.t, t1, pana: t1 - devreme, f: Math.min(loc / (x1 - m.dupa), 1.7), st: CAP + Math.abs(m.k) })
+    out.push({ x0: m.dupa - 0.01, bara: m.x - 0.01, x1, k: m.k, t0: m.t, t1, pana: t1 - devreme, f: Math.min(loc / (x1 - m.dupa), 1.7), st: CAP + Math.abs(m.k) })
     i = j
   }
   return out
@@ -253,7 +255,7 @@ export function deseneaza(g, s, rand, { w, h, dpr, pos, cul }) {
     g.fillStyle = cul.linie
     for (let l = 0; l < 5; l++) R(0, l, capat, 0.11)
 
-    for (const b of s.bare) if (b.x >= rand.x0 - 9 && b.x <= rand.x1) {
+    for (const b of s.bare) if (b.x >= rand.bara && b.x <= rand.x1) {
       const x = Math.min(px(b.x), capat), inceput = b.x < rand.x0
       g.fillStyle = cul.nota
       if (b.fin) { R(x - 0.9, 2, 0.16, 4); R(x - 0.5, 2, 0.5, 4); continue }
