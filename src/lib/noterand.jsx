@@ -1,11 +1,11 @@
-// Notele unei voci sau ale tuturor (track = -1), câte un rând pe ecran: rândul stă pe loc, linia se mișcă odată cu sunetul. Se încarcă doar când se deschide din playerul MIDI.
+// Notele vocilor alese (voices = indicii lor), câte un rând pe ecran: rândul stă pe loc, linia se mișcă odată cu sunetul. Se încarcă doar când se deschide din playerul MIDI.
 import { useEffect, useMemo, useRef } from 'react'
 import { aseaza, deseneaza, inaltime, marime, randLa, randuri } from './partitura'
 
 const TON = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#']
 
 // live() = poziția care se aude acum, cât timp cântă
-export default function NoteRand({ song, track, pos, playing, live, onDrag, onDrop }) {
+export default function NoteRand({ song, voices, pos, playing, live, onDrag, onDrop }) {
   const cv = useRef(null)
   const v = useRef({})
   const s = useMemo(() => {
@@ -17,9 +17,9 @@ export default function NoteRand({ song, track, pos, playing, live, onDrag, onDr
         masuri: h.timeSignatures.map((t) => [t.ticks, ...t.timeSignature]),
         armuri: h.keySignatures.filter((k) => TON.includes(k.key)).map((k) => [k.ticks, TON.indexOf(k.key) - 7]),
         voci: song.tracks.map((t) => ({ voce: t.voice, note: t.notes.map((n) => [n.ticks, n.durationTicks, n.midi]) })),
-      }, track < 0 ? song.tracks.map((_, i) => i) : [track])
+      }, voices)
     } catch { return null }
-  }, [song, track])
+  }, [song, voices.join()])
   Object.assign(v.current, { s, pos, playing, live, onDrag, onDrop })
 
   const acum = () => v.current.live() ?? v.current.pos
