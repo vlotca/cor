@@ -1,8 +1,10 @@
 // Player MIDI în browser: citește .mid cu @tonejs/midi și cântă cu Web Audio (sunet sintetizat, fără fișiere)
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { Midi } from '@tonejs/midi'
 import { Play, Square, Repeat, ChevronDown, ChevronUp, FastForward } from 'lucide-react'
 import { api } from '../api'
+
+const NoteRand = lazy(() => import('./noterand'))
 
 const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
 const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
@@ -104,6 +106,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   const [loading, setLoading] = useState(false)
   const [instOpen, setInstOpen] = useState(false)
   const [ownOpen, setOwnOpen] = useState(false)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [noteTrack, setNoteTrack] = useState(0)
   const open = onVoices ? !!voicesOpen : ownOpen
   const setOpen = onVoices ? () => onVoices() : setOwnOpen
   const st = useRef({})
@@ -121,6 +125,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       })
       setSong({ tracks, duration: m.duration, header: m.header, avg: avgVel(tracks) })
       setVols(Object.fromEntries(tracks.map((_, i) => [i, 1])))
+      setNoteTrack(Math.max(0, tracks.findIndex((t) => myVoice && t.voice === myVoice)))
     }).catch(() => !off && setErr('Fișierul MIDI nu se poate citi.'))
     return () => { off = true; stop() }
   }, [path])
@@ -163,8 +168,14 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     st.current = s
     // Reper: poziția `from` din cântec sună la momentul `t0`. Saltul peste pauză schimbă doar reperul, sunetul nu se oprește
     let cur = { from, t0: ac.currentTime + 0.08 }
-    let next = null
+    let next = null, prev = null
     const at = (m, t) => m.from + (t - m.t0) * r
+    // Ce se aude acum (fără întârzierea căștilor), pentru rândul de note
+    s.live = () => {
+      const t = ac.currentTime - (ac.outputLatency || 0)
+      const m = next && t >= next.t0 ? next : prev && t < cur.t0 ? prev : cur
+      return { pos: Math.max(0, Math.min(at(m, t), song.duration)), id: m.from }
+    }
     const schedule = (m, until) => song.tracks.forEach((t, k) => {
       let i = idx[k]
       while (i >= 0 && i < t.notes.length && t.notes[i].time < until) {
@@ -178,7 +189,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     })
     const tick = () => {
       const now = ac.currentTime
-      if (next && now >= next.t0) { cur = next; next = null }
+      if (next && now >= next.t0) { prev = cur; cur = next; next = null }
       const songNow = at(cur, now)
       if (s.skip && !next) {
         const j = jumpOf(song.header, s.gaps, Math.max(cur.from, songNow), songNow + 0.6 * r)
@@ -233,7 +244,21 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         {song.tracks.length > 1 && (
           <button className={'chip' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>Voci {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
         )}
+        <button className={'chip' + (noteOpen ? ' on' : '')} onClick={() => setNoteOpen(!noteOpen)} aria-expanded={noteOpen}>Note {noteOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
       </div>
+      {noteOpen && song.tracks[noteTrack] && (
+        <>
+          <Suspense fallback={<div className="note-rand" />}>
+            <NoteRand song={song} track={noteTrack} pos={pos} playing={playing} live={() => st.current.live?.()}
+              onDrag={(p) => { if (playing) stop(true); setPos(p) }} onDrop={(p) => start(p)} />
+          </Suspense>
+          {song.tracks.length > 1 && (
+            <div className="midi-inst" role="group" aria-label="Note">
+              {song.tracks.map((t, i) => <button key={i} className={'chip' + (i === noteTrack ? ' on' : '')} aria-pressed={i === noteTrack} onClick={() => setNoteTrack(i)}>{t.name}</button>)}
+            </div>
+          )}
+        </>
+      )}
       {instOpen && (
         <div className="midi-inst-list" role="group" aria-label="Instrument">
           {Object.entries(INSTR).map(([k, l]) => (

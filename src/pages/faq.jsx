@@ -20,7 +20,7 @@ const FAQ = [
   ['Cântări', [
     ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul. Tot acolo poți pune versurile, fișierul MIDI și linkul YouTube.', 'L'],
     ['Cum scanez o partitură de hârtie?', 'În formularul cântării apasă „Scanează cu camera”. Pune foaia pe o masă, cu lumină bună. Aplicația găsește colțurile, îndreaptă pagina și o face alb-negru. Poți scana mai multe pagini, apoi se salvează ca PDF.', 'L'],
-    ['Cum ascult vocea mea?', 'Dacă are MIDI, deschide cântarea › „MIDI” › „Voci” și apasă „Solo” lângă vocea ta. Poți și să încetinești sau să repeți.'],
+    ['Cum ascult vocea mea?', 'Dacă are MIDI, deschide cântarea › „MIDI” › „Voci” și apasă „Solo” lângă vocea ta. Poți și să încetinești sau să repeți. „Note” arată notele vocii, care curg odată cu sunetul.'],
   ]],
   ['Partitura și adnotări', [
     ['Cum scriu pe partitură?', 'Deschide partitura și alege creionul, markerul, textul sau guma. Mărești cu două degete.'],
