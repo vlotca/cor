@@ -9,10 +9,10 @@ const NoteRand = lazy(() => import('./noterand'))
 const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
 const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 let ctx
-// Pauze lungi (secunde de cântec) în care nicio voce audibilă nu cântă; „Sari pauze” trece peste ele
+// Pauze lungi (secunde de cântec): cu „Note” deschis, ale vocii afișate; altfel, când nicio voce audibilă nu cântă; „Sari pauze” trece peste ele
 const GAP = 2.5, LEAD = 1
-function gapsOf(tracks, vols) {
-  const iv = tracks.flatMap((t, i) => ((vols[i] ?? 1) > 0 ? t.notes.map((n) => [n.time, n.time + n.duration]) : [])).sort((a, b) => a[0] - b[0])
+function gapsOf(tracks, vols, shown) {
+  const iv = tracks.flatMap((t, i) => ((shown == null ? (vols[i] ?? 1) > 0 : i === shown) ? t.notes.map((n) => [n.time, n.time + n.duration]) : [])).sort((a, b) => a[0] - b[0])
   const gaps = []
   let end = 0
   for (const [a, b] of iv) {
@@ -133,8 +133,9 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   useEffect(() => {
     const g = st.current.gains
     if (g) g.forEach((n, i) => n.gain.setTargetAtTime(vols[i] ?? 1, n.context.currentTime, 0.03))
-    if (song && st.current.out) st.current.gaps = gapsOf(song.tracks, vols)
   }, [vols])
+  const gapsNow = () => gapsOf(song.tracks, vols, noteOpen ? noteTrack : null)
+  useEffect(() => { if (song && st.current.out) st.current.gaps = gapsNow() }, [vols, noteOpen, noteTrack])
 
   function stop(keep) {
     const s = st.current
@@ -164,10 +165,12 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     out.connect(comp).connect(ac.destination)
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
     const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
-    const s = { out, gains, timer: 0, skip, gaps: gapsOf(song.tracks, vols) }
+    const s = { out, gains, timer: 0, skip, gaps: gapsNow() }
     st.current = s
     // Reper: poziția `from` din cântec sună la momentul `t0`. Saltul peste pauză schimbă doar reperul, sunetul nu se oprește
-    let cur = { from, t0: ac.currentTime + 0.08 }
+    // Fiecare porțiune are ieșirea ei, ca la salt să se stingă vocile care încă țin o notă
+    const part = () => gains.map((g) => { const p = ac.createGain(); p.connect(g); return p })
+    let cur = { from, t0: ac.currentTime + 0.08, out: part() }
     let next = null, prev = null
     const at = (m, t) => m.from + (t - m.t0) * r
     // Ce se aude acum (fără întârzierea căștilor), pentru rândul de note
@@ -181,8 +184,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       while (i >= 0 && i < t.notes.length && t.notes[i].time < until) {
         const n = t.notes[i]
         const when = m.t0 + (n.time - m.from) / r
-        if (bank) sample(ac, gains[k], bank, ins, n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.9))
-        else note(ac, gains[k], n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.22))
+        if (bank) sample(ac, m.out[k], bank, ins, n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.9))
+        else note(ac, m.out[k], n.midi, when, n.duration / r, volOf(n.velocity, song.avg, 0.22))
         i++
       }
       idx[k] = i
@@ -195,7 +198,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
         const j = jumpOf(song.header, s.gaps, Math.max(cur.from, songNow), songNow + 0.6 * r)
         if (j) {
           schedule(cur, j.dep)
-          next = { from: j.land, t0: cur.t0 + (j.dep - cur.from) / r }
+          next = { from: j.land, t0: cur.t0 + (j.dep - cur.from) / r, out: part() }
+          cur.out.forEach((p) => p.gain.setTargetAtTime(0, next.t0, 0.08))
           song.tracks.forEach((t, k) => { idx[k] = t.notes.findIndex((n) => n.time >= j.land) })
         }
       }
