@@ -9,10 +9,10 @@ const NoteRand = lazy(() => import('./noterand'))
 const VOICE_RX = { S: /sop|sopr|cant/i, A: /alt/i, T: /ten/i, B: /bas/i }
 const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 let ctx
-// Pauze lungi (secunde de cântec): cu „Note” deschis, ale vocii afișate; altfel, când nicio voce audibilă nu cântă; „Sari pauze” trece peste ele
+// Pauze lungi (secunde de cântec): în care nicio voce audibilă nu cântă; „Sari pauze” trece peste ele
 const GAP = 2.5, LEAD = 1
-function gapsOf(tracks, vols, shown) {
-  const iv = tracks.flatMap((t, i) => ((shown == null ? (vols[i] ?? 1) > 0 : i === shown) ? t.notes.map((n) => [n.time, n.time + n.duration]) : [])).sort((a, b) => a[0] - b[0])
+function gapsOf(tracks, vols) {
+  const iv = tracks.flatMap((t, i) => ((vols[i] ?? 1) > 0 ? t.notes.map((n) => [n.time, n.time + n.duration]) : [])).sort((a, b) => a[0] - b[0])
   const gaps = []
   let end = 0
   for (const [a, b] of iv) {
@@ -107,7 +107,6 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   const [instOpen, setInstOpen] = useState(false)
   const [ownOpen, setOwnOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
-  const [noteTrack, setNoteTrack] = useState(0)
   const open = onVoices ? !!voicesOpen : ownOpen
   const setOpen = onVoices ? () => onVoices() : setOwnOpen
   const st = useRef({})
@@ -125,7 +124,6 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       })
       setSong({ tracks, duration: m.duration, header: m.header, avg: avgVel(tracks) })
       setVols(Object.fromEntries(tracks.map((_, i) => [i, 1])))
-      setNoteTrack(Math.max(0, tracks.findIndex((t) => myVoice && t.voice === myVoice)))
     }).catch(() => !off && setErr('Fișierul MIDI nu se poate citi.'))
     return () => { off = true; stop() }
   }, [path])
@@ -133,9 +131,8 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
   useEffect(() => {
     const g = st.current.gains
     if (g) g.forEach((n, i) => n.gain.setTargetAtTime(vols[i] ?? 1, n.context.currentTime, 0.03))
+    if (song && st.current.out) st.current.gaps = gapsOf(song.tracks, vols)
   }, [vols])
-  const gapsNow = () => gapsOf(song.tracks, vols, noteOpen && noteTrack >= 0 ? noteTrack : null)
-  useEffect(() => { if (song && st.current.out) st.current.gaps = gapsNow() }, [vols, noteOpen, noteTrack])
 
   function stop(keep) {
     const s = st.current
@@ -165,7 +162,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
     out.connect(comp).connect(ac.destination)
     const gains = song.tracks.map((_, i) => { const g = ac.createGain(); g.gain.value = vols[i] ?? 1; g.connect(out); return g })
     const idx = song.tracks.map((t) => t.notes.findIndex((n) => n.time >= from))
-    const s = { out, gains, timer: 0, skip, gaps: gapsNow() }
+    const s = { out, gains, timer: 0, skip, gaps: gapsOf(song.tracks, vols) }
     st.current = s
     // Reper: poziția `from` din cântec sună la momentul `t0`. Saltul peste pauză schimbă doar reperul, sunetul nu se oprește
     // Fiecare porțiune are ieșirea ei, ca la salt să se stingă vocile care încă țin o notă
@@ -223,6 +220,11 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
 
   if (err) return <div className="player"><span className="muted small">{err}</span></div>
   if (!song) return <div className="player"><span className="muted small">Se încarcă MIDI…</span></div>
+  // Aceeași alegere pentru sunet și pentru note: se văd vocile care se aud
+  const ids = song.tracks.map((_, i) => i)
+  const heard = ids.filter((i) => (vols[i] ?? 1) > 0)
+  const all = !heard.length || heard.length === ids.length
+  const only = (i) => setVols(Object.fromEntries(ids.map((j) => [j, i < 0 || j === i ? 1 : 0])))
   const nextRate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : rate === 0.5 ? 1.25 : 1
   return (
     <div className="player midi">
@@ -253,13 +255,13 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       {noteOpen && (
         <>
           <Suspense fallback={<div className="note-rand" />}>
-            <NoteRand song={song} track={noteTrack} pos={pos} playing={playing} live={() => st.current.live?.()}
+            <NoteRand song={song} voices={all ? ids : heard} pos={pos} playing={playing} live={() => st.current.live?.()}
               onDrag={(p) => { if (playing) stop(true); setPos(p) }} onDrop={(p) => start(p)} />
           </Suspense>
           {song.tracks.length > 1 && (
             <div className="midi-inst" role="group" aria-label="Note">
-              <button className={'chip' + (noteTrack < 0 ? ' on' : '')} aria-pressed={noteTrack < 0} onClick={() => setNoteTrack(-1)}>Tot</button>
-              {song.tracks.map((t, i) => <button key={i} className={'chip' + (i === noteTrack ? ' on' : '')} aria-pressed={i === noteTrack} onClick={() => setNoteTrack(i)}>{t.name}</button>)}
+              <button className={'chip' + (all ? ' on' : '')} aria-pressed={all} onClick={() => only(-1)}>Tot</button>
+              {song.tracks.map((t, i) => <button key={i} className={'chip' + (!all && vols[i] ? ' on' : '')} aria-pressed={!all && !!vols[i]} onClick={() => only(i)}>{t.name}</button>)}
             </div>
           )}
         </>
@@ -275,7 +277,7 @@ export default function MidiPlayer({ path, getUrl = api.fileUrl, myVoice, onPlay
       {open && song.tracks.length > 1 && song.tracks.map((t, i) => (
         <div key={i} className={'midi-track' + (myVoice && t.voice === myVoice ? ' mine' : '')}>
           <button className={'chip' + (vols[i] ? ' on' : '')} onClick={() => setVols({ ...vols, [i]: vols[i] ? 0 : 1 })} aria-pressed={!!vols[i]}>{t.name}</button>
-          <button className="chip" title="Doar asta" onClick={() => setVols(Object.fromEntries(song.tracks.map((_, j) => [j, j === i ? 1 : 0])))}>Solo</button>
+          <button className="chip" title="Doar asta" onClick={() => only(i)}>Solo</button>
           <input type="range" min="0" max="1" step="0.05" value={vols[i] ?? 1} aria-label={'Volum ' + t.name}
             onChange={(e) => setVols({ ...vols, [i]: +e.target.value })} />
         </div>
