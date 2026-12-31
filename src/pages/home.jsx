@@ -10,8 +10,8 @@ import { factOf, saptamana } from '../lib/facts'
 
 // Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica): [text, referință, poză].
 // Pozele stau în src/assets/versete (sursa și licența fiecăreia: SURSE.md); telefonul o descarcă doar pe cea a săptămânii.
-const POZE = import.meta.glob('../assets/{versete,stiai}/*.webp', { eager: true, query: '?url', import: 'default' })
-const cuPoza = (p) => ({ '--poza': `url("${new URL(POZE[`../assets/${p}.webp`], document.baseURI)}")` })
+const POZE = import.meta.glob('../assets/versete/*.webp', { eager: true, query: '?url', import: 'default' })
+const cuPoza = (p) => ({ '--poza': `url("${new URL(POZE[`../assets/versete/${p}.webp`], document.baseURI)}")` })
 const VERSETE = [
   ['Tot ce are suflare să laude pe Domnul! Lăudați pe Domnul!', 'Psalmul 150:6', 'pasari'],
   ['Strigați de bucurie către Domnul, toți locuitorii pământului! Slujiți Domnului cu bucurie, veniți cu cântări de veselie înaintea Lui!', 'Psalmul 100:1-2', 'camp'],
@@ -61,7 +61,7 @@ export function Home() {
         <h1>{choir.choir_name}</h1>
       </div>
       <main className="home">
-        {(() => { const [t, ref, poza] = versetulZilei(); return <blockquote className="verset ton-verset cu-poza" style={cuPoza(`versete/${poza}`)}><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        {(() => { const [t, ref, poza] = versetulZilei(); return <blockquote className="verset ton-verset cu-poza" style={cuPoza(poza)}><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
         <PasskeyOffer />
         {cereri > 0 && (
@@ -104,12 +104,10 @@ export function Home() {
               {aproape.length ? aproape.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>{maiTarziu ? 'Nimic în următoarele 3 luni.' : 'Nimic programat încă.'}</Empty>}
             </section>
 
-            {(() => { const [t, poza] = factOf(); return (
-              <section className="card sec-card stiai ton-stiai cu-poza" style={cuPoza(`stiai/${poza}`)}>
-                <h2 className="sec-tag">Știai că…?</h2>
-                <p>{t}</p>
-              </section>
-            ) })()}
+            <section className="card sec-card stiai ton-stiai">
+              <h2 className="sec-tag">Știai că…?</h2>
+              <p>{factOf()}</p>
+            </section>
           </>
         )}
       </main>

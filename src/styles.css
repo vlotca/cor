@@ -514,15 +514,16 @@ main.home { gap: 14px; padding-top: 16px; }
   background: radial-gradient(130% 150px at 100% 0, color-mix(in srgb, var(--pr) 5%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--t1) var(--tarie), var(--card)), color-mix(in srgb, var(--t2) var(--tarie), var(--card)) 75%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr) 10%, transparent), var(--sh);
 }
-/* Versetul și „Știai că…?”: poza săptămânii sub un strat întunecat, mai dens în spatele textului; același aspect la ambele teme */
+/* Versetul: poza săptămânii sub un strat întunecat, mai dens în spatele textului; același aspect la ambele teme */
 .home > .cu-poza {
   --voal: 20 30 34; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
   background: linear-gradient(to top, rgb(var(--voal) / 0.72), rgb(var(--voal) / 0.6) 78%, rgb(var(--voal) / 0.36)), var(--poza) center / cover no-repeat, #2b4a4d;
 }
 .home > .ton-verset { padding: 30px 20px 22px; }
 .home > .ton-verset .verset-ref { color: #ffd9c7; }
-.home > .ton-stiai { padding: 18px 20px 22px; }
-.home > .ton-stiai .sec-tag { color: #fff; background: rgb(var(--voal) / 0.5); }
+/* „Știai că…?”: note muzicale discrete pe fond, în culoarea cartonașului */
+.home > .ton-stiai { position: relative; isolation: isolate; overflow: hidden; }
+.home > .ton-stiai::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--pr); opacity: 0.16; -webkit-mask: url('./assets/note.svg') center / cover no-repeat; mask: url('./assets/note.svg') center / cover no-repeat; }
 .home > .sec-card { --acc: var(--pr); }
 :root[data-theme='dark'] .home > [class*='ton-'] { --mut: #b3bfc4; }
 .home > [class*='ton-'] .rsvp button:not(.on), .home > [class*='ton-'] .chip { background: color-mix(in srgb, var(--card) 45%, transparent); }
