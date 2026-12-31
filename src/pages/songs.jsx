@@ -246,6 +246,7 @@ export function SongDetail({ id, editing = false }) {
   const midiRow = s.song_audio.find((a) => a.voice === 'midi')
   const proposal = s.approved === false
   const canEdit = leader
+  const areVersuri = !!s.lyrics?.trim() // fără text, rândul „Versuri” apare doar la „Editează”
   async function saveLyrics() {
     await api.saveSong({ id, lyrics: lyr.trim() || null })
     setLyr(null)
@@ -342,7 +343,7 @@ export function SongDetail({ id, editing = false }) {
           ) : <div className="card">
             <div className="row" style={{ marginTop: 10 }}>
               {s.pdf_path && <a className="btn primary grow" href={'#/partitura/' + id}><FileText size={18} /> Partitura</a>}
-              {s.lyrics && <button className="btn primary grow" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>}
+              {areVersuri && <button className="btn primary grow" onClick={() => setSing(true)}><Maximize2 size={18} /> Cântă</button>}
             </div>
             {!s.pdf_path && canEdit && <button className="btn block" onClick={() => { setEd(true); setScan(true) }}><ScanLine size={18} /> Scanează partitura</button>}
           </div>}
@@ -352,8 +353,8 @@ export function SongDetail({ id, editing = false }) {
               <Sec {...m} k="lyr" icon={BookOpen} label="Versuri">
                 <textarea rows={16} value={f.lyrics} onChange={(e) => setF({ ...f, lyrics: e.target.value })} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} />
               </Sec>
-            ) : (s.lyrics || canEdit) && (
-              <Sec {...m} k="lyr" icon={BookOpen} label="Versuri" note={!s.lyrics && 'adaugă'}>
+            ) : areVersuri && (
+              <Sec {...m} k="lyr" icon={BookOpen} label="Versuri">
                 {lyr !== null ? (
                   <>
                     <textarea rows={16} value={lyr} onChange={(e) => setLyr(e.target.value)} placeholder={'1. Prima strofă…\n\nRefren: …\n\n2. A doua strofă…'} autoFocus />
@@ -362,7 +363,7 @@ export function SongDetail({ id, editing = false }) {
                       <AsyncButton className="btn primary grow" onClick={saveLyrics}><Check size={16} /> Salvează</AsyncButton>
                     </div>
                   </>
-                ) : s.lyrics ? (
+                ) : (
                   <>
                     <div className="row gap4" style={{ justifyContent: 'flex-end' }}>
                       {canEdit && <button className="chip" onClick={() => setLyr(s.lyrics)} aria-label="Editează versurile"><Pencil size={14} /></button>}
@@ -371,8 +372,6 @@ export function SongDetail({ id, editing = false }) {
                     </div>
                     <div className="lyrics" style={{ fontSize: size, marginTop: 8 }}>{s.lyrics}</div>
                   </>
-                ) : (
-                  <button className="btn block" onClick={() => setLyr('')}><Plus size={16} /> Adaugă versuri</button>
                 )}
               </Sec>
             )}
@@ -394,7 +393,7 @@ export function SongDetail({ id, editing = false }) {
               </Sec>
             )}
           </div>
-          {!s.lyrics && !s.pdf_path && !canEdit && <Empty>Încă nu are versuri sau partitură.</Empty>}
+          {!areVersuri && !s.pdf_path && !canEdit && <Empty>Încă nu are versuri sau partitură.</Empty>}
         </div>
       </main>
     </>
