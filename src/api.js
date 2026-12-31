@@ -423,6 +423,13 @@ export const api = {
   },
   // false = a plecat deja
   dropScheduled: async (id) => ok(await sb.from('scheduled_messages').delete().eq('id', id).select('id')).length > 0,
+  // Spațiu aproape plin (SQL 040): șterge cele mai vechi poze din chat, apoi curăță mesajele lor
+  async cleanOldPhotos() {
+    const paths = ok(await sb.rpc('chat_old_photos'))
+    if (!paths?.length) return
+    ok(await sb.storage.from('chat').remove(paths))
+    ok(await sb.rpc('chat_old_photos'))
+  },
   // Vocea dictată → text (functions/api/transcrie.js); înregistrarea nu se păstrează
   async transcribe(blob) {
     const { data } = await sb.auth.getSession()

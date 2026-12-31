@@ -28,7 +28,7 @@ const FAQ = [
     ['Merge pe tabletă?', 'Da. Pe tabletă partitura se vede pe tot ecranul, bună pentru repetiție.'],
   ]],
   ['Chat', [
-    ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active. Ține apăsat microfonul cât vorbești și apare textul, iar înregistrarea nu se păstrează. Poți trimite documente, poze și MIDI; pozele se micșorează singure.'],
+    ['Cum folosesc chatul?', 'Din meniul „Chat”: „Tot corul” e pentru toți, iar canalul vocii tale doar pentru cei din vocea ta. Primești notificare la mesaj nou dacă ai notificările active. Ține apăsat microfonul cât vorbești și apare textul, iar înregistrarea nu se păstrează. Poți trimite documente, poze și MIDI; pozele se micșorează singure. Când spațiul e aproape plin, pozele mai vechi de 30 de zile se șterg, începând cu cele mai vechi.'],
     ['Pot programa un mesaj?', 'Da. Scrie mesajul, apasă ceasul de lângă „Trimite” și alege data și ora. Se trimite singur, chiar cu telefonul închis. Până atunci îl vezi doar tu și îl poți șterge. Merge doar cu text, fără fișiere.'],
     ['Cum îmi păstrez chatul dacă schimb telefonul?', 'În „Profil” › „Copia chatului” apeși „Salvează în Google Drive” sau notezi codul de recuperare. Pe telefonul nou intri în cont, deschizi chatul și apeși „Recuperează din Google Drive” sau scrii codul.'],
   ]],
