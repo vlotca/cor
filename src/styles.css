@@ -508,9 +508,11 @@ main.home { gap: 14px; padding-top: 16px; }
 :root[data-theme='dark'] .ton-program { --pr: #a9bdf5; --t1: #2a3a68; --t2: #1a2030; }
 :root[data-theme='dark'] .ton-stiai { --pr: #e2addb; --t1: #4a2b50; --t2: #231d29; }
 .home > [class*='ton-'] {
-  --pr2: color-mix(in srgb, var(--pr) 14%, transparent); --line: color-mix(in srgb, var(--pr) 24%, transparent);
-  background: radial-gradient(130% 150px at 100% 0, color-mix(in srgb, var(--pr) 12%, transparent), transparent), linear-gradient(150deg, var(--t1), var(--t2) 75%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr) 20%, transparent), var(--sh);
+  --pr2: color-mix(in srgb, var(--pr) 10%, transparent); --line: color-mix(in srgb, var(--pr) 18%, transparent);
+  border-left-color: color-mix(in srgb, var(--pr) 70%, transparent);
+  --tarie: 60%; /* cât de puternică e culoarea: 100% = plină, 0% = cartonaș simplu */
+  background: radial-gradient(130% 150px at 100% 0, color-mix(in srgb, var(--pr) 7%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--t1) var(--tarie), var(--card)), color-mix(in srgb, var(--t2) var(--tarie), var(--card)) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr) 13%, transparent), var(--sh);
 }
 .home > .sec-card { --acc: var(--pr); }
 :root[data-theme='dark'] .home > [class*='ton-'] { --mut: #b3bfc4; }
