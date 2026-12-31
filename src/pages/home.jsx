@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Megaphone, Pencil, CalendarDays, UserPlus, ChevronRight, ChevronDown, ChevronUp, Music } from 'lucide-react'
+import { Plus, Pencil, UserPlus, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../api'
 import { useSession, useLoad, Loading, Empty, dataOra } from '../ui'
 import { EventCard, departe } from './events'
@@ -58,7 +58,7 @@ export function Home() {
         <h1>{choir.choir_name}</h1>
       </div>
       <main className="home">
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset ton-verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
         <PasskeyOffer />
         {cereri > 0 && (
@@ -69,8 +69,13 @@ export function Home() {
         )}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
-            <section>
-              <div className="row"><h2><Megaphone size={20} /> Anunțuri</h2><a href="#/anunturi" className="small">Toate</a></div>
+            <section className="card sec-card ton-anunturi">
+              <div className="sec-top">
+                <h2 className="sec-tag">Anunțuri</h2>
+                {leader && <button onClick={() => setEditAnn('nou')} aria-label="Adaugă anunț"><Plus size={22} /></button>}
+                <a href="#/anunturi" aria-label="Toate anunțurile"><ChevronRight size={22} /></a>
+              </div>
+              {leader && editAnn === 'nou' && <AnnouncementForm onSent={done} onCancel={() => setEditAnn(null)} />}
               {anns.length === 0 && editAnn !== 'nou' && <Empty>Niciun anunț.</Empty>}
               {anns.map((a) => editAnn === a.id ? (
                 <AnnouncementForm key={a.id} ann={a} onSent={done} onCancel={() => setEditAnn(null)} />
@@ -79,26 +84,25 @@ export function Home() {
                   {leader && <button className="edit-corner" onClick={() => setEditAnn(a.id)} aria-label="Modifică anunțul"><Pencil size={16} /></button>}
                   <button className="ann-head" onClick={() => toggle(a)} aria-expanded={open === a.id}>
                     <b>{a.title}</b>
-                    <span className="muted small">{a.ends_at && dataOra(a.ends_at)}{a.ends_at && a.poll && ' · '}{a.poll && <span>vot</span>}{nou(a) && <>{(a.ends_at || a.poll) && ' · '}<span>nou</span></>} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                    <span className="muted small">{a.ends_at && <span className="ann-date">{dataOra(a.ends_at)}</span>}{a.ends_at && a.poll && ' · '}{a.poll && <span>vot</span>}{nou(a) && <>{(a.ends_at || a.poll) && ' · '}<span className="ann-date">nou</span></>} {open === a.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                   </button>
                   {a.body && <AnnPreview text={a.body} open={open === a.id} onToggle={() => toggle(a)} />}
                   {open === a.id && a.poll && <Poll ann={a} reload={r.reload} />}
                 </div>
               ))}
-              {leader && (editAnn === 'nou'
-                ? <AnnouncementForm onSent={done} onCancel={() => setEditAnn(null)} />
-                : <button className="btn add" onClick={() => setEditAnn('nou')}><Plus size={18} /> Adaugă anunț</button>)}
             </section>
 
-            <section>
-              <div className="row"><h2><CalendarDays size={20} /> Program</h2></div>
+            <section className="card sec-card ton-program">
+              <div className="sec-top">
+                <h2 className="sec-tag">Program</h2>
+                {leader && <a href="#/eveniment-nou" aria-label="Adaugă program"><Plus size={22} /></a>}
+                <a href="#/program" aria-label="Toate programele">{maiTarziu > 0 && <span>+{maiTarziu}</span>}<ChevronRight size={22} /></a>
+              </div>
               {aproape.length ? aproape.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>{maiTarziu ? 'Nimic în următoarele 3 luni.' : 'Nimic programat încă.'}</Empty>}
-              {leader && <a className="btn add" href="#/eveniment-nou"><Plus size={18} /> Adaugă program</a>}
-              <a className="card row" href="#/program" style={{ textDecoration: 'none', color: 'inherit' }}><span><CalendarDays size={18} /> <b>Toate programele</b></span><span>{maiTarziu > 0 && <span className="muted small">+{maiTarziu} </span>}<ChevronRight size={18} /></span></a>
             </section>
 
-            <section className="card stiai">
-              <h2><Music size={18} /> Știai că…?</h2>
+            <section className="card sec-card stiai ton-stiai">
+              <h2 className="sec-tag">Știai că…?</h2>
               <p>{factOf()}</p>
             </section>
           </>

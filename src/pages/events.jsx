@@ -3,7 +3,7 @@ import { locale } from '../lib/i18n'
 import { useState } from 'react'
 import { Plus, MapPin, Clock, Pencil, Trash2, Music } from 'lucide-react'
 import { api } from '../api'
-import { useSession, useLoad, useRoute, Header, Loading, Err, Empty, go, ziua, ziSapt, ziLuna, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
+import { useSession, useLoad, useRoute, Header, Loading, Err, Empty, go, ziua, ziSapt, ora, toLocalInput, fromLocalInput, toast, confirmare, AsyncButton, VoiceTag, norm } from '../ui'
 import { KINDS, ATT, VOICES, PRESETS, REPETA } from '../config'
 
 // Butoanele Vin / Nu vin (fără „Poate”; răspunsurile vechi „poate” se văd încă)
@@ -91,10 +91,8 @@ export function EventCard({ ev, reload, edit }) {
           {/* tipul doar când titlul spune altceva (ex. „Repetiție” o singură dată) */}
           {KINDS[ev.kind] !== ev.title && <div className="kind">{KINDS[ev.kind]}</div>}
           <div className="title">{ev.title}</div>
-          {/* ziua, data și ora pe rânduri separate */}
-          <div className="muted small">{ziSapt(ev.starts_at)}</div>
-          <div className="muted small">{ziLuna(ev.starts_at)}</div>
-          <div className="muted small">ora {ora(ev.starts_at)}</div>
+          {/* data e deja în pătratul din stânga */}
+          <div className="muted small">{ziSapt(ev.starts_at)}, ora {ora(ev.starts_at)}</div>
           {ev.place && <div className="muted small">{ev.place}</div>}
         </div>
       </a>
