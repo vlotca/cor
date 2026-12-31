@@ -423,6 +423,18 @@ export const api = {
   },
   // false = a plecat deja
   dropScheduled: async (id) => ok(await sb.from('scheduled_messages').delete().eq('id', id).select('id')).length > 0,
+  // Vocea dictată → text (functions/api/transcrie.js); înregistrarea nu se păstrează
+  async transcribe(blob) {
+    const { data } = await sb.auth.getSession()
+    let r
+    try {
+      r = await fetch('/api/transcrie', { method: 'POST', headers: { authorization: 'Bearer ' + data.session?.access_token }, body: blob })
+    } catch {
+      throw new Error('Fără conexiune. Încearcă din nou.')
+    }
+    if (!r.ok) throw new Error(r.status === 429 ? 'Dictarea gratuită s-a terminat pe azi' : 'Dictarea nu a mers. Încearcă din nou.')
+    return (await r.json()).text
+  },
   // Fișier criptat: se descarcă și se deschide aici; întoarce o adresă locală (blob:)
   async chatFileUrl(m, download) {
     if (m.enc) return URL.createObjectURL(await openFile(m, ok(await sb.storage.from('chat').download(m.file_path))))
