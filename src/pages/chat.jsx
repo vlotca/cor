@@ -2,19 +2,22 @@ import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useUnread } from '../lib/unread'
 import { useE2e } from '../lib/e2e'
 import { KeyBanner } from './cheie'
-import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, Mic, Square, ChevronDown, ChevronUp } from 'lucide-react'
+import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, Mic, ChevronDown, ChevronUp } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { locale } from '../lib/i18n'
 import { useDictare, poateDicta } from '../lib/dictare'
+import { micsoreaza } from '../lib/poza'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
 import { VOICES } from '../config'
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 const ORA = 60 * 60 * 1000
 const MAX = 2000
-// fără audio și video în chat; MIDI rămâne
-const eMidi = (f) => /\.midi?$/i.test(f.name) || /midi/i.test(f.type)
-const eMedia = (f) => !eMidi(f) && (/^(audio|video)\//i.test(f.type) || /\.(mp3|m4a|aac|wav|og[gav]|opus|flac|wma|aiff?|amr|mp4|m4v|mov|3gpp?|webm|mkv|avi)$/i.test(f.name))
+// În chat: documente, poze (micșorate) și MIDI
+const DOC = /\.(pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|csv|midi?)$/i
+const POZA = /\.(jpe?g|png|webp|gif|heic|heif)$/i
+const ePoza = (f) => POZA.test(f.name) || /^image\/(jpeg|png|webp|gif|hei[cf])$/.test(f.type)
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv,.mid,.midi,audio/midi,audio/x-midi'
 
 // Chat: canalul corului + câte unul pe voce. Coriștii: corul și vocea lor. Dirijorii: toate.
 export function Chat({ channel }) {
@@ -137,11 +140,18 @@ export function Chat({ channel }) {
       toast(e.message, 'error')
     }
   }
-  function pick(f) {
+  async function pick(f) {
     if (!f) return
-    if (eMedia(f)) return toast('În chat nu se trimit fișiere audio sau video', 'error')
+    if (!ePoza(f) && !DOC.test(f.name)) return toast('În chat se trimit doar documente, poze și MIDI', 'error')
     if (f.size > 25 * 1024 * 1024) return toast(`„${f.name}” are peste 25 MB`, 'error')
-    setFile(f)
+    if (!ePoza(f)) return setFile(f)
+    setSending(true)
+    try {
+      setFile(await micsoreaza(f))
+    } catch (e) {
+      toast(e.message, 'error')
+    }
+    setSending(false)
   }
   async function del(m) {
     const mine = m.user_id === me
@@ -228,7 +238,7 @@ export function Chat({ channel }) {
           {!editing && (
             <label className="icon-btn" title="Trimite un fișier" aria-label="Trimite un fișier">
               <Paperclip size={18} />
-              <input type="file" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
+              <input type="file" accept={ACCEPT} hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
             </label>
           )}
         </div>
@@ -236,8 +246,11 @@ export function Chat({ channel }) {
             <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={{ asculta: 'Vorbește…', scrie: 'Se transcrie…' }[dictare.stare] || 'Scrie un mesaj…'} rows={1} maxLength={MAX}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
             {poateDicta && (
-              <button type="button" className={'icon-btn chat-mic' + (dictare.stare === 'asculta' ? ' on' : '')} title={dictare.stare === 'asculta' ? 'Oprește dictarea' : 'Dictează'} aria-label={dictare.stare === 'asculta' ? 'Oprește dictarea' : 'Dictează'} disabled={dictare.stare === 'scrie'} onClick={dictare.comuta}>
-                {dictare.stare === 'scrie' ? '…' : dictare.stare ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
+              <button type="button" className={'icon-btn chat-mic' + (dictare.stare === 'asculta' ? ' on' : '')} title="Ține apăsat ca să dictezi" aria-label="Ține apăsat ca să dictezi" disabled={dictare.stare === 'scrie'}
+                onPointerDown={(e) => { if (e.button) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); dictare.apasa() }}
+                onPointerUp={dictare.ridica} onPointerCancel={dictare.ridica} onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e) => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); dictare.apasa() } }} onKeyUp={(e) => { if (e.key === ' ') dictare.ridica() }}>
+                {dictare.stare === 'scrie' ? '…' : <Mic size={20} />}
               </button>
             )}
           </div>
