@@ -33,6 +33,10 @@ export function Chat({ channel }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
+  useEffect(() => {
+    if (!leader || Date.now() - (+localStorage.getItem('chatPoze') || 0) < 864e5) return
+    api.cleanOldPhotos().then(() => localStorage.setItem('chatPoze', Date.now()), () => {})
+  }, [leader])
   const dictare = useDictare({ onText: (t) => setText((x) => (x + (x && !/\s$/.test(x) ? ' ' : '') + t).slice(0, MAX)), onError: (t) => toast(t, 'error') })
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
