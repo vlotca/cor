@@ -30,7 +30,7 @@ export function Chat({ channel }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
-  const dictare = useDictare({ max: MAX, onText: setText, onError: (t) => toast(t, 'error') })
+  const dictare = useDictare({ onText: (t) => setText((x) => (x + (x && !/\s$/.test(x) ? ' ' : '') + t).slice(0, MAX)), onError: (t) => toast(t, 'error') })
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const [me, setMe] = useState(null)
@@ -50,7 +50,7 @@ export function Chat({ channel }) {
   }, [])
   useEffect(() => {
     let alive = true
-    dictare.stop()
+    dictare.renunta()
     setMsgs(null)
     setEditing(null)
     setErr('')
@@ -92,8 +92,7 @@ export function Chat({ channel }) {
     e.preventDefault()
     const body = text.trim()
     const f = editing ? null : file
-    if ((!body && !f) || sending || (editing && !body && !editing.file_path)) return
-    dictare.stop()
+    if ((!body && !f) || sending || (editing && !body && !editing.file_path) || dictare.stare) return
     setText('')
     setFile(null)
     const ed = editing
@@ -185,7 +184,7 @@ export function Chat({ channel }) {
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at && <> · <span>editat</span></>}</span>
-                  {mine && recent && !m.locked && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { dictare.stop(); setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
+                  {mine && recent && !m.locked && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { dictare.renunta(); setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
                   {recent && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
@@ -197,7 +196,7 @@ export function Chat({ channel }) {
         {editing && (
           <div className="row small muted" style={{ padding: '4px 8px' }}>
             <span><Pencil size={14} /> Editezi mesajul</span>
-            <button className="icon-btn" aria-label="Renunță" onClick={() => { dictare.stop(); setEditing(null); setText('') }}><X size={16} /></button>
+            <button className="icon-btn" aria-label="Renunță" onClick={() => { dictare.renunta(); setEditing(null); setText('') }}><X size={16} /></button>
           </div>
         )}
         {ceas && <Programare text={text} setText={setText} onClose={() => setCeas(false)} onPick={programeaza} />}
@@ -232,18 +231,20 @@ export function Chat({ channel }) {
               <input type="file" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
             </label>
           )}
-          {poateDicta && (
-            <button type="button" className={'icon-btn chat-mic' + (dictare.activ ? ' on' : '')} title={dictare.activ ? 'Oprește dictarea' : 'Dictează'} aria-label={dictare.activ ? 'Oprește dictarea' : 'Dictează'} onClick={() => dictare.comuta(text)}>
-              {dictare.activ ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
-            </button>
-          )}
         </div>
-          <textarea ref={input} value={text} onChange={(e) => { dictare.stop(); setText(e.target.value) }} placeholder={dictare.activ ? 'Vorbește…' : 'Scrie un mesaj…'} rows={1} maxLength={MAX}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
-          {prog && text.trim() && !editing && !file && e2e.status === 'on' && (
-            <button type="button" className="btn" aria-label="Programează mesajul" title="Programează mesajul" onClick={() => { dictare.stop(); setCeas(true) }}><Clock size={18} /></button>
+          <div className="chat-camp">
+            <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={{ asculta: 'Vorbește…', scrie: 'Se transcrie…' }[dictare.stare] || 'Scrie un mesaj…'} rows={1} maxLength={MAX}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
+            {poateDicta && (
+              <button type="button" className={'icon-btn chat-mic' + (dictare.stare === 'asculta' ? ' on' : '')} title={dictare.stare === 'asculta' ? 'Oprește dictarea' : 'Dictează'} aria-label={dictare.stare === 'asculta' ? 'Oprește dictarea' : 'Dictează'} disabled={dictare.stare === 'scrie'} onClick={dictare.comuta}>
+                {dictare.stare === 'scrie' ? '…' : dictare.stare ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
+              </button>
+            )}
+          </div>
+          {prog && text.trim() && !dictare.stare && !editing && !file && e2e.status === 'on' && (
+            <button type="button" className="btn" aria-label="Programează mesajul" title="Programează mesajul" onClick={() => setCeas(true)}><Clock size={18} /></button>
           )}
-          <button className="btn primary" aria-label="Trimite" disabled={sending || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
+          <button className="btn primary" aria-label="Trimite" disabled={sending || !!dictare.stare || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
         </form>}
       </main>
     </>

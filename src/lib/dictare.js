@@ -1,74 +1,65 @@
 import { useEffect, useRef, useState } from 'react'
-import { locale } from './i18n'
+import { api } from '../api'
 
-const Rec = window.SpeechRecognition || window.webkitSpeechRecognition
-export const poateDicta = !!Rec
+export const poateDicta = !!(window.MediaRecorder && navigator.mediaDevices?.getUserMedia)
+const LIMITA = 2 * 60 * 1000 // cam cât încape într-un mesaj
 
-const EROARE = {
-  'not-allowed': 'Permite accesul la microfon',
-  'service-not-allowed': 'Dictarea nu merge pe acest dispozitiv',
-  'language-not-supported': 'Dictarea nu merge pe acest dispozitiv',
-  'audio-capture': 'Microfonul nu poate fi folosit',
-  network: 'Dictarea are nevoie de internet',
-}
-
-// Vocea în text, cu recunoașterea vocală a telefonului; sunetul nu ajunge în aplicație.
-// O frază pe rând (modul „continuous” repetă cuvinte pe Android); se reia singură și se oprește la prima tăcere.
-export function useDictare({ max, onText, onError }) {
-  const rec = useRef(null)
+// Vocea în text: se înregistrează, se transcrie pe server (limba se recunoaște singură) și se aruncă.
+// stare: '' | 'asculta' | 'scrie'
+export function useDictare({ onText, onError }) {
+  const run = useRef(null) // dictarea în curs; ce vine de la una veche se ignoră
   const cb = useRef(null)
   cb.current = { onText, onError }
-  const [activ, setActiv] = useState(false)
+  const [stare, setStare] = useState('')
 
-  // renunță imediat: ce vine după asta nu mai schimbă textul
-  function stop() {
-    const r = rec.current
-    rec.current = null
-    setActiv(false)
-    if (r) {
-      r.onresult = r.onerror = r.onend = null
-      r.abort()
-    }
+  const inchide = (d) => {
+    clearTimeout(d.timp)
+    d.stream?.getTracks().forEach((t) => t.stop())
   }
-  function porneste(baza) {
-    const r = new Rec()
-    let text = baza, auzit = false, gata = false
-    r.lang = locale()
-    r.interimResults = true
-    r.onresult = (e) => {
-      const spus = Array.from(e.results, (x) => x[0].transcript).join('').trim()
-      if (!spus) return
-      auzit = true
-      text = (baza + (baza && !/\s$/.test(baza) ? ' ' : '') + spus).slice(0, max)
-      cb.current.onText(text)
-    }
-    r.onerror = (e) => {
-      if (e.error === 'no-speech' || e.error === 'aborted') return
-      gata = true
-      cb.current.onError(EROARE[e.error] || 'Dictarea s-a oprit')
-    }
-    r.onend = () => {
-      if (rec.current !== r) return
-      rec.current = null
-      if (auzit && !gata && !r.oprit && text.length < max) porneste(text)
-      else setActiv(false)
-    }
+  function renunta() {
+    const d = run.current
+    run.current = null
+    if (d) inchide(d)
+    setStare('')
+  }
+  async function porneste() {
+    const d = {}
+    run.current = d
     try {
+      d.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (run.current !== d) return inchide(d)
+      const r = (d.rec = new MediaRecorder(d.stream, { audioBitsPerSecond: 32000 }))
+      const parti = []
+      r.ondataavailable = (e) => e.data.size && parti.push(e.data)
+      r.onstop = async () => {
+        inchide(d)
+        if (run.current !== d) return
+        setStare('scrie')
+        try {
+          const text = await api.transcribe(new Blob(parti, { type: r.mimeType }))
+          if (run.current !== d) return
+          if (text) cb.current.onText(text)
+          else cb.current.onError('Nu s-a auzit nimic')
+        } catch (e) {
+          if (run.current === d) cb.current.onError(e.message)
+        }
+        if (run.current === d) renunta()
+      }
       r.start()
-      rec.current = r
-      setActiv(true)
-    } catch {
-      setActiv(false)
-      cb.current.onError('Dictarea s-a oprit')
+      d.timp = setTimeout(() => r.state !== 'inactive' && r.stop(), LIMITA)
+      setStare('asculta')
+    } catch (e) {
+      inchide(d)
+      if (run.current !== d) return
+      renunta()
+      cb.current.onError(e.name === 'NotAllowedError' ? 'Permite accesul la microfon' : 'Microfonul nu poate fi folosit')
     }
   }
-  // al doilea tap: termină fraza începută, apoi se oprește; al treilea: se oprește pe loc
-  function comuta(text) {
-    if (!rec.current) return porneste(text)
-    if (rec.current.oprit) return stop()
-    rec.current.oprit = true
-    rec.current.stop()
+  function comuta() {
+    if (!run.current) return porneste()
+    const r = run.current.rec
+    if (r && r.state !== 'inactive') r.stop()
   }
-  useEffect(() => stop, [])
-  return { activ, comuta, stop }
+  useEffect(() => renunta, [])
+  return { stare, comuta, renunta }
 }

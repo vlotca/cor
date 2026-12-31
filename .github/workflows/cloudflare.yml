@@ -26,4 +26,4 @@ jobs:
       - if: steps.chk.outputs.ok
         run: npx --yes wrangler@4 pages project create cor-azs --production-branch=main || true
       - if: steps.chk.outputs.ok
-        run: npx --yes wrangler@4 pages deploy dist --project-name=cor-azs --branch=main --commit-dirty=true
+        run: npx --yes wrangler@4 pages deploy dist --project-name=cor-azs --branch="$GITHUB_REF_NAME" --commit-dirty=true
