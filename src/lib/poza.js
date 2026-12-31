@@ -1,5 +1,5 @@
-// Poză din chat, micșorată pe telefon înainte de trimitere: latura lungă 1600 px, JPEG
-const LATURA = 1600
+// Poză din chat, micșorată pe telefon înainte de trimitere: latura lungă 2560 px, JPEG la calitate mare
+const LATURA = 2560
 
 export async function micsoreaza(file) {
   let bmp
@@ -15,7 +15,7 @@ export async function micsoreaza(file) {
   g.fillRect(0, 0, c.width, c.height)
   g.drawImage(bmp, 0, 0, c.width, c.height)
   bmp.close()
-  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8))
+  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88))
   if (!b) throw new Error('Poza nu poate fi citită. Încearcă în format JPG.')
   if (k === 1 && b.size >= file.size) return file // era deja mică
   return new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
