@@ -2,14 +2,19 @@ import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useUnread } from '../lib/unread'
 import { useE2e } from '../lib/e2e'
 import { KeyBanner } from './cheie'
-import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, ChevronDown, ChevronUp } from 'lucide-react'
+import { Lock, Send, Trash2, Pencil, X, Paperclip, FileText, Download, Clock, Mic, Square, ChevronDown, ChevronUp } from 'lucide-react'
 import { Formatted, wrap } from '../lib/format'
 import { locale } from '../lib/i18n'
+import { useDictare, poateDicta } from '../lib/dictare'
 import { api } from '../api'
 import { useSession, Header, Loading, Err, Empty, toast, confirmare, go, dataOra, AsyncButton } from '../ui'
 import { VOICES } from '../config'
 const MidiPlayer = lazy(() => import('../lib/midiplayer'))
 const ORA = 60 * 60 * 1000
+const MAX = 2000
+// fără audio și video în chat; MIDI rămâne
+const eMidi = (f) => /\.midi?$/i.test(f.name) || /midi/i.test(f.type)
+const eMedia = (f) => !eMidi(f) && (/^(audio|video)\//i.test(f.type) || /\.(mp3|m4a|aac|wav|og[gav]|opus|flac|wma|aiff?|amr|mp4|m4v|mov|3gpp?|webm|mkv|avi)$/i.test(f.name))
 
 // Chat: canalul corului + câte unul pe voce. Coriștii: corul și vocea lor. Dirijorii: toate.
 export function Chat({ channel }) {
@@ -25,12 +30,7 @@ export function Chat({ channel }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
-  useEffect(() => {
-    const k = 'chatClean-' + cid
-    if (!leader || Date.now() - (+localStorage.getItem(k) || 0) < 864e5) return
-    localStorage.setItem(k, Date.now())
-    api.cleanOldChatFiles(cid).catch(() => {})
-  }, [cid, leader])
+  const dictare = useDictare({ max: MAX, onText: setText, onError: (t) => toast(t, 'error') })
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const [me, setMe] = useState(null)
@@ -50,6 +50,7 @@ export function Chat({ channel }) {
   }, [])
   useEffect(() => {
     let alive = true
+    dictare.stop()
     setMsgs(null)
     setEditing(null)
     setErr('')
@@ -92,6 +93,7 @@ export function Chat({ channel }) {
     const body = text.trim()
     const f = editing ? null : file
     if ((!body && !f) || sending || (editing && !body && !editing.file_path)) return
+    dictare.stop()
     setText('')
     setFile(null)
     const ed = editing
@@ -138,6 +140,7 @@ export function Chat({ channel }) {
   }
   function pick(f) {
     if (!f) return
+    if (eMedia(f)) return toast('În chat nu se trimit fișiere audio sau video', 'error')
     if (f.size > 25 * 1024 * 1024) return toast(`„${f.name}” are peste 25 MB`, 'error')
     setFile(f)
   }
@@ -182,7 +185,7 @@ export function Chat({ channel }) {
                 {m.body && <div className="pre"><Formatted text={m.body} /></div>}
                 <div className="msg-foot">
                   <span className="muted small">{dataOra(m.created_at)}{m.edited_at && <> · <span>editat</span></>}</span>
-                  {mine && recent && !m.locked && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
+                  {mine && recent && !m.locked && <button className="icon-btn" aria-label="Editează mesajul" onClick={() => { dictare.stop(); setEditing(m); setText(m.body) }}><Pencil size={14} /></button>}
                   {recent && <button className="icon-btn" aria-label="Șterge mesajul" onClick={() => del(m)}><Trash2 size={14} /></button>}
                 </div>
               </div>
@@ -194,7 +197,7 @@ export function Chat({ channel }) {
         {editing && (
           <div className="row small muted" style={{ padding: '4px 8px' }}>
             <span><Pencil size={14} /> Editezi mesajul</span>
-            <button className="icon-btn" aria-label="Renunță" onClick={() => { setEditing(null); setText('') }}><X size={16} /></button>
+            <button className="icon-btn" aria-label="Renunță" onClick={() => { dictare.stop(); setEditing(null); setText('') }}><X size={16} /></button>
           </div>
         )}
         {ceas && <Programare text={text} setText={setText} onClose={() => setCeas(false)} onPick={programeaza} />}
@@ -229,11 +232,16 @@ export function Chat({ channel }) {
               <input type="file" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
             </label>
           )}
+          {poateDicta && (
+            <button type="button" className={'icon-btn chat-mic' + (dictare.activ ? ' on' : '')} title={dictare.activ ? 'Oprește dictarea' : 'Dictează'} aria-label={dictare.activ ? 'Oprește dictarea' : 'Dictează'} onClick={() => dictare.comuta(text)}>
+              {dictare.activ ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
+            </button>
+          )}
         </div>
-          <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" rows={1} maxLength={2000}
+          <textarea ref={input} value={text} onChange={(e) => { dictare.stop(); setText(e.target.value) }} placeholder={dictare.activ ? 'Vorbește…' : 'Scrie un mesaj…'} rows={1} maxLength={MAX}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) send(e) }} />
           {prog && text.trim() && !editing && !file && e2e.status === 'on' && (
-            <button type="button" className="btn" aria-label="Programează mesajul" title="Programează mesajul" onClick={() => setCeas(true)}><Clock size={18} /></button>
+            <button type="button" className="btn" aria-label="Programează mesajul" title="Programează mesajul" onClick={() => { dictare.stop(); setCeas(true) }}><Clock size={18} /></button>
           )}
           <button className="btn primary" aria-label="Trimite" disabled={sending || (!text.trim() && !(file && !editing))}>{sending ? '…' : <Send size={18} />}</button>
         </form>}
@@ -254,7 +262,7 @@ function Programare({ text, setText, onClose, onPick }) {
     <div className="modal-bg sheet-bg" onClick={onClose}>
       <div className="modal sheet form" role="dialog" aria-label="Programează mesajul" onClick={(e) => e.stopPropagation()}>
         <div className="row"><b className="sheet-title">Programează mesajul</b><button className="icon-btn" aria-label="Închide" onClick={onClose}><X size={22} /></button></div>
-        <textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" aria-label="Scrie un mesaj…" />
+        <textarea rows={3} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj…" aria-label="Scrie un mesaj…" />
         <div className="sheet-when">
           <label>Data<input type="date" min={data(new Date())} value={zi} onChange={(e) => setZi(e.target.value)} /></label>
           <label>Ora<input type="time" value={ora} onChange={(e) => setOra(e.target.value)} /></label>

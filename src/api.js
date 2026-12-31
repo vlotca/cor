@@ -63,7 +63,7 @@ async function dropPush() {
   } catch { /* ieșirea din cont merge oricum */ }
 }
 // Tipul după extensie: telefoanele dau tipuri diferite pentru același fișier, iar serverul acceptă doar câteva
-const TIPURI = { pdf: 'application/pdf', mid: 'audio/midi', midi: 'audio/midi', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac' }
+const TIPURI = { pdf: 'application/pdf', mid: 'audio/midi', midi: 'audio/midi' }
 
 const back = () => location.origin + location.pathname
 
@@ -423,11 +423,6 @@ export const api = {
   },
   // false = a plecat deja
   dropScheduled: async (id) => ok(await sb.from('scheduled_messages').delete().eq('id', id).select('id')).length > 0,
-  async cleanOldChatFiles(c) {
-    const { data, error } = await sb.rpc('chat_expire_files', { c })
-    if (error || !data?.length) return
-    await sb.storage.from('chat').remove(data)
-  },
   // Fișier criptat: se descarcă și se deschide aici; întoarce o adresă locală (blob:)
   async chatFileUrl(m, download) {
     if (m.enc) return URL.createObjectURL(await openFile(m, ok(await sb.storage.from('chat').download(m.file_path))))
