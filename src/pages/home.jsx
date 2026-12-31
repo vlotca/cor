@@ -58,7 +58,7 @@ export function Home() {
         <h1>{choir.choir_name}</h1>
       </div>
       <main className="home">
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset ton-verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
         <PasskeyOffer />
         {cereri > 0 && (
@@ -69,7 +69,7 @@ export function Home() {
         )}
         {r.loading && !r.data ? <Loading n={2} /> : (
           <>
-            <section className="card sec-card">
+            <section className="card sec-card ton-anunturi">
               <div className="sec-top">
                 <h2 className="sec-tag">Anunțuri</h2>
                 {leader && <button onClick={() => setEditAnn('nou')} aria-label="Adaugă anunț"><Plus size={22} /></button>}
@@ -92,7 +92,7 @@ export function Home() {
               ))}
             </section>
 
-            <section className="card sec-card">
+            <section className="card sec-card ton-program">
               <div className="sec-top">
                 <h2 className="sec-tag">Program</h2>
                 {leader && <a href="#/eveniment-nou" aria-label="Adaugă program"><Plus size={22} /></a>}
@@ -101,7 +101,7 @@ export function Home() {
               {aproape.length ? aproape.map((ev) => <EventCard key={ev.id} ev={ev} reload={r.reload} edit={leader} />) : <Empty>{maiTarziu ? 'Nimic în următoarele 3 luni.' : 'Nimic programat încă.'}</Empty>}
             </section>
 
-            <section className="card sec-card stiai">
+            <section className="card sec-card stiai ton-stiai">
               <h2 className="sec-tag">Știai că…?</h2>
               <p>{factOf()}</p>
             </section>
