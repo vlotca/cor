@@ -499,7 +499,7 @@ export const DICT = [
   ['Cum confirm că vin?', 'How do I confirm I am coming?', '¿Cómo confirmo que voy?'],
   ['Deschide evenimentul și alege „Vin” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.', 'Open the event and choose “Coming” or “Not coming”. The conductor sees who is coming in each voice.', 'Abre el evento y elige «Voy» o «No voy». El director ve quién viene en cada voz.'],
   ['Cine pune programul și anunțurile?', 'Who sets the schedule and announcements?', '¿Quién pone el programa y los anuncios?'],
-  ['Dirijorii, de pe prima pagină: creionul din colț sau „Adaugă” sub fiecare secțiune.', 'Conductors, from the home page: the pencil in the corner or “Add” under each section.', 'Los directores, desde la página de inicio: el lápiz de la esquina o «Añadir» bajo cada sección.'],
+  ['Dirijorii, de pe prima pagină: creionul din colț sau „+” lângă titlul secțiunii.', 'Conductors, from the home page: the pencil in the corner or “+” next to the section title.', 'Los directores, desde la página de inicio: el lápiz de la esquina o «+» junto al título de la sección.'],
   ['Cum urc o partitură?', 'How do I upload a score?', '¿Cómo subo una partitura?'],
   ['Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul. Tot acolo poți pune versurile, fișierul MIDI și linkul YouTube.', 'Songs › “Add”: choose the PDF or scan the page with the camera, then type the title. You can also add the lyrics, the MIDI file and the YouTube link there.', 'Cantos › «Añadir»: eliges el PDF o escaneas la hoja con la cámara y escribes el título. Ahí mismo puedes poner la letra, el archivo MIDI y el enlace de YouTube.'],
   ['Cum scanez o partitură de hârtie?', 'How do I scan a paper score?', '¿Cómo escaneo una partitura en papel?'],
@@ -604,6 +604,7 @@ export const DICT = [
   ['Ești adminul principal: predă întâi rolul altui admin (din Membri)', 'You are the main admin: hand over the role to another admin first', 'Eres el administrador principal: cede antes el rol a otro administrador'],
 
   // Program: repetare și dată
+  ['Toate anunțurile', 'All announcements', 'Todos los anuncios'],
   ['Toate programele', 'Full schedule', 'Todos los programas'],
   ['Nimic în următoarele 3 luni.', 'Nothing in the next 3 months.', 'Nada en los próximos 3 meses.'],
   ['Salvat. Îl găsești în „Toate programele”.', 'Saved. You will find it in “Full schedule”.', 'Guardado. Lo encuentras en «Todos los programas».'],

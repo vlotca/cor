@@ -15,7 +15,7 @@ const FAQ = [
     ['Unde văd repetițiile și programul?', 'Pe prima pagină, jos: repetiții, vineri seara, Școala de Sabat, serviciul divin și programele speciale, cu cântările pentru fiecare. Acolo apar următoarele 3 luni; restul e în „Toate programele”.'],
     ['Cum confirm că vin?', 'Deschide evenimentul și alege „Vin” sau „Nu vin”. Dirijorul vede cine vine pe fiecare voce.'],
     ['Cum votez într-un anunț?', 'Pe prima pagină deschide anunțul și atinge o opțiune. Îți poți schimba votul cât timp e deschis.'],
-    ['Cine pune programul și anunțurile?', 'Dirijorii, de pe prima pagină: creionul din colț sau „Adaugă” sub fiecare secțiune.', 'L'],
+    ['Cine pune programul și anunțurile?', 'Dirijorii, de pe prima pagină: creionul din colț sau „+” lângă titlul secțiunii.', 'L'],
   ]],
   ['Cântări', [
     ['Cum urc o partitură?', 'Cântări › „Adaugă”: alegi PDF-ul sau scanezi foaia cu camera, apoi scrii titlul. Tot acolo poți pune versurile, fișierul MIDI și linkul YouTube.', 'L'],
