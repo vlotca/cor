@@ -446,7 +446,7 @@ header.top.center h1 { text-align: center; }
 .nav-dot { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg, #fff); }
 .seg-dot { display: inline-block; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
 
-/* ─── Paleta: turcoaz la titluri, coral la detalii, auriu la bara cartonașelor; titluri Playfair ─── */
+/* ─── Paleta: turcoaz la titluri, coral la detalii, câte o nuanță pe cartonașele din Acasă; titluri Playfair ─── */
 :root {
   --pr: #117271; --pr2: #e2f6f7; --gold: #c9a24b; --ink: #14181c; --mut: #5c656c;
   --acc: #c04c27; --acc2: #fdeee8; /* coral */
@@ -474,15 +474,15 @@ header.top { background: var(--card); }
 .hero span { font-size: 0.9rem; color: var(--mut); }
 .hero h1 { margin: 2px 0 0; font-size: 1.8rem; line-height: 1.15; color: var(--pr); }
 main.home { gap: 14px; padding-top: 16px; }
-.verset { background: var(--card); color: var(--ink); box-shadow: var(--sh); border-radius: 22px; border-left: 4px solid var(--gold); padding: 18px 18px 16px; margin: 0; }
+.verset { background: var(--card); color: var(--ink); box-shadow: var(--sh); border-radius: 22px; border-left: 3px solid var(--pr); padding: 18px 18px 16px; margin: 0; }
 .verset::before { content: none; }
 .verset-t { font-family: var(--serif); font-style: normal; font-size: 1.12em; line-height: 1.45; }
 .verset-ref { background: none; padding: 0; margin-top: 8px; color: var(--acc); font-size: 0.9em; font-weight: 700; }
 :root[data-theme='dark'] .verset { box-shadow: var(--sh); }
 @media (min-width: 900px) { .hero { padding: 22px 28px; } }
 
-/* Acasă: fiecare secțiune = un singur cartonaș cu bară aurie; anunțurile și programele stau în el, despărțite de linii */
-.home > .card { border-radius: 22px; border-left: 4px solid var(--gold); }
+/* Acasă: fiecare secțiune = un singur cartonaș, cu arcul din stânga în culoarea lui; anunțurile și programele stau în el, despărțite de linii */
+.home > .card { border-radius: 22px; border-left: 3px solid var(--pr); }
 .home .sec-card { padding: 16px; margin: 0; gap: 0; }
 .home .sec-card h2 { margin: 0; }
 .sec-tag { align-self: flex-start; background: var(--pr2); border-radius: 999px; padding: 4px 14px 6px; font-size: 1.1rem; }
@@ -521,8 +521,8 @@ main.home { gap: 14px; padding-top: 16px; }
 .date-box span { text-transform: none; font-size: 0.85rem; }
 .ann-date { color: var(--acc); }
 .event { border-left: 0; }
-.ann-card { background: var(--card); border: 0; border-left: 4px solid var(--gold); }
-:root[data-theme='dark'] .ann-card { background: var(--card); }
+.ann-card { background: var(--card); border: 0; border-left: 3px solid var(--acc); }
+:root[data-theme='dark'] .ann-card { background: var(--card); border-color: var(--acc); }
 .badge, .num { background: var(--pr2); color: var(--pr); }
 .tabs, .seg { background: var(--seg); }
 :root[data-theme='dark'] .tabs, :root[data-theme='dark'] .seg { background: var(--seg); }
@@ -671,7 +671,7 @@ input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; marg
 .cal-grid button.today { box-shadow: inset 0 0 0 1px var(--pr); }
 .cal-grid button.on { background: var(--pr); color: #fff; }
 :root[data-theme='dark'] .cal-grid button.on { color: #101518; }
-:root .ann-card.ann-exp, :root[data-theme="dark"] .ann-card.ann-exp { background: var(--card); border-left: 4px solid #8a8f99; opacity: 0.6; box-shadow: none; }
+:root .ann-card.ann-exp, :root[data-theme="dark"] .ann-card.ann-exp { background: var(--card); border-left: 3px solid #8a8f99; opacity: 0.6; box-shadow: none; }
 
 /* „Știai că…?”, jos pe Acasă */
 .stiai p { margin: 12px 0 0; line-height: 1.5; }
