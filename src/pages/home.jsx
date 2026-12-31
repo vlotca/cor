@@ -8,17 +8,19 @@ import { InstallCard } from '../lib/install'
 import { PasskeyOffer } from './passkey'
 import { factOf, saptamana } from '../lib/facts'
 
-// Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica).
+// Verset de laudă (Cornilescu), altul în fiecare săptămână (se schimbă duminica): [text, referință, poză].
+// Pozele stau în src/assets/versete (sursa și licența fiecăreia: SURSE.md); telefonul o descarcă doar pe cea a săptămânii.
+const POZE = import.meta.glob('../assets/versete/*.webp', { eager: true, query: '?url', import: 'default' })
 const VERSETE = [
-  ['Tot ce are suflare să laude pe Domnul! Lăudați pe Domnul!', 'Psalmul 150:6'],
-  ['Strigați de bucurie către Domnul, toți locuitorii pământului! Slujiți Domnului cu bucurie, veniți cu cântări de veselie înaintea Lui!', 'Psalmul 100:1-2'],
-  ['Binecuvântează, suflete, pe Domnul, și tot ce este în mine să binecuvânteze Numele Lui cel sfânt!', 'Psalmul 103:1'],
-  ['Voi binecuvânta pe Domnul în orice vreme; lauda Lui va fi totdeauna în gura mea.', 'Psalmul 34:1'],
-  ['Cântați Domnului o cântare nouă! Cântați Domnului, toți locuitorii pământului!', 'Psalmul 96:1'],
-  ['Veniți să cântăm cu veselie Domnului și să strigăm de bucurie către Stânca mântuirii noastre.', 'Psalmul 95:1'],
-  ['Aceasta este ziua pe care a făcut-o Domnul: haideți să ne bucurăm și să ne veselim în ea!', 'Psalmul 118:24'],
-  ['Voi cânta Domnului câtă vreme voi trăi, voi lăuda pe Dumnezeul meu câtă vreme voi fi.', 'Psalmul 104:33'],
-  ['Lăudați pe Domnul! Căci este frumos să lăudăm pe Dumnezeul nostru, căci este plăcut și se cuvine să-L lăudăm.', 'Psalmul 147:1'],
+  ['Tot ce are suflare să laude pe Domnul! Lăudați pe Domnul!', 'Psalmul 150:6', 'pasari'],
+  ['Strigați de bucurie către Domnul, toți locuitorii pământului! Slujiți Domnului cu bucurie, veniți cu cântări de veselie înaintea Lui!', 'Psalmul 100:1-2', 'camp'],
+  ['Binecuvântează, suflete, pe Domnul, și tot ce este în mine să binecuvânteze Numele Lui cel sfânt!', 'Psalmul 103:1', 'lac'],
+  ['Voi binecuvânta pe Domnul în orice vreme; lauda Lui va fi totdeauna în gura mea.', 'Psalmul 34:1', 'cer'],
+  ['Cântați Domnului o cântare nouă! Cântați Domnului, toți locuitorii pământului!', 'Psalmul 96:1', 'campii'],
+  ['Veniți să cântăm cu veselie Domnului și să strigăm de bucurie către Stânca mântuirii noastre.', 'Psalmul 95:1', 'stanca'],
+  ['Aceasta este ziua pe care a făcut-o Domnul: haideți să ne bucurăm și să ne veselim în ea!', 'Psalmul 118:24', 'rasarit'],
+  ['Voi cânta Domnului câtă vreme voi trăi, voi lăuda pe Dumnezeul meu câtă vreme voi fi.', 'Psalmul 104:33', 'padure'],
+  ['Lăudați pe Domnul! Căci este frumos să lăudăm pe Dumnezeul nostru, căci este plăcut și se cuvine să-L lăudăm.', 'Psalmul 147:1', 'flori'],
 ]
 const versetulZilei = () => VERSETE[saptamana() % VERSETE.length]
 
@@ -58,7 +60,7 @@ export function Home() {
         <h1>{choir.choir_name}</h1>
       </div>
       <main className="home">
-        {(() => { const [t, ref] = versetulZilei(); return <blockquote className="verset ton-verset"><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
+        {(() => { const [t, ref, poza] = versetulZilei(); return <blockquote className="verset ton-verset" style={{ '--poza': `url("${new URL(POZE[`../assets/versete/${poza}.webp`], document.baseURI)}")` }}><span className="verset-t">{'„' + t + '”'}</span><span className="verset-ref">{ref}</span></blockquote> })()}
         <InstallCard />
         <PasskeyOffer />
         {cereri > 0 && (
