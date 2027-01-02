@@ -95,7 +95,7 @@ export function Home() {
               ))}
             </section>
 
-            <section className="card sec-card ton-program">
+            <section className="card sec-card ton-vedeta">
               <div className="sec-top">
                 <h2 className="sec-tag">Program</h2>
                 {leader && <a href="#/eveniment-nou" aria-label="Adaugă program"><Plus size={22} /></a>}
