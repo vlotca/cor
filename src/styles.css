@@ -482,7 +482,7 @@ main.home { gap: 14px; padding-top: 16px; }
 @media (min-width: 900px) { .hero { padding: 22px 28px; } }
 
 /* Acasă: fiecare secțiune = un singur cartonaș, cu arcul din stânga în culoarea lui; anunțurile și programele stau în el, despărțite de linii */
-.home > .card { border-radius: 22px; border-left: 3px solid color-mix(in srgb, var(--pr) 48%, transparent); }
+.home > .card { border-radius: 22px; border-left: 3px solid #c9a24b; }
 .home .sec-card { padding: 16px; margin: 0; gap: 0; }
 .home .sec-card h2 { margin: 0; }
 .sec-tag { align-self: flex-start; background: var(--pr2); border-radius: 999px; padding: 4px 14px 6px; font-size: 1.1rem; }
@@ -498,35 +498,31 @@ main.home { gap: 14px; padding-top: 16px; }
 .sec-card .rsvp-mini { right: 0; bottom: 14px; }
 .sec-card > .event:last-child .rsvp-mini { bottom: 0; }
 
-/* Fiecare cartonaș din Acasă are nuanța lui: --pr = titlu și detalii, --t1 → --t2 = fundalul. O nuanță nouă = un rând aici, la ambele teme. */
-.ton-verset { --acc: #a83f1c; --t1: #d3eeee; --t2: #fbfefe; }
-.ton-anunturi { --pr: #a83f1c; --t1: #fcdccf; --t2: #fffbf9; }
-.ton-program { --pr: #3b4f95; --t1: #d9e1fa; --t2: #fbfcff; }
-.ton-stiai { --pr: #7b3a72; --t1: #f0daee; --t2: #fefbfe; }
-:root[data-theme='dark'] .ton-verset { --acc: #f8a78b; --t1: #17474a; --t2: #162528; }
-:root[data-theme='dark'] .ton-anunturi { --pr: #f8a78b; --t1: #532d22; --t2: #241e1e; }
-:root[data-theme='dark'] .ton-program { --pr: #a9bdf5; --t1: #2a3a68; --t2: #1a2030; }
-:root[data-theme='dark'] .ton-stiai { --pr: #e2addb; --t1: #4a2b50; --t2: #231d29; }
+/* Acasă, auriu și crem: cartonașele liniștite au titluri aurii; cel cu „ton-vedeta” (Programul) e crem și atrage privirea.
+   Ca să fie altul vedeta, se mută clasa „ton-vedeta” pe el în home.jsx. */
 .home > [class*='ton-'] {
-  --pr2: color-mix(in srgb, var(--pr) 8%, transparent); --line: color-mix(in srgb, var(--pr) 18%, transparent);
-  border-left-color: color-mix(in srgb, var(--pr) 48%, transparent);
-  --tarie: 42%; /* cât de puternică e culoarea: 100% = plină, 0% = cartonaș simplu */
-  background: radial-gradient(130% 150px at 100% 0, color-mix(in srgb, var(--pr) 5%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--t1) var(--tarie), var(--card)), color-mix(in srgb, var(--t2) var(--tarie), var(--card)) 75%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr) 10%, transparent), var(--sh);
+  --pr: #80600f; --acc: var(--pr); --arc: #c9a24b;
+  --pr2: color-mix(in srgb, var(--arc) 18%, transparent); --line: color-mix(in srgb, var(--arc) 26%, transparent);
+  border-left-color: var(--arc);
 }
-/* Versetul: poza săptămânii sub un strat întunecat, mai dens în spatele textului; același aspect la ambele teme */
+:root[data-theme='dark'] .home > [class*='ton-'] { --pr: #e0bd6a; --mut: #b3bfc4; --pr2: color-mix(in srgb, var(--arc) 14%, transparent); }
+:root[data-theme] .home > .ton-vedeta {
+  --pr: #73540d; --ink: #221d12; --mut: #5f5540; --card: #fff; --bg: #fbf3df; --line: #73540d38; --pr2: #c9a24b3d;
+  color-scheme: light; color: var(--ink); background: linear-gradient(150deg, #fbf3df, #ecd9ac); box-shadow: 0 8px 24px #c9a24b33;
+}
+.ton-vedeta .date-box { background: linear-gradient(150deg, #2a2415, #43381c); color: #f0d48c; }
+.ton-vedeta .rsvp button:not(.on) { background: #2a2415; color: #f6e6bd; border-color: #2a2415; }
+.ton-vedeta .chip { background: #fff9; }
+/* Versetul: poza săptămânii se vede luminoasă sus; textul stă jos, pe un strat închis care se pierde în sus */
 .home > .cu-poza {
-  --voal: 20 30 34; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
-  background: linear-gradient(to top, rgb(var(--voal) / 0.72), rgb(var(--voal) / 0.6) 78%, rgb(var(--voal) / 0.36)), var(--poza) center / cover no-repeat, #2b4a4d;
+  color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  background: linear-gradient(to top, rgb(18 28 32 / 0.68), rgb(18 28 32 / 0.5) calc(100% - 112px), transparent calc(100% - 52px)), var(--poza) center / cover no-repeat, #2b4a4d;
 }
-.home > .ton-verset { padding: 30px 20px 22px; }
-.home > .ton-verset .verset-ref { color: #ffd9c7; }
+.home > .ton-verset { padding: 104px 20px 18px; }
+.home > .ton-verset .verset-ref { color: #ffe2a3; }
 /* „Știai că…?”: note muzicale discrete pe fond, în culoarea cartonașului */
 .home > .ton-stiai { position: relative; isolation: isolate; overflow: hidden; }
 .home > .ton-stiai::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--pr); opacity: 0.16; -webkit-mask: url('./assets/note.svg') center / cover no-repeat; mask: url('./assets/note.svg') center / cover no-repeat; }
-.home > .sec-card { --acc: var(--pr); }
-:root[data-theme='dark'] .home > [class*='ton-'] { --mut: #b3bfc4; }
-.home > [class*='ton-'] .rsvp button:not(.on), .home > [class*='ton-'] .chip { background: color-mix(in srgb, var(--card) 45%, transparent); }
 
 /* Carduri și elemente */
 .date-box { background: var(--pr2); color: var(--pr); border-radius: 14px; align-self: flex-start; }
